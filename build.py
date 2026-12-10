@@ -2,7 +2,7 @@
 """One command for each HX Effects build. Each builds the image, then checks it with the repo's verifier;
 only an image that ends "ALL OK" should be flashed.
 
-usage: python3 build.py nam|amps|full [--quick] [--flat-tuner] [--cabs all|none] [--dsp-opt PATCH.json]
+usage: python3 build.py nam|amps|full [--quick] [--flat-tuner] [--cabs all|none] [--dsp-opt PATCH.json] [--fx-gate]
                          [-- extra options for the builder]
 
   nam    NAM A2 Lite + Click                                   -> build/HX_Effects_v3.80.0_NAM.hxf
@@ -41,6 +41,10 @@ Every flavour also has (since 2026-12-05; each checked byte by byte and run in a
 - An input gate (Noise Gate, stereo) straight after the input, before every block, outside the 9 block places, with
   Gate On/Off, Threshold and Decay as a row on Ins/Outs after the EQ, saved with the DSP globals, starting off
   (tools/inputgate_patch.py, since 2026-12-07).
+Opt-in, --fx-gate (not played on the unit yet; docs/fx-loop-gate-findings.md): a noise gate built into the FX Loop
+and Return blocks, Gate (Off by default), Threshold and Decay knobs after each block's own, gating what comes back from
+the loop before the block's Return level and Mix (tools/fxgate_patch.py, a port of HXtra's FX Loop Noise Gate; the
+image's name ends _FxGate).
 Before the build, build_effects.py and build_click.py make the single NAM and Click images the verifiers
 compare against; --quick skips them when they already exist. Options after -- go to the builder, e.g.
 `python3 build.py full -- --with commander` (fewer effects) or `python3 build.py nam -- --nam-host ir`.
@@ -160,6 +164,14 @@ def main():
         if 'ALL OK' not in lines[-1]:
             sys.exit(f'\nbuild.py: the {what} patch FAILED its check: do not flash it.')
         out = os.path.join(HERE, lines[-3].strip())
+    if '--fx-gate' in argv:                          # opt-in: the FX Loop / Return gate (tools/fxgate_patch.py)
+        log = step(['tools/fxgate_patch.py', os.path.relpath(out, HERE)], quiet=True)
+        lines = log.splitlines()
+        print('\n'.join(ln for ln in lines[:-3] if not ln.startswith('  ok ')))
+        if 'ALL OK' not in lines[-1]:
+            sys.exit('\nbuild.py: the FX Loop gate patch FAILED its check: do not flash it.')
+        out = os.path.join(HERE, lines[-3].strip())
+        final += '_FxGate'
     named = os.path.join(HERE, 'build', f'HX_Effects_v3.80.0_{final}.hxf')
     shutil.copyfile(out, named)
     out, rel = named, os.path.relpath(named, HERE)
