@@ -88,9 +88,22 @@
     return new Promise((resolve, reject) => { L.jobs.push({ fn, resolve, reject }); });
   }
   const usbOpts = () => ({ usb: navigator.usb, log: () => {} });
+  // a new session's notification connection can get leftovers of the last session (a notification still on its way
+  // when it closed) in place of its open answer: "unexpected notification service answer" (desktop Chrome,
+  // 2026-12-12). It fails before anything is sent to the unit, so the session is simply opened again (flasher.js
+  // waits 1.5 s between sessions)
+  async function session(fn) {
+    for (let tries = 1; ; tries++) {
+      try { return await originalSession(usbOpts(), fn); }
+      catch (e) {
+        if (tries >= 3 || !/unexpected notification service answer/.test(e.message)) throw e;
+        log(`opening a session: ${e.message}; trying again`);
+      }
+    }
+  }
   function openLive() {
     L.stop = false;
-    L.session = originalSession(usbOpts(), loop);
+    L.session = session(loop);
     L.session.catch(e => {
       if (L.pausing) return;
       status("Live editing stopped: " + e.message + (typeof usbHint === "function" ? usbHint(e) : ""));
@@ -100,13 +113,13 @@
   let pauseChain = Promise.resolve();
   function paused(fn, what) {
     const go = async () => {
-      if (!L.on) return originalSession(usbOpts(), fn);
+      if (!L.on) return session(fn);
       L.pausing = true; L.ready = false; L.pending.clear(); bar();
       log(`pausing the live session for ${what}`);
       L.stop = true;
       await L.session.catch(() => {});
       let result, error = null;
-      try { result = await originalSession(usbOpts(), fn); log(`${what}: done`); }
+      try { result = await session(fn); log(`${what}: done`); }
       catch (e) { error = e; log(`${what}: failed: ${e.message}`); }
       L.pausing = false;
       if (L.on) {
