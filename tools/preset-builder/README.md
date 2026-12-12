@@ -118,7 +118,7 @@ running on the unit, and from then on sends every knob move and block on/off to 
   then the live session resumes and checks the editor still matches the unit.
 - A preset with blocks on both paths at the same place can't go live until the page has sent it once (it rearranges
   them).
-- While live, a bar at the bottom right shows what's happening, with Re-read unit, Apply to unit and Save to slot.
+- While live, a bar at the top right, under the top bar, shows what's happening, with Re-read unit, Apply to unit and Save to slot.
   Apply's warning has "Don't show this again"; **Show Apply warning again** in that bar brings it back.
 - `HXLIVE.debug = true` in the browser's console logs every request, answer and notification there.
 
