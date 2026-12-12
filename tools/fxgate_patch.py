@@ -176,12 +176,16 @@ def reader_slots(b, b0):
     return [k + 1 for k, m in enumerate(members) if m['type_id'] == READER]
 
 
-def blob_add_gate(b, first_slot, readers, defaults):
+def blob_add_gate(b, first_slot, readers, defaults, pid0=GATE_PID):
     """A model blob with an input node per knob (slots first_slot..) and a root default for each, each feeding a writer
-    per reader slot that hands its value to that reader as pid GATE_PID + k. HXtra's blob_add_gate, unchanged: the
-    parameter map, init records and relocation list are rebuilt after the node tree; nothing before the map moves."""
-    assert b[0] == 3 and b[6] < b[10] < b[4] < b[8] and b[8] + 2 * b[9] == len(b), 'unexpected blob layout'
+    per reader slot that hands its value to that reader as pid pid0 + k (GATE_PID for the gate). HXtra's blob_add_gate:
+    the parameter map, init records and relocation list are rebuilt after the node tree; nothing before the map moves.
+    A blob this has already extended (the gate, then tools/fxeq_patch.py) ends in the earlier defaults' values after the
+    sub-bindings: they move up with the tables, and the init records and inputs pointing at them follow."""
     po, pl, pin, npin, ini, nini, sub, nsub = b[6], b[7], b[10], b[11], b[4], b[5], b[8], b[9]
+    ts = sub + 2 * nsub                 # the earlier defaults' values (none in a stock blob)
+    assert b[0] == 3 and po < pin < ini < sub and ts <= len(b), 'unexpected blob layout'
+    tail = b[ts:]
     pm = list(b[po: po + pl])
     assert pmap_sizes(pm) == pm[12:18], 'the parameter map\'s sizes do not follow its tables'
     a, c, d, e = pm[0], pm[4], pm[6], pm[8]
@@ -191,7 +195,7 @@ def blob_add_gate(b, first_slot, readers, defaults):
     dt = [pm[d + 4 * k: d + 4 * k + 4] for k in range(nD)]
     et = [pm[e + 4 * k: e + 4 * k + 4] for k in range(nE)]
     assert sorted(r[2] for r in dt) == list(range(1, first_slot)), 'slot map is not slots 1..n'
-    pins = [b[pin + 4 * k: pin + 4 * k + 4] for k in range(npin)]
+    pins = [list(b[pin + 4 * k: pin + 4 * k + 4]) for k in range(npin)]
     root = {r[0] for r in pins if r[3] == 1 and b[r[0]: r[0] + 2] == [1, 0]}
     assert len(root) == 1, 'no single root path among the init records'
     root = root.pop()
@@ -210,7 +214,7 @@ def blob_add_gate(b, first_slot, readers, defaults):
         for k in range(n):
             writers.append(len(pm))
             nodes.append([len(pm), 0, len(nodes), 1, 0, 3, 3, 3, 0, 0])
-            pm += [p, GATE_PID + k, 1]
+            pm += [p, pid0 + k, 1]
             ct.append([nA + k, len(nodes) - 1, 0, 0])
     pm[0] = len(pm)
     pm += [w for nd in nodes for w in nd]
@@ -227,8 +231,11 @@ def blob_add_gate(b, first_slot, readers, defaults):
     new_po = len(out)
     out += pm
     new_pin = len(out)
-    vals = new_pin + 4 * (npin + n) + 2 * (nini + len(writers) + n) + 2 * nsub
+    nts = new_pin + 4 * (npin + n) + 2 * (nini + len(writers) + n) + 2 * nsub
+    vals = nts + len(tail)
     for r in pins:
+        if ts <= r[2] < len(b):
+            r[2] += nts - ts
         out += r
     for k in range(n):
         out += [root, first_slot + k, vals + 2 * k, 1]
@@ -239,6 +246,8 @@ def blob_add_gate(b, first_slot, readers, defaults):
             off += new_po - po
         elif pin <= off < pin + 4 * npin:
             off += new_pin - pin
+        elif ts <= off < len(b):
+            off += nts - ts
         else:
             assert off < po, f'relocation at {off:#x} is in no table this moves'
         out += [t, off]
@@ -249,6 +258,7 @@ def blob_add_gate(b, first_slot, readers, defaults):
     new_sub = len(out)
     out += b[sub: sub + 2 * nsub]
     assert all(w < po for w in b[sub: sub + 2 * nsub]), 'a sub-binding points past the node tree'
+    out += tail
     assert len(out) == vals
     for dflt, _ in defaults:
         out += [1, f2u(dflt)]
@@ -292,7 +302,7 @@ def knob_records(e3, info):
     return out, bool_src
 
 
-def e3_add_gate(e3, model_name, knobs):
+def e3_add_gate(e3, model_name, knobs, names=('Gate', 'Threshold', 'Decay')):
     """Entry 3 with the knobs appended to the model's parameters and states (both arrays copied to the end).
     Returns (Entry 3, first new slot, old count)."""
     e3 = bytearray(e3)
@@ -303,7 +313,7 @@ def e3_add_gate(e3, model_name, knobs):
     n_par, n_st = d[7], d[6]
     assert n_par == n_st and all(p['slot'] == k + 1 for k, p in enumerate(m['params'])), \
         f'{model_name}: parameters and states are not one per slot 1..{n_par}'
-    assert not {p['name'] for p in m['params']} & {'Gate', 'Threshold', 'Decay'}, f'{model_name} has the gate already'
+    assert not {p['name'] for p in m['params']} & set(names), f'{model_name} has {names[0]}.. already'
     st0 = struct.unpack_from('<5I', e3, d[10])
     base = pa._align(len(e3), 4)
     e3 += bytes(base - len(e3))

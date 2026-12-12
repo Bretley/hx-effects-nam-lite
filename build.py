@@ -3,7 +3,7 @@
 only an image that ends "ALL OK" should be flashed.
 
 usage: python3 build.py nam|amps|full [--quick] [--flat-tuner] [--cabs all|none] [--dsp-opt PATCH.json] [--fx-gate]
-                         [-- extra options for the builder]
+                         [--fx-eq] [--no-nam] [-- extra options for the builder]
 
   nam    NAM A2 Lite + Click                                   -> build/HX_Effects_v3.80.0_NAM.hxf
   amps   NAM A2 Lite + Click + 111 amps + 112 preamps + 41 cabs -> build/HX_Effects_v3.80.0_NAM_Amps.hxf
@@ -41,10 +41,15 @@ Every flavour also has (since 2026-12-05; each checked byte by byte and run in a
 - An input gate (Noise Gate, stereo) straight after the input, before every block, outside the 9 block places, with
   Gate On/Off, Threshold and Decay as a row on Ins/Outs after the EQ, saved with the DSP globals, starting off
   (tools/inputgate_patch.py, since 2026-12-07).
-Opt-in, --fx-gate (not played on the unit yet; docs/fx-loop-gate-findings.md): a noise gate built into the FX Loop
+Opt-in, --fx-gate (works on the unit; docs/fx-loop-gate-findings.md): a noise gate built into the FX Loop
 and Return blocks, Gate (Off by default), Threshold and Decay knobs after each block's own, gating what comes back from
 the loop before the block's Return level and Mix (tools/fxgate_patch.py, a port of HXtra's FX Loop Noise Gate; the
 image's name ends _FxGate).
+Opt-in, --fx-eq (full only; works on the unit): a 10-band graphic EQ built into the FX Loop and Return blocks,
+on what comes back from the loop, after the gate if --fx-gate (tools/fxeq_patch.py, name ends _FxEQ). It needs about
+450 words of Block 3, which the default full build doesn't have: pair it with --no-nam.
+--no-nam (full only): NAM A2 Lite left out (its host, the Regal Bass DI, stays stock), freeing its Block 3 room
+(build_all.py --no-nam; the capture-names patch is skipped). The image's name is HX_Effects_v3.80.0_Amps_Effects_NoNam...
 Before the build, build_effects.py and build_click.py make the single NAM and Click images the verifiers
 compare against; --quick skips them when they already exist. Options after -- go to the builder, e.g.
 `python3 build.py full -- --with commander` (fewer effects) or `python3 build.py nam -- --nam-host ir`.
@@ -91,6 +96,12 @@ def main():
     if cabs not in ('all', 'none'):
         sys.exit('build.py: --cabs takes all or none')
     builder, verifier, amps, final = MODES[mode]
+    no_nam = '--no-nam' in argv
+    if (no_nam or '--fx-eq' in argv) and mode != 'full':
+        sys.exit('build.py: --no-nam and --fx-eq go with full')
+    if no_nam:
+        builder = builder + ['--no-nam']
+        final = 'Amps_Effects_NoNam'
     if '--hostprobe' in extra:                       # the diagnostic image keeps its own name
         final += '_HostProbe'
     if '--dsprig' in extra:
@@ -158,6 +169,8 @@ def main():
     for tool, what in (('tools/mastervol_patch.py', 'master volume'), ('tools/mvcombo_patch.py', 'switch combo'),
                        ('tools/globaleq_settings_patch.py', 'Global EQ'), ('tools/namnames_patch.py', 'capture names'),
                        ('tools/inputgate_patch.py', 'input gate')):
+        if no_nam and tool == 'tools/namnames_patch.py':
+            continue
         log = step([tool, os.path.relpath(out, HERE)], quiet=True)
         lines = log.splitlines()
         print('\n'.join(lines[:-3]))
@@ -172,6 +185,14 @@ def main():
             sys.exit('\nbuild.py: the FX Loop gate patch FAILED its check: do not flash it.')
         out = os.path.join(HERE, lines[-3].strip())
         final += '_FxGate'
+    if '--fx-eq' in argv:                            # opt-in: the FX Loop / Return 10-band EQ (tools/fxeq_patch.py)
+        log = step(['tools/fxeq_patch.py', os.path.relpath(out, HERE), '--manifest', man], quiet=True)
+        lines = log.splitlines()
+        print('\n'.join(ln for ln in lines[:-3] if not ln.startswith('  ok ')))
+        if 'ALL OK' not in lines[-1]:
+            sys.exit('\nbuild.py: the FX Loop EQ patch FAILED its check: do not flash it.')
+        out = os.path.join(HERE, lines[-3].strip())
+        final += '_FxEQ'
     named = os.path.join(HERE, 'build', f'HX_Effects_v3.80.0_{final}.hxf')
     shutil.copyfile(out, named)
     out, rel = named, os.path.relpath(named, HERE)

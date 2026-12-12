@@ -116,8 +116,14 @@ def e0_rows(img, name):
     return t1, t2
 
 
-# NAM and Click: as in their own images
+# NAM and Click: as in their own images (a --no-nam build has no NAM: its host block must be stock)
+if 'nam' not in man:
+    regal = build_all.NAM_HOSTS['regal']
+    check(model(allimg, regal)[0] == model(stock, regal)[0] and e0_rows(allimg, regal) == e0_rows(stock, regal),
+          f'no NAM (--no-nam): {regal} is stock')
 for key, single in (('nam', nam_img), ('click', click_img)):
+    if key not in man:
+        continue
     name = man[key]['model']
     if key == 'nam' and man['nam'].get('moved'):        # NAM on a non-IR block: same knobs but Model, the 1024 IR left stock
         ir1024 = 'HD2_ImpulseResponse1024Mono'
@@ -200,7 +206,7 @@ for k in FX:
 b0 = blob(allimg, 0)
 ctab = b0[0x10]
 prims = {}
-order = ['nam', 'click'] + FX
+order = [k for k in ('nam', 'click') if k in man] + FX
 for cid in range(0x6001c1, 0x6001c1 + len(order)):
     hdr = b0[ctab + 7 * (cid - 0x600000): ctab + 7 * (cid - 0x600000) + 7]
     prims[cid] = b0[hdr[3] + 20 + 6]
@@ -273,11 +279,13 @@ def blocks(img):
 
 apm, adm, aw = blocks(allimg)
 spm, sdm, _ = blocks(stock)
-nam_asm = 'nam_lite_2slots.asm' if 'far_d' not in man['nam'] else f'nam_lite_2slots_fd{man["nam"]["far_d"]}.asm'
-n_secs, n_syms = sasm.assemble(open(os.path.join(ROOT, 'build', nam_asm)).read(), nam_asm)
 _, c_secs, c_syms, _, _ = click_kernel.assemble(place='b3')
-owners = [('NAM', n_secs, n_syms['CUSTOM_AMP_ENTRY'], man['nam']['primitive']),
-          ('Click', c_secs, c_syms['CLICK_ENTRY'], man['click']['primitive'])]
+owners = []
+if 'nam' in man:
+    nam_asm = 'nam_lite_2slots.asm' if 'far_d' not in man['nam'] else f'nam_lite_2slots_fd{man["nam"]["far_d"]}.asm'
+    n_secs, n_syms = sasm.assemble(open(os.path.join(ROOT, 'build', nam_asm)).read(), nam_asm)
+    owners.append(('NAM', n_secs, n_syms['CUSTOM_AMP_ENTRY'], man['nam']['primitive']))
+owners.append(('Click', c_secs, c_syms['CLICK_ENTRY'], man['click']['primitive']))
 done = set()
 for k in FX:
     b = man[k].get('kernel', k)                       # Commander and Corrupt may share one kernel
@@ -305,7 +313,7 @@ for who, secs, ent, prim in owners:
         base = a & ~0xFFFF
         for byte in range((a - base) * 4, (a - base) * 4 + 4):
             used.setdefault((base, byte), set()).add(who)
-lo, hi = man['nam']['block3']
+lo, hi = man['nam']['block3'] if 'nam' in man else (0, 0)
 for a in range(lo, hi):
     for byte in range((a - 0xE0000) * 4, (a - 0xE0000) * 4 + 4):
         used.setdefault((0xE0000, byte), set()).add('NAM')

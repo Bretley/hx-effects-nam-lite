@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Build HX Effects firmware 3.80.0 with NAM A2 Lite and the custom effects in one image (the all-in-one image).
 
-usage: python3 build_all.py [HX_Effects_v3.80.0_0xd97239907.hxf] [-o out.hxf] [--with LIST|none] [--nam-host regal|ir] [--no-check]
+usage: python3 build_all.py [HX_Effects_v3.80.0_0xd97239907.hxf] [-o out.hxf] [--with LIST|none] [--nam-host regal|ir] [--no-nam]
+                            [--no-check]
+
+--no-nam leaves NAM A2 Lite out (its host block stays stock): the other kernels pack from NAM's Block 3 start
+(0xe4850) instead, which leaves Block 3 room for opt-in additions such as tools/fxeq_patch.py; suffix _NoNam.
+The manifest's b3_free gives the free Block 3 normal words [from, to) either way.
 
 NAM sits on the mono Regal Bass DI (Distortion > Mono, --nam-host regal, the default since 2026-11-11), not the
 1024 IR, so a real IR block can share its preset; Model is a list of User IR slots 1..21. --nam-host ir puts
@@ -74,6 +79,7 @@ import grooves as dc_grooves  # noqa: E402  (Drum Chapel's family names; the gro
 STOCK_MD5 = '7c2ebdf1bffb6bcc5f89dda97f91e40c'
 NAM_PRIM, CLICK_PRIM, GEIGER_PRIM = 0x9c75, 0x0128, 0x012e
 NAM_SLOTS = 2
+NAM_B3 = 0xE4850                  # NAM's Block 3 start (tools/sharc/nam_multi.py B3): with --no-nam the kernels start here
 
 GEIGER_TAKEOVER = 'HD2_DistMegaphoneMono'
 # Display names (what the unit shows) were changed by the user on 2026-11-21: Geiger -> "Bolt, Rocket!", Commander ->
@@ -204,11 +210,11 @@ DRUMCHAPEL_PARAMS = (   # slot 1 is Time with the tempo-sync pair (sync_knob_par
 )
 assert len(DRUMCHAPEL_GROOVES) == 13 and len(DRUMCHAPEL_KITS) == 7
 HOSTPROBE_RIG_PARAMS = (    # --dsprig: the Probe resident on Geiger's host (no tempo sync); the kernel reads words 6 and 13
-    (1, 6,  'HD2_DelayMultiPassMono', 'Pattern', 'Mode', 'Mode', LIST, {0: 'Report', 1: 'Pass', 2: 'Load', 3: 'Noise'}, 0),
+    (1, 6,  'HD2_DelayMultiPassMono', 'Pattern', 'Mode', 'Mode', LIST, {0: 'Report', 1: 'Pass', 2: 'Load', 3: 'Noise', 4: 'Mem', 5: 'Write'}, 0),
     (2, 13, 'HD2_AmpLine6Clarity', 'ChVol', 'Level', 'Level', 'percent', (0.0, 1.0), 0.25),
 )
 HOSTPROBE_PARAMS = (    # slot 1 is Time with the tempo-sync pair, as Drum Chapel's (unused); the kernel reads words 6 and 13
-    (2, 6,  'HD2_DelayMultiPassMono', 'Pattern', 'Mode', 'Mode', LIST, {0: 'Report', 1: 'Pass', 2: 'Load', 3: 'Noise'}, 0),
+    (2, 6,  'HD2_DelayMultiPassMono', 'Pattern', 'Mode', 'Mode', LIST, {0: 'Report', 1: 'Pass', 2: 'Load', 3: 'Noise', 4: 'Mem', 5: 'Write'}, 0),
     (3, 13, 'HD2_AmpLine6Clarity', 'ChVol', 'Level', 'Level', 'percent', (0.0, 1.0), 0.25),
 )
 PUREWHITEY_PARAMS = (  # the kernel reads words 5..11 and 13 (effects/purewhitey/sharc); one slot, a 4,096-word ring in DDR2
@@ -554,13 +560,14 @@ def main():
     if not os.path.isfile(stock) or hashlib.md5(open(stock, 'rb').read()).hexdigest() != STOCK_MD5:
         sys.exit(f'{stock}: missing or not the HX Effects 3.80.0 firmware (MD5 {STOCK_MD5}).')
     meter = '--meter' in argv                            # the overlays report their real cycle cost by sound
+    no_nam = '--no-nam' in argv                          # NAM left out: its Block 3 room goes to whatever comes next
     host_arg = argv[argv.index('--nam-host') + 1] if '--nam-host' in argv else 'regal'
     if host_arg not in NAM_HOSTS:
         sys.exit('build_all.py: --nam-host takes ' + ' or '.join(NAM_HOSTS))
     nam_host = NAM_HOSTS[host_arg]
     nam_takeover = nam_host or be.TAKEOVER
     suffix = '_Probe' if probe else ''.join('_' + k.capitalize() for k in extras) + ('_Meter' if meter else '') + ('_DspRig' if rig else '') + \
-        ('' if nam_host else '_NamIR')
+        ('' if nam_host or no_nam else '_NamIR') + ('_NoNam' if no_nam else '')
     out = os.path.abspath(argv[argv.index('-o') + 1]) if '-o' in argv else \
         os.path.join(HERE, 'build', f'HX_Effects_v3.80.0_All{suffix}.hxf')
     build = os.path.join(HERE, 'build')
@@ -594,9 +601,12 @@ def main():
 
     # 1. the kernels: NAM, then Geiger (and the extras) packed between NAM's Block 3 end and Click's data
     far = ['--far-d', str(NAM_FAR_D_EXTRA)] if extras else []
-    log = run(sys.executable, be.KERNEL, '-o', nam_asm, '--slots', str(NAM_SLOTS), *far, *(['--check'] if check else []), env=env)
-    m = re.search(r'block 3: (0x[0-9a-f]+)\.\.(0x[0-9a-f]+)', log)
-    nam_b3 = (int(m.group(1), 16), int(m.group(2), 16))
+    if no_nam:
+        nam_b3 = (NAM_B3, NAM_B3)                        # nothing of NAM's: the kernels start where it would
+    else:
+        log = run(sys.executable, be.KERNEL, '-o', nam_asm, '--slots', str(NAM_SLOTS), *far, *(['--check'] if check else []), env=env)
+        m = re.search(r'block 3: (0x[0-9a-f]+)\.\.(0x[0-9a-f]+)', log)
+        nam_b3 = (int(m.group(1), 16), int(m.group(2), 16))
     import click_kernel
     click_data0 = click_kernel.PLACES['b3'][2]
     code48_limit = 0xE0000 + (click_data0 - 0xE0000) * 2 // 3
@@ -652,6 +662,8 @@ def main():
     clone = pa.find_model(info, be.CLONE)
     targets = {'nam': pa.find_model(info, nam_takeover), 'click': pa.find_model(info, bc.TAKEOVER)}
     params = {'nam': nam_off_ir(pa.nam_params(e3, info)) if nam_host else pa.nam_params(e3, info), 'click': bc.click_params(pa, e3, info)}
+    if no_nam:
+        del targets['nam'], params['nam']
     for k in fx:
         targets[k] = pa.find_model(info, EFFECTS[k]['takeover'])
         params[k] = (sync_knob_params if EFFECTS[k].get('sync') else knob_params)(pa, e3, info, EFFECTS[k]['params'])
@@ -659,9 +671,13 @@ def main():
     # 2. Entry 4: the host graphs (copies of the 2048 IR block's), each on its own primitive
     w4s = struct.unpack('<%dI' % (len(e4) // 4), e4)
     stock_b0_len = w4s[w4s[3]]
-    e4n, b_n, c_n = pa.add_model_entry4(e4, clone['blob_index'], params['nam'], 0, prim_id=NAM_PRIM)
+    if no_nam:
+        e4n = e4
+    else:
+        e4n, b_n, c_n = pa.add_model_entry4(e4, clone['blob_index'], params['nam'], 0, prim_id=NAM_PRIM)
     e4n, b_c, c_c = pa.add_model_entry4(e4n, clone['blob_index'], params['click'], 0, blob_fn=bc.click_host_blob, prim_id=CLICK_PRIM)
-    blobs, comps = {'nam': b_n, 'click': b_c}, {'nam': c_n, 'click': c_c}
+    blobs, comps = ({} if no_nam else {'nam': b_n}), ({} if no_nam else {'nam': c_n})
+    blobs['click'], comps['click'] = b_c, c_c
     for k in fx:
         pad = ()
         if len(overlays) > 2:                  # drop the dead table copies before each new one (compact_blob0)
@@ -692,7 +708,7 @@ def main():
             print(f'[+] Entry 4: inside Blob 0 at DDR2 {base:#x}: Geiger\'s curves ({len(curves)} words), '
                   f'{f"Drum Chapel grooves ({len(dc_bank)} words), " if dc_bank else ""}'
                   f'{f"Drum Chapel samples ({len(dc_samp)} words), " if dc_samp else ""}the overlays '
-                  f'({", ".join(f"{m["name"]} {m["n_code"]}+{m["n_data"]}" for m in ovl["members"])}); rings at {ring0:#x}')
+                  f'({", ".join("%s %s+%s" % (m["name"], m["n_code"], m["n_data"]) for m in ovl["members"])}); rings at {ring0:#x}')
         if k == 'probe':        # the magic word and the routine inside Blob 0, before the probe's own table copy
             import probe_kernel
             w4 = struct.unpack('<%dI' % (len(e4n) // 4), e4n)
@@ -725,10 +741,14 @@ def main():
     e2_raw, _ = pa.expand_sharc_blob0_buffer(e2_raw)
 
     # 4. Entry 3: the models, descriptors copied over their targets
-    e3n, id_n, _ = pa.add_model_entry3(e3, targets['nam'] if nam_host else clone, be.NAME, be.DISPLAY, b_n, params['nam'])
+    if no_nam:
+        e3n = e3
+    else:
+        e3n, id_n, _ = pa.add_model_entry3(e3, targets['nam'] if nam_host else clone, be.NAME, be.DISPLAY, b_n, params['nam'])
     e3n, id_c, _ = pa.add_model_entry3(e3n, targets['click'], bc.NAME, bc.DISPLAY, b_c, params['click'],
                                        meta_set={'displayNameShort': bc.SHORT, 'displayParamCount': str(len(params['click']) - 2)})
-    ids = {'nam': id_n, 'click': id_c}
+    ids = ({} if no_nam else {'nam': id_n})
+    ids['click'] = id_c
     for k in fx:
         e3n, ids[k], _ = pa.add_model_entry3(e3n, targets[k], EFFECTS[k]['name'], EFFECTS[k]['display'], blobs[k], params[k],
                                              meta_set={**({'displayParamCount': str(len(params[k]) - 2)} if EFFECTS[k].get('sync') else {}),
@@ -744,15 +764,17 @@ def main():
         struct.pack_into('<14I', e3n, ms[targets[key]['model_id']]['off'], *d_tgt)
     e3n = bytes(e3n)
     chk = pa.parse_entry3_full(e3n)['models']
-    displays = {'nam': be.DISPLAY, 'click': bc.DISPLAY, **{k: EFFECTS[k]['display'] for k in fx}}
+    displays = {**({} if no_nam else {'nam': be.DISPLAY}), 'click': bc.DISPLAY, **{k: EFFECTS[k]['display'] for k in fx}}
     for key, disp in displays.items():
         t = chk[targets[key]['model_id']]
         assert t['displayName'] == disp and t['blob_index'] == blobs[key] and len(t['params']) == len(params[key]), key
     print('[+] Entry 3: ' + '; '.join(f'{targets[k]["name"]} -> {displays[k]}' for k in displays))
 
     # 5. Entry 0
-    e0n, *_ = pa.takeover_entry0_effects(e0, targets['nam']['words'][2], be.DISPLAY, short_name=be.SHORT,
-                                         dsp_cost=be.DSP_COST, n_params=len(params['nam']), strip_title=None if nam_host else be.STRIP_TITLE)
+    e0n = e0
+    if not no_nam:
+        e0n, *_ = pa.takeover_entry0_effects(e0, targets['nam']['words'][2], be.DISPLAY, short_name=be.SHORT,
+                                             dsp_cost=be.DSP_COST, n_params=len(params['nam']), strip_title=None if nam_host else be.STRIP_TITLE)
     e0n, *_ = pa.takeover_entry0_effects(e0n, targets['click']['words'][2], bc.DISPLAY, short_name=bc.SHORT,
                                          dsp_cost=bc.DSP_COST, n_params=len(params['click']), strip_title=None,
                                          n_display=len(params['click']) - 2)
@@ -775,10 +797,12 @@ def main():
     e2_raw = l6ia_bytes[entries[2]['payload_off']: entries[2]['payload_off'] + entries[2]['payload_len']]
     used_pm_end, hooked = pa._scan_e2_injected(e2_raw)
     assert used_pm_end <= 0x0c4ef8 and not hooked, 'Entry 2 already has injected code'
-    n_secs, n_syms = sasm.assemble(open(nam_asm).read(), os.path.basename(nam_asm))
     _, c_secs, c_syms, c_end, c_data = click_kernel.assemble(place='b3')
-    kernels = {'NAM': (n_secs, n_syms['CUSTOM_AMP_ENTRY'], NAM_PRIM),
-               'Click': (c_secs, c_syms['CLICK_ENTRY'], CLICK_PRIM)}
+    kernels = {}
+    if not no_nam:
+        n_secs, n_syms = sasm.assemble(open(nam_asm).read(), os.path.basename(nam_asm))
+        kernels['NAM'] = (n_secs, n_syms['CUSTOM_AMP_ENTRY'], NAM_PRIM)
+    kernels['Click'] = (c_secs, c_syms['CLICK_ENTRY'], CLICK_PRIM)
     placed = {}
     for b in blocks:
         _, secs, syms, end, data = ks[b].assemble()
@@ -787,7 +811,8 @@ def main():
             placed[k] = (end, data, b)
     regions = {who: [(*bnc.byte_range(s.kind, s.addr, len(s.words)), f'{who} {s.kind} {s.addr:#x}+{len(s.words)}')
                      for s in secs] for who, (secs, _, _) in kernels.items()}
-    regions['NAM'].append((*bnc.byte_range('dm', nam_b3[0], nam_b3[1] - nam_b3[0]), f'NAM Block 3 {nam_b3[0]:#x}..{nam_b3[1]:#x}'))
+    if not no_nam:
+        regions['NAM'].append((*bnc.byte_range('dm', nam_b3[0], nam_b3[1] - nam_b3[0]), f'NAM Block 3 {nam_b3[0]:#x}..{nam_b3[1]:#x}'))
     if overlay:                                          # not in the boot stream, but the shared region is taken
         regions['the overlay region'] = [(*bnc.byte_range('dm', o_region[0], o_region[1] - o_region[0]), f'overlay data {o_region[0]:#x}'),
                                          (*bnc.byte_range('pm', o_region[2], o_region[3]), f'overlay code {o_region[2]:#x}')]
@@ -801,7 +826,7 @@ def main():
     for reg in regions.values():
         for blk, lo, hi, what in reg:
             assert hi <= 0x20000, f'{what} runs past its block'
-    print(f'[+] memory: NAM Block 3 {nam_b3[0]:#x}..{nam_b3[1]:#x}; ' +
+    print(f'[+] memory: {"no NAM" if no_nam else f"NAM Block 3 {nam_b3[0]:#x}..{nam_b3[1]:#x}"}; ' +
           '; '.join(f'{placed[k][2]} data {placed[k][1][0]:#x}..{placed[k][1][1]:#x}, '
                     f'code {ks[placed[k][2]].places[ks[placed[k][2]].place][0]:#x}..{placed[k][0]:#x}' for k in fx if entries_of[placed[k][2]][0] == k) +
           f'; Click data {c_data[0]:#x}.., code {click_kernel.PLACES["b3"][0]:#x}..{c_end:#x}: no byte shared')
@@ -829,9 +854,11 @@ def main():
     import json
     manifest = dict(input=os.path.basename(stock), input_md5=STOCK_MD5,
                     output=os.path.relpath(out, HERE), output_md5=hashlib.md5(open(out, 'rb').read()).hexdigest(),
-                    nam=dict(model=nam_takeover, moved=bool(nam_host), primitive=NAM_PRIM, slots=NAM_SLOTS, block3=list(nam_b3),
-                             sdram_base=sdr_base, dsp_cost=be.DSP_COST, **({'far_d': NAM_FAR_D_EXTRA} if extras else {})),
-                    click=dict(model=bc.TAKEOVER, primitive=CLICK_PRIM, place=list(click_kernel.PLACES['b3']), dsp_cost=bc.DSP_COST))
+                    click=dict(model=bc.TAKEOVER, primitive=CLICK_PRIM, place=list(click_kernel.PLACES['b3']), dsp_cost=bc.DSP_COST),
+                    b3_free=[cursor, click_data0])
+    if not no_nam:
+        manifest['nam'] = dict(model=nam_takeover, moved=bool(nam_host), primitive=NAM_PRIM, slots=NAM_SLOTS, block3=list(nam_b3),
+                               sdram_base=sdr_base, dsp_cost=be.DSP_COST, **({'far_d': NAM_FAR_D_EXTRA} if extras else {}))
     for k in fx:
         b = placed[k][2]
         manifest[k] = dict(model=EFFECTS[k]['takeover'], primitive=EFFECTS[k]['prim'], place=list(ks[b].places[ks[b].place]),

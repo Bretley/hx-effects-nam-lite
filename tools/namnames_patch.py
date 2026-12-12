@@ -256,7 +256,7 @@ def show(state):
         site, idx, model, value = e[0], e[1], *struct.unpack_from('<2I', e, 4)
         out.append(f'  #{i:4d} site {site} index {idx:3d} label {bytes(e[2:4])!r:8} model {model:5d} '
                    f'value {value:#010x} ({value}) '
-                   f'text {bytes(e[12:16]).split(b"\0")[0]!r}')
+                   f'text {bytes(e[12:16]).split(bytes(1))[0]!r}')
     return '\n'.join(out)
 
 

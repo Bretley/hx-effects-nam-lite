@@ -317,8 +317,9 @@ def main():
     assert chk['displayName'] == display and chk['blob_index'] == blob and len(chk['params']) == len(params)
     for p, q in zip(sorted(chk['params'], key=lambda x: x['slot']), sorted(params, key=lambda x: x['slot'])):
         assert (p['name'], p['type'], p['slot']) == (q['name'], q['type'], q['slot'])
+    DIAG_NOTE = " (NAM's records, diagnostic)"
     print(f'[+] Entry 3: {tgt["name"]} (model {tgt["model_id"]}) now carries {display}: '
-          f'{len(params)} knobs{" (NAM\'s records, diagnostic)" if diag else ""}')
+          f'{len(params)} knobs{DIAG_NOTE if diag else ""}')
 
     # 5. Entry 0: cost, counts, names, strip title
     new_e0, pid, cost, hits = pa.takeover_entry0_effects(e0, tgt['words'][2], display, short_name=display,
