@@ -135,3 +135,27 @@ then `python tools/dsp_mem.py wtest probe_wtest.wav`. Then flash the normal imag
   there go nowhere and reads give 0; the DSP did not mind (no fault, load steady). So Block 1's memory starts at
   0xB2000 (49,152 words to 0xBE000: 1.5 Mbit), and the 24,576 "unwritten" words were never there. Block 2's top
   (about 1,800 words of power-up noise) remains the only never-written internal memory found.
+
+## Block 0's "unwritten region" explained (2026-12-12, offline, stock 3.80 Entry 2)
+
+The region 0x905DC..0x965DE is not a separate area: **its top two thirds are the ISA (48-bit) code, read as 32-bit
+words, and its lower third is not memory.**
+
+- The 48-bit code the boot stream loads at 0x8C100..0x8EE93 (instruction addresses) is stored at normal-word addresses
+  **N = 0x92000 + 1.5 x (A - 0x8C000)** (two instructions = three normal words, six bytes each, little-endian): it
+  occupies 0x92180..0x965DC, ending exactly where the region ends. 14 of the 15 live code-like samples from the Probe
+  (Mode Mem) and all 26 top words at 0x965C4.. equal the code's bytes under this rule (the 15th, 0x95A56, differs:
+  not traced). The earlier boot-stream map put the code at 0x8C000..0x905DC, which is why the region looked
+  unwritten.
+- So Block 0's real memory starts at 0x92000, as Block 1's does at 0xB2000: both blocks are 0x6000 words (24,576)
+  smaller than their address ranges. 49,152 words (1.5 Mbit) each, plus Blocks 2 and 3 at 32,768 (1 Mbit) each, is
+  5 Mbit, the chip's internal RAM. Block 1's hole was proven by the write test; Block 0's lower third (0x8C000..0x92000)
+  read zero in every recording and is the same size and place, so it is taken to be the same (not write-tested).
+- A scan of the boot stream for addresses in 0x905DC..0x965DE (ISA immediates, 32-bit data, VISA short-word pairs, in
+  normal, short and long forms) finds a few dozen values around 0x90F80..0x90F8C and 0x91114 in the DDR2 data records
+  and VISA code. Under this result they cannot be addresses of memory: probably other constants (not traced).
+
+**Result: Block 0 has no free memory.** Real memory 0x92000..0x9E000: interrupt vectors and ISA code to 0x965DC, the
+audio buffer pointer table and small buffers, heaps 1, 4, 8, 9 and the heap descriptors, then the VISA code loaded at
+short-word 0x13A6E6.. (normal 0x9D373..0x9E000). The only never-written internal memory found remains Block 2's top
+(about 1,800 words).
