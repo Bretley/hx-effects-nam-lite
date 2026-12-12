@@ -31,6 +31,7 @@ acknowledged byte count), then up to 496 payload bytes, padded to 4.
 """
 import hashlib
 import os
+import re
 import struct
 import sys
 import time
@@ -461,23 +462,38 @@ def write_archive(d, fw):
     log(f'      written in {time.monotonic() - t0:.0f} s')
 
 
+def probe():
+    """(mode, name) as a fresh process sees the unit: ('main', 'F15Main'), ('updater', None), ('dfu', None) or
+    (None, None). The updater and the main app share 0e41:4245 and differ only in bDeviceClass, and in this process
+    libusb (one context, kept from the updater's time) goes on reporting the updater's class after the unit has
+    rebooted into the main app; a new process enumerates afresh. That is why the boot check used to time out after
+    every flash while `flash.py info` right after found the main app."""
+    import subprocess
+    try:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), 'info'], capture_output=True, text=True,
+                           timeout=20)
+    except subprocess.TimeoutExpired:
+        return None, None
+    out = r.stdout + r.stderr
+    m = re.search(r'^(main|updater) mode: (\S+)', out, re.M)
+    if m:
+        return m.group(1), m.group(2)
+    if 'DFU loader' in out:
+        return 'dfu', None
+    return None, None
+
+
 def boot_check(timeout=120):
     log('[4/4] waiting for the unit to boot')
     t = time.monotonic()
+    mode = None
     while time.monotonic() - t < timeout:
-        mode, d = which_mode()
+        mode, name = probe()
         if mode == 'main':
-            time.sleep(1.0)
-            try:
-                name, ver = device_info(d)
-            except Exception:
-                time.sleep(1.0)
-                continue
             if name == 'F15Main':
-                return True, f'main app {name} v{fmt_version(ver)} after {time.monotonic() - t:.0f} s'
+                return True, f'main app {name} after {time.monotonic() - t:.0f} s'
             return False, f'answered as {name}'
-        time.sleep(0.5)
-    mode, _ = which_mode()
+        time.sleep(2.0)
     return False, f'no main app after {timeout} s (the unit is {"not on USB" if mode is None else "in " + mode + " mode"})'
 
 
