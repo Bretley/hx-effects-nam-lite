@@ -194,3 +194,29 @@ to 0xC75CC, code from 0xC767A). That is the same place in a NAM build (NAM's cod
 EQ's 880 words would fit there with about 1,000 to spare, no overlay and no swap cost. Open risk: where the C stack is
 was not found (the earlier "stack" above the noise was the Probe's own code). Nothing wrote the gap in five sessions,
 but a check of the gap on a NAM + EQ build under load (the Probe's Mem mode) should come before relying on it.
+
+### Built: NAM + FX gate + FX EQ with the EQ in Block 2's gap, and the Probe on the gap (2026-12-12, not flashed)
+
+`build.py full --fx-gate --fx-eq -- --hostprobe` (then gatepreset, grmeter, looper_rc5): tools/fxeq_patch.py found
+Block 3 too full (32 words) and put the EQ in Block 2's gap: code 0xC6F00..0xC7053, data 0xC7053..0xC7271; above it,
+0xC7272..0xC7674, the gap stays unused, then NAM's code. The EQ's data is 522 zeros and 20 band constants, now written
+as two zero fills and one 20-word record, which keeps Entry 2 under its 512 KiB partition (it was 816 bytes over with
+the data written out; 1,248 bytes left now). The EQ's simulator checks ran on this image's own Entry 2. The Probe's Mem
+pages now read the gap's edges, the EQ's words, the unused rest of the gap and Block 2's last words.
+Image: build/HX_Effects_v3.80.0_NAM_Amps_Effects_HostProbe_FxGate_FxEQ_PresetGate1_GRMeter10_LooperRC5.hxf,
+MD5 728c8659…, ALL OK.
+
+Session: a preset with NAM, the FX Loop (or Return) with some EQ bands moved, and the Probe last before the FX Loop at
+Level 10 %, Mode Mem; IR-2 bypassed, RC-5 stopped. Play for a few minutes, including NAM and a heavy preset, while
+`python tools/dsp_mem.py listen --seconds 240 --device <IR-2> --save probe_nameq.wav` records. Pass if: the EQ works by
+ear, NAM sounds right, the gap above the EQ (0xC7272..0xC7674, and 0xC765A..) reads the same power-up noise in every
+round, and the EQ's words hold its code and its band constants.
+
+**On the unit (2026-12-12, image 728c8659, 240 s while playing; 79 Mem frames, 5 rounds of the 16 pages; idle 58.8 %):**
+the gap above the EQ (0xC7272..0xC7674: 52 words sampled, including its last 26 below NAM's code) read the same
+power-up noise in all 5 rounds: nothing wrote it. The EQ's code reads back at 0xC6F00.., and two of its per-jack
+filter-state words (0xC7076, 0xC7098) changed between rounds: the EQ running on audio. The stock data's end and NAM's
+staging end (zeros to 0xC7FF7, never-written noise above) are as built. So far Block 2's gap holds the EQ beside NAM
+with no sign of another user; the by-ear check is the user's.
+By ear (the user, same image, Probe bypassed): the EQ works (+12 dB at 62.5 Hz, -15 dB at 2 and 4 kHz clearly heard).
+NAM ran in the preset but was not judged by ear (no capture loaded); its code and memory are untouched by this change.

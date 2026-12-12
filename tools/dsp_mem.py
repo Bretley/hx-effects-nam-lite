@@ -28,14 +28,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import input_level as il  # noqa: E402
 
 MAGIC_M, MAGIC_W, NS = 0x5052424D, 0x50524257, 26
-LABEL = {                                        # = hostprobe_kernel.py PAGES
+LABEL = {                                        # = hostprobe_kernel.py PAGES (and the earlier pages, for old recordings)
     0x9D31A: 'heap descriptors (1/2)', 0x9D334: 'heap descriptors (2/2)', 0x965DE: 'audio buffer pointer table',
     0x96A5A: 'heap 1 (Block 0, program DM)', 0x9B676: 'heap 4 (Block 0)', 0x9C016: 'heap 8 (Block 0)',
     0x9C998: 'heap 9 (Block 0)', 0xB2000: 'heap 5 (Block 1)', 0xE19F4: 'heap 2 (Block 3, program PM)',
     0x328000: 'heap 3 (DDR2)', 0x292E2C: 'heap 6, stock place (DDR2)', 0x30D100: 'heap 6, moved place (DDR2)',
-    0x905DC: 'Block 0 unwritten region', 0x965C4: 'Block 0 region, top 26 words', 0xC6F00: 'Block 2 top',
-    0xC7FE6: 'Block 2, last 26 words', 0xAC000: 'Block 1 unwritten region', 0xAFFE6: 'Block 1, below 0xB0000',
-    0xB0000: 'Block 1, from 0xB0000',
+    0x905DC: 'Block 0 region (code view + hole)', 0x965C4: 'Block 0 region, top 26 words', 0xC6F00: 'Block 2 gap: the EQ (or Block 2 top, older stride 174)',
+    0xC7FE6: 'Block 2, last 26 words', 0xAC000: 'Block 1 hole (not memory)', 0xAFFE6: 'Block 1, below 0xB0000',
+    0xB0000: 'Block 1, from 0xB0000', 0xC6EE8: 'Block 2: stock data end / gap start', 0xC7272: 'Block 2 gap above the EQ',
+    0xC765A: 'Block 2 gap, last 26 words below NAM',
 }
 
 

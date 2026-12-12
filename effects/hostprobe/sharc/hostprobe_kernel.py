@@ -31,8 +31,10 @@ IDLE_ADDR, IDLE_TEST = 0xC28C9, 0x42500000      # the DSP's idle word (hostprobe
 LSYM, LPILOT, LNWORDS, LNGAP, MAGIC_L = 480, 20, 6, 10, 0x5052424C   # Mode Load (hostprobe.h)
 SEED = 0x2545F491                               # Mode Noise's xorshift32 seed (hostprobe.h HOSTPROBE_SEED)
 MAGIC_M, MSAMPLES = 0x5052424D, 26              # Mode Mem (hostprobe.h)
-# Mode Mem's pages on the unit (start, stride; 26 words each), docs/dsp-heaps-findings.md. Read only; the ones least
-# sure to be memory come last (Block 1's bottom, which no boot record writes).
+# Mode Mem's pages on the unit (start, stride; 26 words each), docs/dsp-heaps-findings.md. Read only. Since
+# 2026-12-12 aimed at Block 2's gap 0xC6F00..0xC7674, where a NAM build puts the FX Loop EQ (tools/fxeq_patch.py):
+# the EQ's words, the rest of the gap (which must stay as it was), and both edges. Earlier pages (Block 0's and Block
+# 1's holes, heap 6's stock place) are dropped: settled.
 PAGES = [
     (0x9D31A, 1), (0x9D334, 1),                 # the heap descriptors (0x9D31A..0x9D34D)
     (0x965DE, 1),                               # the top-level audio buffers' pointer table (from 0x965EA)
@@ -41,10 +43,12 @@ PAGES = [
     (0xB2000, 778),                             # heap 5, Block 1 (19,472 words)
     (0xE19F4, 353),                             # heap 2, Block 3 (the program's PM)
     (0x328000, 0x1000),                         # heap 3, DDR2 (a block's SDRAM came from 0x328c00)
-    (0x292E2C, 3602), (0x30D100, 3602),         # heap 6, stock and moved places (DDR2)
-    (0x905DC, 983), (0x965C4, 1),               # Block 0's unwritten region, and its top 26 words
-    (0xC6F00, 174), (0xC7FE6, 1),               # Block 2's top, and its last 26 words
-    (0xAC000, 983), (0xAFFE6, 1), (0xB0000, 1), # Block 1's unwritten region, around 0xB0000
+    (0x30D100, 3602),                           # heap 6, moved place (DDR2)
+    (0xC6EE8, 1),                               # Block 2: the stock data's end (0xC6F00) and the gap's first words
+    (0xC6F00, 34),                              # Block 2's gap: where the EQ's code and data go (0xC6F00..0xC7272)
+    (0xC7272, 40),                              # Block 2's gap above the EQ, up to NAM's code (0xC7674)
+    (0xC765A, 1),                               # the gap's last 26 words, below NAM's code
+    (0xC7FE6, 1),                               # Block 2's last 26 words (NAM's staging ends at 0xC7FF8)
 ]
 TEST_PAGES = [(0x500000, 1), (0x510000, 7), (0x520000, 1146)]   # the check's: patterned words in simulated DDR2
 MAGIC_W, WSTEP = 0x50524257, 0x9E3779B9         # Mode Write (hostprobe.h)

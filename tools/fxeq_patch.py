@@ -8,8 +8,10 @@ The same route as tools/fxgate_patch.py (HXtra's FX Loop gate method): the retur
 registry record enters src/sharc/fx_eq.asm, which runs what the record entered before (the gate's wrapper, or the stock
 reader) and then the filters; the knobs reach it as pids 103..112 through writers in each model's parameter map.
 
-What changes (base: a build.py image with free Block 3 room, i.e. built with --no-nam; the manifest says where):
-  Entry 2: fx_eq.asm (225 instructions, 542 data words) in the manifest's b3_free room, and primitive 0x2618's registry
+What changes (base: a build.py image; the manifest says where Block 3 is free):
+  Entry 2: fx_eq.asm (225 instructions, 542 data words: about 880 normal words) in the manifest's b3_free room, or, when
+           that is too small (a build with NAM), in Block 2's gap 0xC6F00..0xC7674 below NAM's code (never written in
+           the Probe's recordings; not yet played on the unit there), and primitive 0x2618's registry
            record entering it for its process code and its control function.
   Entry 4: each of the 12 models' blobs gets an input node per band, a root default (0 dB) for each, and writers
            handing each band to each of its return readers as pids 103..112.
@@ -56,12 +58,49 @@ BANDS = [(31.25, 1.4), (63.5, 1.4), (125, 1.4), (250, 1.4), (500, 1.4), (1000, 1
          (8000, 1.4), (12000, 0.707)]           # the stock 10 Band Graphic's (its blob's start-up values)
 FS = 48000.0
 B3, B3_END = 0xE0000, 0xE8000
-f2u, u2f, nw = fg.f2u, fg.u2f, fg.nw
+f2u, u2f = fg.f2u, fg.u2f
+# Block 2's gap: the stock boot stream's last Block 2 record ends at 0xC6F00 (a zero fill from 0xC6EF5), and NAM's
+# code (48-bit 0xC4EF8, normal 0xC7674) is the first thing above it in a NAM build. Never written in the Probe's
+# recordings (docs/dsp-heaps-findings.md). Used when the manifest's Block 3 room is too small (a NAM build).
+B2 = 0xC0000
+B2_GAP = (0xC6F00, 0xC7674)
+
+
+class NoRoom(Exception):
+    pass
+
+
+def base_of_normal(normal):
+    return B2 if B2 <= normal < 0xC8000 else B3
+
+
+def base_of48(a48):
+    return B2 if B2 <= a48 < 0xC5556 else B3
+
+
+def nw(a48):
+    """The normal word where 48-bit instruction address a48 starts (Block 2 or Block 3)."""
+    b = base_of48(a48)
+    return b + (a48 - b) * 3 // 2
+
+
+def span(tag, cnt, addr):
+    """The Block 2 or Block 3 normal words a loader record writes, or None elsewhere."""
+    if tag == 5:
+        return (nw(addr), nw(addr + ((cnt + 1) & ~1))) if (B2 <= addr < 0xC5556 or B3 <= addr < 0xE5556) else None
+    if not (B2 <= addr < 0xC8000 or B3 <= addr < B3_END):
+        return None
+    if tag in (1, 2, 4, 10, 9):
+        return addr, addr + cnt
+    if tag == 3:
+        return addr, addr + (cnt + 1) // 2
+    return addr, addr + 2 * cnt
 
 
 def code48(normal):
-    """The first even 48-bit address at or after Block 3 normal word `normal` (build_all.b3_code48)."""
-    return B3 + (((normal - B3) * 2 + 2) // 3 + 1 & ~1)
+    """The first even 48-bit address at or after normal word `normal` of Block 2 or 3 (build_all.b3_code48)."""
+    b = base_of_normal(normal)
+    return b + (((normal - b) * 2 + 2) // 3 + 1 & ~1)
 
 
 def k_words():
@@ -113,10 +152,9 @@ def patch_e2(e2, free):
     assert len(code) == 1 and len(data) == 1
     spans = {'EQ code': (nw(pm), nw(pm + n)), 'EQ data': (dm, dm + len(data[0].words))}
     if spans['EQ data'][1] > hi:
-        raise SystemExit(f'fxeq_patch: the EQ needs normal words {lo:#x}..{spans["EQ data"][1]:#x}, but the free Block 3 '
-                         f'room ends at {hi:#x}. Build without NAM (build.py full --no-nam), or leave out another effect.')
+        raise NoRoom(f'the EQ needs normal words {lo:#x}..{spans["EQ data"][1]:#x}, but the free room ends at {hi:#x}')
     for i, tag, cnt, addr in fg.ldr_records(e2):
-        sp = fg.b3_span(tag, cnt, addr)
+        sp = span(tag, cnt, addr)
         for what, (a, b) in spans.items():
             if sp and sp[0] < b and a < sp[1]:
                 raise SystemExit(f'fxeq_patch: {what} {a:#x}..{b:#x} overlaps the base\'s loader record at word {i} '
@@ -126,9 +164,34 @@ def patch_e2(e2, free):
     table, _ = pa.sharc_prim_table(e2)
     new_rec = list(rec)
     new_rec[5], new_rec[4] = syms['ENTRY_EQ'], syms['CTRL_EQ']
-    ldr = pa.pack_init_l48(pm, code[0].words) + pa.pack_init_l32(dm, data[0].words) + \
+    ldr = pa.pack_init_l48(pm, code[0].words) + data_ldr(dm, data[0].words) + \
         pa.pack_init_l32(table[READER], new_rec)
     return pa.inject_sharc_ldr_blocks(e2, ldr), spans, syms, table[READER], (prev, prev_ctrl)
+
+
+def data_ldr(addr, words, min_run=8):
+    """Loader records for data words: runs of at least min_run zeros as zero fills (tag 1, no payload: the stack-free
+    state tables are 522 of the EQ's 542 words), the rest as INIT_L32. Keeps Entry 2 under its 512 KiB partition."""
+    out, i, n = [], 0, len(words)
+    while i < n:
+        j = i
+        while j < n and words[j] == 0:
+            j += 1
+        if j - i >= min_run or (j == n and j > i):
+            out += [1, j - i, addr + i]
+            i = j
+            continue
+        j = i
+        while j < n:
+            z = j
+            while z < n and words[z] == 0:
+                z += 1
+            if z - j >= min_run or z == n and z > j:
+                break
+            j = z + 1 if z == j else z
+        out += pa.pack_init_l32(addr + i, words[i:j])
+        i = j
+    return out
 
 
 # ---------------------------------------------------------------- Entry 3
@@ -156,7 +219,14 @@ def patch(arc, free, log=print):
     e4 = bytes(pa.get_entry_swapped(arc, 4))
     ents = l6ia.parse(arc)
     e2 = arc[ents[2]['payload_off']: ents[2]['payload_off'] + ents[2]['payload_len']]
-    e2n, spans, syms, rec_addr, prev = patch_e2(e2, free)
+    try:
+        e2n, spans, syms, rec_addr, prev = patch_e2(e2, free)
+    except NoRoom as why:
+        log(f'[+] Entry 2: Block 3 is too full ({why}); using Block 2\'s gap {B2_GAP[0]:#x}..{B2_GAP[1]:#x}')
+        try:
+            e2n, spans, syms, rec_addr, prev = patch_e2(e2, B2_GAP)
+        except NoRoom as why2:
+            raise SystemExit(f'fxeq_patch: no room in Block 3 or in Block 2\'s gap ({why2})')
     for what, (lo, hi) in spans.items():
         log(f'[+] Entry 2: {what} at normal words {lo:#x}..{hi:#x}')
     log(f'[+] Entry 2: primitive {READER:#06x} @ {rec_addr:#x} enters {syms["ENTRY_EQ"]:#x} (process, calls {prev[0]:#x}) '
@@ -336,12 +406,16 @@ def check_image(old_arc, new_arc, changes, spans, syms, rec_addr, prev, path):
             say(False, f'{name}: Entry 0 row')
     e2o, e2n = raw(old_arc, po, 2), raw(new_arc, pn, 2)
     ro, rn = fg.ldr_records(e2o), fg.ldr_records(e2n)
-    say([r[1:] for r in rn[:len(ro)]] == [r[1:] for r in ro] and len(rn) == len(ro) + 3 and
+    say([r[1:] for r in rn[:len(ro)]] == [r[1:] for r in ro] and len(rn) >= len(ro) + 3 and
         e2n[:ro[-1][0] * 4] == e2o[:ro[-1][0] * 4],
-        'Entry 2: the base\'s stream unchanged, three loader records added before its end')
-    new_spans = [fg.b3_span(*r[1:]) for r in rn[len(ro):]]
-    say(new_spans[0] == spans['EQ code'] and new_spans[1] == spans['EQ data'] and rn[-1][3] == rec_addr,
-        'Entry 2: they write the EQ\'s code, its data and the reader\'s registry record, nothing else')
+        f'Entry 2: the base\'s stream unchanged, {len(rn) - len(ro)} loader records added before its end')
+    new_spans = [span(*r[1:]) for r in rn[len(ro):]]
+    data_spans = new_spans[1:-1]
+    contiguous = all(data_spans[k][1] == data_spans[k + 1][0] for k in range(len(data_spans) - 1))
+    say(new_spans[0] == spans['EQ code'] and data_spans and contiguous and
+        (data_spans[0][0], data_spans[-1][1]) == spans['EQ data'] and rn[-1][3] == rec_addr,
+        'Entry 2: they write the EQ\'s code, its data (zero runs as zero fills) and the reader\'s registry record, '
+        'nothing else')
     i3o = pa.parse_entry3_full(bytes(pa.get_entry_swapped(old_arc, 3)))
     i3n = pa.parse_entry3_full(bytes(pa.get_entry_swapped(new_arc, 3)))
     view = lambda info: [(m['name'], m['meta'], [(p['name'], p['type'], p['slot'], p['meta'], p['min'], p['max'], p['default'])

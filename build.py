@@ -47,7 +47,7 @@ the loop before the block's Return level and Mix (tools/fxgate_patch.py, a port 
 image's name ends _FxGate).
 Opt-in, --fx-eq (full only; works on the unit): a 10-band graphic EQ built into the FX Loop and Return blocks,
 on what comes back from the loop, after the gate if --fx-gate (tools/fxeq_patch.py, name ends _FxEQ). It needs about
-450 words of Block 3, which the default full build doesn't have: pair it with --no-nam.
+880 words: Block 3 has them with --no-nam; with NAM the EQ goes in Block 2's gap below NAM's code (not yet played).
 --no-nam (full only): NAM A2 Lite left out (its host, the Regal Bass DI, stays stock), freeing its Block 3 room
 (build_all.py --no-nam; the capture-names patch is skipped). The image's name is HX_Effects_v3.80.0_Amps_Effects_NoNam...
 Before the build, build_effects.py and build_click.py make the single NAM and Click images the verifiers
