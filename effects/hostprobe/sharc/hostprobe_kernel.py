@@ -30,14 +30,59 @@ SYNC, MAGIC, SDR_REQ, PAT_A, PAT_B = 0x9E3779B9, 0x50524233, 0x10000, 0xA5C3F00D
 IDLE_ADDR, IDLE_TEST = 0xC28C9, 0x42500000      # the DSP's idle word (hostprobe.h); a value for the check
 LSYM, LPILOT, LNWORDS, LNGAP, MAGIC_L = 480, 20, 6, 10, 0x5052424C   # Mode Load (hostprobe.h)
 SEED = 0x2545F491                               # Mode Noise's xorshift32 seed (hostprobe.h HOSTPROBE_SEED)
+MAGIC_M, MSAMPLES = 0x5052424D, 26              # Mode Mem (hostprobe.h)
+# Mode Mem's pages on the unit (start, stride; 26 words each), docs/dsp-heaps-findings.md. Read only; the ones least
+# sure to be memory come last (Block 1's bottom, which no boot record writes).
+PAGES = [
+    (0x9D31A, 1), (0x9D334, 1),                 # the heap descriptors (0x9D31A..0x9D34D)
+    (0x965DE, 1),                               # the top-level audio buffers' pointer table (from 0x965EA)
+    (0x96A5A, 769),                             # heap 1, Block 0 (19,228 words: the program's DM)
+    (0x9B676, 98), (0x9C016, 97), (0x9C998, 97),   # heaps 4, 8, 9 (Block 0)
+    (0xB2000, 778),                             # heap 5, Block 1 (19,472 words)
+    (0xE19F4, 353),                             # heap 2, Block 3 (the program's PM)
+    (0x328000, 0x1000),                         # heap 3, DDR2 (a block's SDRAM came from 0x328c00)
+    (0x292E2C, 3602), (0x30D100, 3602),         # heap 6, stock and moved places (DDR2)
+    (0x905DC, 983), (0x965C4, 1),               # Block 0's unwritten region, and its top 26 words
+    (0xC6F00, 174), (0xC7FE6, 1),               # Block 2's top, and its last 26 words
+    (0xAC000, 983), (0xAFFE6, 1), (0xB0000, 1), # Block 1's unwritten region, around 0xB0000
+]
+TEST_PAGES = [(0x500000, 1), (0x510000, 7), (0x520000, 1146)]   # the check's: patterned words in simulated DDR2
+MAGIC_W, WSTEP = 0x50524257, 0x9E3779B9         # Mode Write (hostprobe.h)
+WTEST = (0xAC000, 983)                          # Mode Write's words on the unit: across Block 1's bottom, as page 16
+TEST_WTEST = (0x530000, 5)                      # the check's
+WMEM = {}                                       # the check's memory at Mode Write's words (the reference's and,
+                                                # copied in when a rig starts, the simulator's)
+
+
+class LiveExt:
+    """spec.ext whose Mode Write words are WMEM as it is when a rig starts, so the simulator and the reference agree."""
+    def __init__(self, fixed, waddrs):
+        self.fixed, self.waddrs = fixed, waddrs
+
+    def __iter__(self):
+        return iter(self.fixed + [(a, [WMEM.get(a, 0)]) for a in self.waddrs])
+
+
+def peek_word(a):
+    return WMEM[a] if a in WMEM else mem_word(a)
+
+
+def poke_word(a, v):
+    WMEM[a] = v
+
+
+def mem_word(a):
+    """The check's memory: a pattern of the address."""
+    return (a * 2654435761 + 0x1234567) & 0xFFFFFFFF
 LNBITS = 32 * LNWORDS
 LNSYM = LPILOT + LNBITS + LNGAP
 FRAME_SAMPLES = NSYM * SYM
 NSLOTS = 2
-MAX_CODE, MAX_DATA = 515, 452                  # the overlay region today (Drum Chapel's), which it replaces
+MAX_CODE, MAX_DATA = 600, 452                  # build_all.py sizes the overlay region to the largest overlay
 
 STATE = ['PEAK', 'SQ', 'SUM', 'WCALLS', 'WIN', 'LPEAK', 'LSQ', 'LSUM', 'LWIN', 'SPOS', 'SIDX', 'PH', 'STEP', 'FRAMES',
-         'CALLS', 'MSTAT', 'MBAD', 'MODE', 'IDLEMIN', 'FSYM', 'FPIL', 'FPB', 'FNSYM', 'RND'] + [f'FR{k}' for k in range(NWORDS)]
+         'CALLS', 'MSTAT', 'MBAD', 'MODE', 'IDLEMIN', 'FSYM', 'FPIL', 'FPB', 'FNSYM', 'RND', 'PAGE', 'WGEN', 'WKEY',
+         'WBAD'] + [f'FR{k}' for k in range(NWORDS)]
 
 # The host in the check: a call-list entry whose word 2 points at an instance struct
 ENTRY, STRUCT = 0xB7000, 0xB7010
@@ -51,34 +96,55 @@ def host_words(block):
     return entry, inst
 
 
-def make_spec(block=True):
+_keep = []                                      # ctypes objects the reference holds pointers to
+
+
+def make_spec(block=True, pages=PAGES, wtest=WTEST):
     lib = kr.lib()
     lib.hostprobe_sin.restype = ctypes.c_float
     lib.hostprobe_sin.argtypes = [ctypes.c_int]
     sin = [kr.fw(lib.hostprobe_sin(k)) for k in range(NSIN)]
     spec = kr.Spec('hostprobe', os.path.join(HERE, 'hostprobe_kernel.asm'), 'HOSTPROBE_ENTRY',
                    knobs=dict(time=5, mode=6, level=13), int_knobs={'mode'}, order=['time', 'mode', 'level'],
-                   state=STATE, constants={}, nslots=NSLOTS, tables=(('T_SIN', sin),), max_cycles=1500,
+                   state=STATE, constants={}, nslots=NSLOTS, tables=(('T_SIN', sin), ('T_PAGES', [v for p in pages for v in p])),
+                   max_cycles=1500,
                    extra_equ=[f'.equ {k}, {v:#x}' for k, v in dict(
                        WIN_CALLS=WIN_CALLS, WIN_SAMPLES=16 * WIN_CALLS, SYM=SYM, NPILOT=NPILOT, NBITS=NBITS, NSYM=NSYM,
                        NSIN=NSIN, SYNC=SYNC, MAGIC=MAGIC, SDR_REQ=SDR_REQ, PAT_A=PAT_A, PAT_B=PAT_B, IDLE_ADDR=IDLE_ADDR,
-                       LSYM=LSYM, LPILOT=LPILOT, LNBITS=LNBITS, LNSYM=LNSYM, MAGIC_L=MAGIC_L, SEED=SEED).items()])
+                       LSYM=LSYM, LPILOT=LPILOT, LNBITS=LNBITS, LNSYM=LNSYM, MAGIC_L=MAGIC_L, SEED=SEED,
+                       MAGIC_M=MAGIC_M, MSAMPLES=MSAMPLES, NPAGES=len(pages), MAGIC_W=MAGIC_W, WSTEP=WSTEP,
+                       WSTART=wtest[0], WSTRIDE=wtest[1]).items()])
     spec.places['b2'] = (0xC4EF8, 0xC5554, 0xE4850)       # a probe-only placement, for the check
     entry, inst = host_words(block)
     spec.i3 = ENTRY
     spec.ext = [(ENTRY, entry), (STRUCT, inst), (SDR_A, [0]), (SDR_A + SDR_REQ - 1, [0]), (IDLE_ADDR, [IDLE_TEST])]
-    spec.extra_writes = [(SDR_A, SDR_A + 1), (SDR_A + SDR_REQ - 1, SDR_A + SDR_REQ)] if block else []
+    if pages is TEST_PAGES:
+        spec.ext += [(a + k * st, [mem_word(a + k * st)]) for a, st in pages for k in range(MSAMPLES)]
+    waddrs = [wtest[0] + k * wtest[1] for k in range(MSAMPLES)]
+    spec.ext = LiveExt(spec.ext, waddrs)
+    ptab = (ctypes.c_uint32 * (2 * len(pages)))(*[v for p in pages for v in p])
+    peek = ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32)(peek_word)
+    poke = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_uint32)(poke_word)
+    _keep.extend([ptab, peek, poke])
+    lib.hostprobe_set_mem.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    lib.hostprobe_set_wtest.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    spec.block = block
+    spec.extra_writes = ([(SDR_A, SDR_A + 1), (SDR_A + SDR_REQ - 1, SDR_A + SDR_REQ)] if block else []) + \
+        [(a, a + 1) for a in waddrs]
 
     def ref_setup(lib_, st):
         e = (ctypes.c_uint32 * 4)(*entry)
         i = (ctypes.c_uint32 * 16)(*inst)
         lib_.hostprobe_set_host(st, e, i)
         lib_.hostprobe_set_idle(st, ctypes.c_uint32(IDLE_TEST))
+        lib_.hostprobe_set_mem(st, ctypes.cast(ptab, ctypes.c_void_p), len(pages), ctypes.cast(peek, ctypes.c_void_p))
+        lib_.hostprobe_set_wtest(st, wtest[0], wtest[1], ctypes.cast(poke, ctypes.c_void_p))
     spec.ref_setup = ref_setup
     return spec
 
 
-SPEC = make_spec()
+SPEC = make_spec()                              # the build's (the unit's pages)
+CHECK_SPEC = make_spec(pages=TEST_PAGES, wtest=TEST_WTEST)   # the check's
 
 CASES = [
     dict(time=0.5, mode=0, level=0.25),          # the defaults: the report
@@ -87,13 +153,15 @@ CASES = [
     dict(time=0.5, mode=2, level=1.0),           # Load
     dict(time=0.5, mode=3, level=0.25),          # Noise
     dict(time=0.5, mode=3, level=1.0),
+    dict(time=0.5, mode=4, level=0.25),          # Mem
+    dict(time=0.5, mode=5, level=0.25),          # Write
     dict(time=9.0, mode=7, level=9.0),           # out of range
     dict(time=-1, mode=-3, level=-1),
 ]
 
 
 def rnd_knobs(r):
-    return dict(time=r.uniform(0.1, 4), mode=r.randint(0, 3), level=r.uniform(0, 1))
+    return dict(time=r.uniform(0.1, 4), mode=r.randint(0, 5), level=r.uniform(0, 1))
 
 
 def sizes(place='b2'):
@@ -118,10 +186,31 @@ def long_check(spec, place, frames=3.1, mode=0):
         if rig.call(i0, blk, f'long block {b}') != ref.process(st, kn, [ssim.b2f(v) for v in blk]):
             raise AssertionError(f'long run: block {b} differs')
     got = (rig.sim.rd(SDR_A), rig.sim.rd(SDR_A + SDR_REQ - 1))
-    want = (PAT_A, PAT_B) if spec.extra_writes else (0, 0)
+    want = (PAT_A, PAT_B) if spec.block else (0, 0)
     assert got == want, f'the memory test left {got[0]:#x}, {got[1]:#x}, not {want[0]:#x}, {want[1]:#x}'
-    print(f'  long run{" (Load)" if mode == 2 else " (Noise)" if mode == 3 else ""}: {nblk * 16} samples ({frames:.1f} frames) identical; the block\'s words '
-          f'{"hold the test pattern" if spec.extra_writes else "untouched"}')
+    print(f'  long run{" (Load)" if mode == 2 else " (Noise)" if mode == 3 else " (Mem)" if mode == 4 else " (Write)" if mode == 5 else ""}: {nblk * 16} samples ({frames:.1f} frames) identical; the block\'s words '
+          f'{"hold the test pattern" if spec.block else "untouched"}')
+
+
+def wtest_bad_check(spec, place):
+    """Mode Write with a tested word changed behind its back between two frames: kernel and reference agree."""
+    src, secs, syms, end, data = spec.assemble(place)
+    ref = kr.Reference(spec)
+    rig = kr.Rig(spec, secs, syms, seed=11)
+    kn = dict(time=0.5, mode=5, level=0.5)
+    i0 = rig.inst(0)
+    rig.knobs(i0, kn)
+    st = ref.new()
+    x = kr.signal(int(2.6 * FRAME_SAMPLES) // 16 * 16, 43, amp=0.4)
+    a = TEST_WTEST[0] + 3 * TEST_WTEST[1]
+    for b in range(len(x) // 16):
+        if b == int(1.5 * FRAME_SAMPLES) // 16:           # between the second and third frames' tests
+            WMEM[a] = 0x12345678
+            rig.sim.dm[a] = 0x12345678
+        blk = x[16 * b:16 * b + 16]
+        if rig.call(i0, blk, f'write test block {b}') != ref.process(st, kn, [ssim.b2f(v) for v in blk]):
+            raise AssertionError(f'write test: block {b} differs')
+    print(f'  write test with a word changed behind its back: {len(x)} samples identical')
 
 
 def check(seconds=0.25, place='b2'):
@@ -129,7 +218,7 @@ def check(seconds=0.25, place='b2'):
     print(f'[hostprobe] {code} instructions (limit {MAX_CODE}), {data} data words (limit {MAX_DATA})')
     assert code <= MAX_CODE, f'{code} instructions, over the overlay limit {MAX_CODE}'
     assert data <= MAX_DATA, f'{data} data words, over the overlay limit {MAX_DATA}'
-    return kr.check(SPEC, place, CASES, rnd_knobs, seconds)
+    return kr.check(CHECK_SPEC, place, CASES, rnd_knobs, seconds)
 
 
 if __name__ == '__main__':
@@ -140,12 +229,15 @@ if __name__ == '__main__':
         try:
             check(secs, place)
             print('  with no SDRAM block in the instance struct:')
-            empty = make_spec(block=False)
+            empty = make_spec(block=False, pages=TEST_PAGES, wtest=TEST_WTEST)
             kr.check(empty, place, CASES[:1], rnd_knobs, secs)
-            long_check(SPEC, place)
+            long_check(CHECK_SPEC, place)
             long_check(empty, place, frames=1.05)
-            long_check(SPEC, place, frames=3.2, mode=2)
-            long_check(SPEC, place, frames=1.05, mode=3)
+            long_check(CHECK_SPEC, place, frames=3.2, mode=2)
+            long_check(CHECK_SPEC, place, frames=1.05, mode=3)
+            long_check(CHECK_SPEC, place, frames=4.1, mode=4)     # past the end of the page table
+            long_check(CHECK_SPEC, place, frames=3.1, mode=5)
+            wtest_bad_check(CHECK_SPEC, place)
         except AssertionError as ex:
             sys.exit(f'hostprobe_kernel.py: CHECK FAILED: {ex}')
         print('CHECK OK')

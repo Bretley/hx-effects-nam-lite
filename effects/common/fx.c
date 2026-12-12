@@ -1,3 +1,6 @@
+#if defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 #include "fx.h"
 
 #include <math.h>
@@ -80,6 +83,10 @@ int fx_set_ftz(int on)
     __asm__ volatile("stmxcsr %0" : "=m"(csr));
     csr = on ? (csr | 0x8040u) : (csr & ~0x8040u);                      /* FTZ and DAZ */
     __asm__ volatile("ldmxcsr %0" : : "m"(csr));
+    return 1;
+#elif defined(_M_X64)                                                     /* MSVC */
+    unsigned int csr = _mm_getcsr();
+    _mm_setcsr(on ? (csr | 0x8040u) : (csr & ~0x8040u));               /* FTZ and DAZ */
     return 1;
 #else
     (void)on;

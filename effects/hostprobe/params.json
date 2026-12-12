@@ -3,7 +3,7 @@
   "display_name": "Probe",
   "parameters": [
     {"id": "time", "display": "Time", "type": "continuous", "min": 0.1, "max": 4, "default": 0.5, "unit": "s (the host's synced Time; not used)", "smoothing": "immediate"},
-    {"id": "mode", "display": "Mode", "type": "integer", "min": 0, "max": 3, "default": 0, "unit": "0 Report (the data burst), 1 Pass (the input), 2 Load (the idle word, long symbols), 3 Noise (white noise at Level)", "smoothing": "immediate"},
+    {"id": "mode", "display": "Mode", "type": "integer", "min": 0, "max": 5, "default": 0, "unit": "0 Report (the data burst), 1 Pass (the input), 2 Load (the idle word, long symbols), 3 Noise (white noise at Level), 4 Mem (DSP memory, a page a frame), 5 Write (a write test)", "smoothing": "immediate"},
     {"id": "level", "display": "Level", "type": "continuous", "min": 0, "max": 1, "default": 0.25, "unit": "x: the burst's peak (shown as %)", "smoothing": "immediate"}
   ]
 }

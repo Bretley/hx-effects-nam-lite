@@ -8,8 +8,10 @@
 // in one of NSLOTS claimed slots. The one other write: the memory test's two words in the instance's SDRAM block,
 // only when DM(2, I3) words 6 and 7 describe a block of the size the graph asked for (hostprobe.h).
 //
-// Knob words: DM(6) Mode (int 0..3: Report, Pass, Load, Noise), DM(13) Level 0..1. (DM(5), the synced Time, is not read.)
-// Read only, outside the instance: DM(IDLE_ADDR), the DSP's idle word, each call (its lowest this frame in ST_IDLEMIN).
+// Knob words: DM(6) Mode (int 0..5: Report, Pass, Load, Noise, Mem, Write), DM(13) Level 0..1. (DM(5), the synced Time, is not read.)
+// Read only, outside the instance: DM(IDLE_ADDR), the DSP's idle word, each call (its lowest this frame in ST_IDLEMIN);
+// in Mode Mem, at each frame's first sample, MSAMPLES words of the page T_PAGES gives (start, stride). Mode Write
+// reads and then writes MSAMPLES words, WSTART + k x WSTRIDE, at each frame's first sample (hostprobe.h).
 // Registers in the transmitter loop: R10 the symbol's sample, R11 the symbol, R12 the sine phase, R13 its step,
 // F14 Level, R15 the samples left (Mode is in the slot, ST_MODE); latch (CALL) uses R0-R9 and I4 only.
 
@@ -108,7 +110,7 @@ c_have:
     R14 = DM(6, I0);                    // Mode, kept in the slot (the loop has no register left for it)
     R8 = 0;
     R14 = MAX(R14, R8);
-    R8 = 3;
+    R8 = 5;
     R14 = MIN(R14, R8);
     DM(ST_MODE, I3) = R14;
     F14 = DM(13, I0);                   // Level
@@ -373,6 +375,13 @@ l_frame:
     DM(ST_FPB, I3) = R5;
     R5 = NSYM;
     DM(ST_FNSYM, I3) = R5;
+    R5 = DM(ST_MODE, I3);
+    R6 = 4;
+    COMP(R5, R6);
+    IF EQ JUMP l_mem;
+    R6 = 5;
+    COMP(R5, R6);
+    IF EQ JUMP l_wt;
     R9 = 0;                             // the sum of words 1..32
     R0 = SYNC;
     DM(ST_FR0, I3) = R0;
@@ -476,6 +485,111 @@ l_frame:
     R9 = R9 + R0;
     R0 = DM(IDLE_ADDR);                 // the idle word now
     DM(ST_FR32, I3) = R0;
+    R9 = R9 + R0;
+    DM(ST_FR33, I3) = R9;
+    RTS;
+
+l_mem:                                  // Mem: a page of DSP memory (hostprobe.h, HOSTPROBE_MAGIC_M)
+    R0 = SYNC;
+    DM(ST_FR0, I3) = R0;
+    R9 = MAGIC_M;                       // the sum of words 1..32
+    DM(ST_FR1, I3) = R9;
+    R0 = DM(ST_FRAMES, I3);
+    DM(ST_FR2, I3) = R0;
+    R9 = R9 + R0;
+    R2 = DM(ST_PAGE, I3);
+    DM(ST_FR3, I3) = R2;
+    R9 = R9 + R2;
+    R0 = LSHIFT R2 BY 1;
+    R3 = T_PAGES;
+    R0 = R0 + R3;
+    I4 = R0;
+    R3 = DM(0, I4);                     // the page's start
+    R4 = DM(1, I4);                     // and stride
+    DM(ST_FR4, I3) = R3;
+    R9 = R9 + R3;
+    DM(ST_FR5, I3) = R4;
+    R9 = R9 + R4;
+    R0 = DM(IDLE_ADDR);
+    DM(ST_FR6, I3) = R0;
+    R9 = R9 + R0;
+    R5 = ST_FR7;
+    R0 = I3;
+    R5 = R5 + R0;                       // where word 7 goes
+    R6 = MSAMPLES;
+lm_l:
+    I4 = R3;
+    R0 = DM(0, I4);
+    R9 = R9 + R0;
+    I4 = R5;
+    DM(0, I4) = R0;
+    R3 = R3 + R4;
+    R5 = R5 + 1;
+    R6 = R6 - 1;
+    IF NE JUMP lm_l;
+    DM(ST_FR33, I3) = R9;
+    R2 = R2 + 1;                        // the next page, round and round
+    R0 = NPAGES;
+    COMP(R2, R0);
+    IF LT JUMP lm_p;
+    R2 = 0;
+lm_p:
+    DM(ST_PAGE, I3) = R2;
+    RTS;
+
+l_wt:                                   // Write: the write test (hostprobe.h, HOSTPROBE_MAGIC_W)
+    R0 = SYNC;
+    DM(ST_FR0, I3) = R0;
+    R9 = MAGIC_W;                       // the sum of words 1..32
+    DM(ST_FR1, I3) = R9;
+    R0 = DM(ST_FRAMES, I3);
+    DM(ST_FR2, I3) = R0;
+    R9 = R9 + R0;
+    R0 = DM(IDLE_ADDR);
+    DM(ST_FR6, I3) = R0;
+    R9 = R9 + R0;
+    R2 = DM(ST_WKEY, I3);               // the last key written
+    R7 = WSTEP;
+    R7 = R2 + R7;                       // this frame's
+    R8 = DM(ST_WGEN, I3);
+    R1 = 0;                             // bad words this frame
+    R3 = WSTART;
+    R4 = WSTRIDE;
+    R5 = ST_FR7;
+    R0 = I3;
+    R5 = R5 + R0;                       // where word 7 goes
+    R6 = MSAMPLES;
+lw_l:
+    I4 = R3;
+    R0 = DM(0, I4);                     // the word as it is
+    R9 = R9 + R0;
+    I4 = R5;
+    DM(0, I4) = R0;
+    R0 = R0 XOR R3;
+    COMP(R0, R2);                       // still addr XOR the last key?
+    IF EQ JUMP lw_ok;
+    R8 = PASS R8;                       // nothing written yet: nothing to check
+    IF EQ JUMP lw_ok;
+    R1 = R1 + 1;
+lw_ok:
+    R0 = R3 XOR R7;
+    I4 = R3;
+    DM(0, I4) = R0;
+    R3 = R3 + R4;
+    R5 = R5 + 1;
+    R6 = R6 - 1;
+    IF NE JUMP lw_l;
+    DM(ST_WKEY, I3) = R7;
+    R8 = R8 + 1;
+    DM(ST_WGEN, I3) = R8;
+    DM(ST_FR3, I3) = R8;
+    R9 = R9 + R8;
+    DM(ST_FR4, I3) = R1;
+    R9 = R9 + R1;
+    R0 = DM(ST_WBAD, I3);
+    R0 = R0 + R1;
+    DM(ST_WBAD, I3) = R0;
+    DM(ST_FR5, I3) = R0;
     R9 = R9 + R0;
     DM(ST_FR33, I3) = R9;
     RTS;

@@ -5,7 +5,7 @@
 
 static const FxParamDesc PARAMS[HP_NPARAMS] = {
     { "time",  "Time",  FX_CONTINUOUS, 0.1f, 4.0f, 0.5f, "s (the host's synced Time; not used)", "immediate" },
-    { "mode",  "Mode",  FX_INTEGER,    0.0f, 3.0f, 0.0f, "0 Report (the data burst), 1 Pass (the input), 2 Load (the idle word, long symbols), 3 Noise (white noise at Level)", "immediate" },
+    { "mode",  "Mode",  FX_INTEGER,    0.0f, 5.0f, 0.0f, "0 Report (the data burst), 1 Pass (the input), 2 Load (the idle word, long symbols), 3 Noise (white noise at Level), 4 Mem (DSP memory, a page a frame), 5 Write (a write test)", "immediate" },
     { "level", "Level", FX_CONTINUOUS, 0.0f, 1.0f, 0.25f, "x: the burst's peak (shown as %)", "immediate" },
 };
 
@@ -34,6 +34,22 @@ static void reset(void *state, float sample_rate)
 void hostprobe_set_idle(void *state, uint32_t idle)
 {
     ((HostprobeState *)state)->idle = idle;
+}
+
+void hostprobe_set_mem(void *state, const uint32_t *pages, uint32_t npages, uint32_t (*peek)(uint32_t addr))
+{
+    HostprobeState *s = state;
+    s->pages = pages;
+    s->npages = npages;
+    s->peek = peek;
+}
+
+void hostprobe_set_wtest(void *state, uint32_t start, uint32_t stride, void (*poke)(uint32_t addr, uint32_t v))
+{
+    HostprobeState *s = state;
+    s->wstart = start;
+    s->wstride = stride;
+    s->poke = poke;
 }
 
 void hostprobe_set_host(void *state, const uint32_t *entry4, const uint32_t *inst16)
@@ -77,6 +93,47 @@ static void latch(HostprobeState *s, int mode)
     s->fpb = HOSTPROBE_NPILOT + HOSTPROBE_NBITS;
     s->fnsym = HOSTPROBE_NSYM;
     f[0] = HOSTPROBE_SYNC;
+    if (mode == HP_MEM) {
+        uint32_t p = s->page, a = s->pages[2 * p], st = s->pages[2 * p + 1];
+        f[1] = HOSTPROBE_MAGIC_M;
+        f[2] = s->frames;
+        f[3] = p;
+        f[4] = a;
+        f[5] = st;
+        f[6] = s->idle;
+        for (int k = 0; k < HOSTPROBE_MSAMPLES; k++)
+            f[7 + k] = s->peek(a + (uint32_t)k * st);
+        s->page = p + 1 >= s->npages ? 0 : p + 1;
+        uint32_t sum = 0;
+        for (int k = 1; k <= 32; k++)
+            sum += f[k];
+        f[33] = sum;
+        return;
+    }
+    if (mode == HP_WTEST) {
+        uint32_t key = s->wkey + HOSTPROBE_WSTEP, bad = 0;
+        f[1] = HOSTPROBE_MAGIC_W;
+        f[2] = s->frames;
+        f[6] = s->idle;
+        for (int k = 0; k < HOSTPROBE_MSAMPLES; k++) {
+            uint32_t a = s->wstart + (uint32_t)k * s->wstride, v = s->peek(a);
+            f[7 + k] = v;
+            if (s->wgen && (v ^ a) != s->wkey)
+                bad++;
+            s->poke(a, a ^ key);
+        }
+        s->wkey = key;
+        s->wgen++;
+        s->wbad += bad;
+        f[3] = s->wgen;
+        f[4] = bad;
+        f[5] = s->wbad;
+        uint32_t sum = 0;
+        for (int k = 1; k <= 32; k++)
+            sum += f[k];
+        f[33] = sum;
+        return;
+    }
     f[1] = HOSTPROBE_MAGIC;
     f[2] = s->frames;
     f[3] = s->calls;
