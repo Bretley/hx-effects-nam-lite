@@ -159,3 +159,38 @@ words, and its lower third is not memory.**
 audio buffer pointer table and small buffers, heaps 1, 4, 8, 9 and the heap descriptors, then the VISA code loaded at
 short-word 0x13A6E6.. (normal 0x9D373..0x9E000). The only never-written internal memory found remains Block 2's top
 (about 1,800 words).
+
+## Sizing: Geiger as an overlay, and NAM + the FX Loop EQ together (2026-12-12, offline)
+
+From the manifests of a default full build (NAM, `build_all.py --no-check`) and a `--no-nam` one. Block 3 normal
+words, with NAM (48-bit code converted as N = 0xE0000 + 1.5 (A - 0xE0000)):
+
+| What | Where | Words |
+|---|---|---|
+| NAM (2 slots, far layers d = 17 in DDR2) | 0xE4850..0xE6D68 | 9,496 |
+| Geiger: data 278 + code 369 instructions | 0xE6D70..0xE70B2 | about 834 |
+| Commander/Corrupt: data 353 + code 542 instructions | 0xE70C0..0xE754E | about 1,166 |
+| Overlay region: data 316 (Ottobit) + code 1,107 (Drum Chapel) | 0xE7550..0xE7ADF | 1,423 |
+| Overlay stub: data 48 + code 153 instructions | 0xE7AE0..0xE7BF8 | about 280 |
+| **Free (b3_free)** | 0xE7C00..0xE7C20 | **32** |
+| Click: data, then code to 0xE7F77 | 0xE7C20.. | |
+
+The FX Loop EQ (`tools/fxeq_patch.py`) needs 225 instructions + 542 data words, **about 880 words**. (build.py's
+help says about 450; the tool's own figure is the one to use.)
+
+**Geiger as an overlay frees about 834 words**, all of it: its code (554 normal words) and data (278) are smaller than
+the region's largest member's (1,107 and 316), so the shared region does not grow. Its curves are already in DDR2.
+Free would be about 866 words: **about 15 short of the EQ**, before the stub's per-member descriptor. Trimming the
+EQ's data a little, or making Commander/Corrupt an overlay too (frees about 1,130 more: their data, 353, would grow
+the region's data by 37), would cover it. Cost: a swap moves Geiger's code, data and slots at 2.63 cycles a word,
+about 2,200 cycles, roughly 1.5 % of a 16-sample call; Geiger with another overlay in a preset would cost about 3-4 %
+more, as the measured pairs do. Check before use: Geiger bit for bit through the stub in ssim with a swap every call,
+its charge by OVL_COST's rule (worst + words moved x 2.70, x 1.15), then a stress preset on the unit.
+
+**A cheaper route: Block 2's gap.** The stock boot stream's last Block 2 data ends at 0xC6EF5, and the first 48-bit
+code in the tail (NAM's in a NAM build, the Probe's in the probe image) starts at 0xC4EF8, normal 0xC7674. Between
+them, about **1,900 words** were power-up noise in every Probe recording (Mode Mem, page 0xC6F00 stride 174: noise up
+to 0xC75CC, code from 0xC767A). That is the same place in a NAM build (NAM's code and staging are above 0xC7674). The
+EQ's 880 words would fit there with about 1,000 to spare, no overlay and no swap cost. Open risk: where the C stack is
+was not found (the earlier "stack" above the noise was the Probe's own code). Nothing wrote the gap in five sessions,
+but a check of the gap on a NAM + EQ build under load (the Probe's Mem mode) should come before relying on it.
