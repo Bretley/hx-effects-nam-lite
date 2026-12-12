@@ -431,7 +431,7 @@
   // ---------- the bar (outside the builder's #app, which render() replaces) ----------
   const css = document.createElement("style");
   css.textContent = `
-  #hxlive { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  #hxlive { position: fixed; right: 16px; top: 16px; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     max-width: min(760px, calc(100vw - 32px)); padding: 10px 12px; border-radius: 14px; background: rgba(24,26,31,.94); color: #eceef2;
     font: 14px -apple-system, system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
   #hxlive button { font: inherit; border: 0; border-radius: 9px; padding: 7px 12px; background: #353a45; color: #eceef2; }
@@ -467,6 +467,15 @@
     const tb = document.querySelector("#app .topbar");
     if (tb && sw.parentNode !== tb) tb.append(sw);
   }
+  // the bar sits at the top right, just under the builder's top bar (Open, Save, Export): at the bottom it covered some
+  // models' knobs (2026-12-12). The top bar's height changes with the window's width and below 980px it scrolls away,
+  // so the bar follows its bottom edge
+  function placeBar() {
+    const tb = document.querySelector("#app .topbar");
+    root.style.top = Math.max(0, tb ? tb.getBoundingClientRect().bottom : 0) + 8 + "px";
+  }
+  addEventListener("scroll", placeBar, { passive: true });
+  addEventListener("resize", placeBar);
   function status(m) { L.msg = m; bar(); }
   function bar() {
     sw.textContent = L.on ? "● Live edit" : "○ Live edit";
@@ -475,6 +484,7 @@
     if (L.on && L.ready && L.structural) m = `Not live (${L.why || "structure changed"}): Apply to unit writes and reloads the preset.`;
     st.textContent = m || "";
     root.hidden = !L.on && !m;
+    placeBar();
     let skip = false;
     try { skip = localStorage.getItem(APPLY_KEY) === "1"; } catch (e) { /* no storage */ }
     bAsk.hidden = !L.on || !skip;
@@ -491,7 +501,7 @@
   const builderSave = window.save;
   window.save = function () {
     const r = builderSave.apply(this, arguments);
-    try { placeSwitch(); onEdit(); } catch (e) { console.error(e); }
+    try { placeSwitch(); placeBar(); onEdit(); } catch (e) { console.error(e); }
     return r;
   };
 })();
