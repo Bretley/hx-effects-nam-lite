@@ -88,3 +88,33 @@ Which block shows: with two in a column the signal-flow screen draws the path-B 
 29B rebuilt with the hidden path-A column-4 block (position 4, High Gain -12 dB) on FS1 ("Hidden A4"); FS1 switches it
 on the unit (audibly darker/brighter). So a block the screen can't show is still reachable from the unit through a
 footswitch (or snapshots).
+
+## Why the screen hides path A's block (2026-12-12, offline)
+
+The signal-flow selection is one global: [0x2816fd78] (set by 0x280cf1cc through 0x280cdb48, read by 0x280cf1a0 /
+0x280cdb44). Its values per flow (22 each): A column c = c + 1, B column c = c + 12 (the same numbering as the preset
+positions 1..9 / 12..20), and 0xa, 0xb, 0x15 for the split/merge/end places. The cursor move (signalFlowModel
+0x280b738c, both directions) picks the next column and then, at 0x280b7434: if that column's B place is occupied
+([model + 0x39 + flow*18 + 9 + c]), it selects B (c + 12), else A (c + 1). So a column with both is always entered on
+B, and the move goes on to the next column: A's block is never selected. The drawing likewise shows one per column.
+
+Way in: change the move so a column with both is entered on A and the next press in the same direction goes to its B
+(and back the other way), e.g. a hook around 0x280b738c. First a live check: set the selection to A's value (4 for
+column 4) with the memory window and see whether the view then shows A4's knobs and edits it.
+
+Live check: writing 4 into the selection global changed nothing on screen (the screen redraws on the setter's notice,
+not on the value). **A/B cursor, test image (built, not flashed):** `tools/cursorab_patch.py` wraps the cursor move
+at its three call sites (0x28082540 b.w, 0x280855e2 / 0x28085662 bl): right from A_c goes to B_c when occupied, left
+from B_c to A_c, and a stock move right that lands on B_c with A_c occupied enters A_c; selecting through the app's
+setter. On the Blocks10 image: `..._Blocks10_CursorAB.hxf`, MD5 dc5f2fe4..., verified ALL OK (12 emulated cases).
+**On the unit (2026-12-12): the A/B cursor works.** Flashed (dc5f2fe4). On 29B the cursor stops on both blocks of
+column 4 (A4 then B4 going right), and the selected block's details differ (one on A with FS1, one on B). The flow
+drawing still shows one block per column, so with two Simple EQs it's hard to see which is selected. Next: draw the
+selected path's block in a shared column (or mark the column as holding two).
+**A/B drawing, test image (built, not flashed):** `tools/drawab_patch.py`: the screen's "is B occupied in this
+column" helper 0x280b6b98 (ten callers, all screen code) answers no when the column also holds A and A is selected,
+so the column draws the selected block. On the cursor image: `..._CursorAB_DrawAB.hxf`, MD5 17e39dcd..., verified ALL
+OK (every column x occupancy x selection gives the stock answer except "both, A selected").
+**On the unit (2026-12-12): the A/B drawing works.** Flashed (17e39dcd); 29B with A4 Simple EQ and B4 Simple Delay:
+column 4 shows the EQ on A4 and the delay on B4 as the cursor steps through it; with the cursor elsewhere it shows
+B4 only (as designed), so nothing says the column holds two. Next if wanted: a marker for shared columns.
