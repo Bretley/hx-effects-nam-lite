@@ -213,3 +213,30 @@ area at 0x29050000..) and the flow loaded; the block table holds A1..A9, B4, B6 
 FS2 (B6) and FS3 (B7) each switch audibly; the pedal stays responsive; no HardFault. Each preset load (and boot)
 logs about 20 `appDsp.c:1720 ERROR_NOT_FOUND` lines (a lookup at 0x280f9b94 that searches a list and logs a miss);
 not yet compared with the normal image's log.
+
+### How the signal-flow screen draws a column (offline, 2026-12-12)
+
+The flow is drawn into the lower three scribble strips (the strip structures at 0x28122e78, 0x276 bytes each, the
+ones the GR meter draws into): column c -> strip [0x280a2d98 + c] (3, 3, 3, 4, 4, 4, 5, 5, 5), item c % 3. Each item is
+six bytes at strip + 0x199 + 6 x item, set per column by the loop at 0x28086586: [0..1] two bytes from the view's
+per-column state (0x2808f5b4), [2] and [3] cleared (0x2808f5f8, 0x2808f638), [4] = 5 and [5] = the icon id
+(0x2808f564, which also sets the item's bit in the strip's dirty mask at strip + 8). Column 4's item is at
+0x281239e9. The two cleared bytes look like style flags: a candidate for marking a shared column without new
+drawing.
+The strip drawing (0x2808ee0c) draws each item whose bit is set as an icon through 0x28099700(display, x = [0],
+y = [1], bitmap, anchor = [2], mode = [3]): [2] is an anchor (1..8 shift the icon by half its width / height), [3]
+the pixel mode (0 copy, 1 OR onto what's there, 2 AND). Neither is a marker. Each strip has twelve 6-byte icon items
+(the flow uses 0..2) and six 8-byte items at +0x1e1. In the Twelve preset (split at the start) path B's icons sit at
+y 0 and path A's at y 0x0c: the two rows already have their own heights, so a shared column can draw both icons, A's
+in a spare item (3..5) at A's height, without overlapping. A live poke of [2] didn't show: the view's loop reran and
+rewrote the item.
+
+**Draw both, test image (built, not flashed):** `tools/drawboth_patch.py`: the view's column loop's icon call
+(0x28086610) goes to a hook that, for a split column (y 0 or 0x0c) holding a block in both places, adds a second icon
+item (item + 5; items 3 and 4 are the split / merge marks) for the other block: same x, y = 0x0c - y, its icon from
+the normal tables by its category and its own flag (0x28105e90). The view's own y rule (0x280864c4: 0x0c when it
+draws place 9 + c, else 0) is what gives the two paths their rows. On the 12-block image with the cursor and drawing
+patches: `..._Blocks12_CursorAB_DrawAB_DrawBoth.hxf`, MD5 5045d0e6..., verified ALL OK (emulated: one block or two
+outside a split draw as before; two in a split column draw both, each on its row).
+**On the unit (2026-12-12): draw both works.** Flashed (5045d0e6); on 29B "Twelve" columns 4, 6 and 7 show both
+icons, one per row, and look fine (the user: the icons were sized for one path per column; resizing isn't worth it).
