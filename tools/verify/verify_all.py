@@ -45,6 +45,10 @@ def check(c, msg):
 man = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'all_commander_corrupt_ottobit_doomchug_manifest.json')))
 FX = [man.get('first', 'geiger')] + man.get('extras', [])   # Geiger, or the resident Probe in its place (--dsprig)
 OVL = man.get('overlay')
+for _k in (OVL or {}).get('names', []):                 # --ovl-cc: Commander and Corrupt as overlays too
+    if _k in ('commander', 'corrupt'):
+        build_all.EFFECTS[_k]['entry'] = f'OVL_ENTRY_{_k.upper()}'
+        build_all.EFFECTS[_k]['cost'] = build_all.OVL_COST[_k]
 if OVL:                                               # what the build set: the kernels assemble as they did for the image
     import geiger_kernel  # noqa: E402
     import importlib  # noqa: E402

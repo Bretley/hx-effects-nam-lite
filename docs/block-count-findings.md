@@ -1,0 +1,90 @@
+# Where the nine-block limit lives (offline research, 2026-12-12)
+
+Read from the stock HX Effects 3.80.0 app (Entry 0) and DSP graph data; nothing run on the unit.
+
+## The app's flow structure (appDspFlow.c)
+
+- One flow structure per DSP flow, **0x6EC8 bytes**, set up by 0x280F1060 (memset 0x6EC8, then the zones and records).
+  It has a single caller, 0x280F9382, in a loop over the flows ([base + 0x6EE8] of them), which passes the block-record
+  count as a constant: **`movs r2, #9` at 0x280F9374** (the 5th argument). The set-up stores it at flow+0xB14 (byte)
+  and also writes 9 to flow+0xB10.
+- Zones: pre +0x7F8, upper +0x8B0, post +0x968, lower +0xA20, **nine 20-byte position entries each**, from symbol
+  tables (0x280F1A84 / 1AA8 / 1A60 / 1A3C). These match the DSP top-level graph's 36 positions (pre/upper/lower/post
+  .0..8).
+- Block records: from flow+0xB40, 0x9F4 bytes each. Ten fit: records 0..8 are the blocks (slots from the table at
+  0x280F1A18), **record 9 is the looper** (flow+0x64D4; the allocator sends block type 0x16 there). 0xB40 + 10 x
+  0x9F4 = 0x6EC8: the records end the structure. **There is no spare record.**
+- Fields follow the flow array (base + 0x6EC8 .. 0x6EE9: counts and flags written at 0x280F92FC..). With one flow,
+  growing the structure moves them, so extra records are better placed in a new array elsewhere.
+- Code that depends on the records (Thumb scan of the app code, 495,263 instructions): **35** uses of the record size
+  0x9F4 (mostly `addw rX, rX, #0x9f4` record walks, in 0x280EA5AA..0x280F0D3E and the allocator 0x280ED3EC), **8**
+  reads/writes of the count at +0xB14, **2** uses of the array start +0xB40. Records are otherwise reached by pointer
+  (position entry +4 = record, record +0x9F0 = position entry).
+- The per-zone limit, `APP_DSP_FLOW_MAX_BLOCKS_PER_ZONE` (9), appears in 9 asserts: zone size, source/target index,
+  number of blocks, index in zone, and the path sums `pre + upper (+ post) <= 9`. **A single path can never hold more
+  than nine blocks** without more DSP positions (the top-level graph has nine per zone).
+
+## Correction from the user (on the unit): one block per column
+
+On the HX Effects each of the nine columns holds one block, on path A *or* B, never both. So the unit's real rule is
+nine columns in total. The flow code and the DSP are the generic Helix-family version (separate upper.0..8 and
+lower.0..8 positions; the asserts check pre + upper + post <= 9 per path and nothing about columns); the nine block
+records cap the total at nine, and the one-per-column rule is enforced elsewhere in the HX Effects app (placement or
+the screens): not traced yet. More blocks need both the records and that rule changed.
+
+## What that means
+
+- **More than nine blocks in one path**: needs new DSP chain positions in the top-level graph (renumbers every later
+  member; the global EQ work found this hard) plus the per-zone constant and its asserts. Hardest.
+- **More blocks in a preset with a split (up to the 16 DSP slots)**: the positions exist (upper and lower are nine
+  each, with pre/post shared). The app would need more block records (a new array, the 35 + 8 + 2 sites redirected or
+  the count raised past the looper's record), slots for them (fx.6..12 are free, their memory reserved), and the rest
+  of the app to cope with more than nine: not yet surveyed.
+- Not surveyed yet: the preset loader and saver on the unit (the .hlx format already keys blocks by path and position,
+  0/1 x 0..8, so the format may not be the limit), snapshots' per-block states, the footswitch/controller tables, and
+  the screens (signal flow view, block browser). These are where an unexpected ninth-block assumption would freeze the
+  unit at preset load.
+- The Helix Floor (16 blocks a DSP) was checked for comparison: its Entry 0 is a different, smaller app (1.5 MB, one
+  "appDspFlow" string, none of these asserts), so it gives no direct template.
+
+## The signal-flow model has 18 places (2026-12-12)
+
+signalFlowModel.c (shared Helix-family code, 0x280B6D14..0x280B7EE4) works on an 18-entry array: loops run to 0x12,
+and a path-B place is found as 9 + column (0x280B748C, 0x280B74A4, 0x280B74C6: `add r1, column, #9`; `movs r1, #0x11`
+with column 8 for B's last). So the model itself can describe a block on A and on B in the same column, as the
+Helix does. The HX Effects' one-block-per-column rule is then most likely in its own screens (fsSignalFlowView.c and
+the move/insert actions) and in the nine block records, not in the model or the preset format. Next: trace
+fsSignalFlowView's move-to-path action.
+
+## On the unit: two blocks in one column play (2026-12-12)
+
+A preset built with tools/preset_send.py (slot 29A "Two In Col4": split at 0, merge at 10; position 4 = Brit Plexi
+Brt preamp on path A, position 15 = Simple EQ on path B, both column 4) was stored and read back identical, loaded
+without a freeze, and the live block table (0x282A9C68: 18 entries of 0x54 bytes, A0..A8 then B0..B8) showed A3 and
+B3 both filled. By ear both played (crunch plus a clean bassy blend); switching B off over USB (live op 41, block 15)
+left only the crunch. The signal-flow screen draws only one of them (the column's A and B overlap). So the
+one-block-per-column rule is the screen's move logic only: the preset format, loader, model and DSP all take two
+blocks in a column. Still nine block records: 9 blocks at most.
+
+## Ten blocks: test image 1 (built 2026-12-12, not flashed)
+
+`tools/blocks10_patch.py` on the user's normal image (e888b3b4): the count passed to the flow set-up 9 -> 10
+(0x280f9374), the slot table literal (0x280f1414) -> a ten-entry copy ending in `fx.6` (0xfb3) in a new segment at
+0x2904c000, the looper's set-up (0x280f1282..0x280f133d) jumped over, and the one fixed-length record walk (the
+per-type tally at 0x280f0c22) extended to ten. The allocator, the DSP budget sum and every other walk already take
+the count from flow+0xb14; the looper tests check record 9's type (0x16) first. flow+0xb10 (also set to 9) is a
+zone-size counter, not a record count (live: 9 with two blocks loaded), so it stays. Checks: the image's real flow
+set-up code run in unicorn on the base and the new image: ten records on fx.0..5, fx.13..15, fx.6, no looper
+objects, every other DSP call the same and in order. Image `..._Blocks10.hxf`, MD5 74f51723..., verified ALL OK.
+Test preset (E:\Scratch\...\blocks\ten.json): nine EQs on path A and a bass-boost Simple EQ on path B column 4.
+
+**On the unit (2026-12-12): ten blocks work.** Flashed (74f51723), booted. Preset 29B "Ten Blocks" (written by
+preset_send, read back identical) loaded: the live block table holds all ten (A0..A8 and B3), the flow's count is 10,
+and all ten records (record 9 on fx.6) are in use. The screen shows the right blocks (one per column; B3 hidden
+behind A3). The pedal stayed responsive. By ear: switching the tenth block (path B, position 15) off over USB removed
+its bass boost; on brought it back. So past nine needs only the app's record count, slots and the looper's room;
+eleven or more needs a larger records array (the structure ends at record 9) and more slots (fx.7..12 free).
+Which block shows: with two in a column the signal-flow screen draws the path-B one and hides path A's. Footswitch:
+29B rebuilt with the hidden path-A column-4 block (position 4, High Gain -12 dB) on FS1 ("Hidden A4"); FS1 switches it
+on the unit (audibly darker/brighter). So a block the screen can't show is still reachable from the unit through a
+footswitch (or snapshots).

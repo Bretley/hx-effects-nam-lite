@@ -36,6 +36,9 @@ and Geiger alone, build/HX_Effects_v3.80.0_All.hxf.
                             0x238f, resident in Block 3 (the default set);
   ...,ottobit,syntax        Syntax instead of Doom Chug, on the same Pocket Fuzz slot (dropped: knob turns
                             locked the unit's interface beside Geiger or Ottobit).
+  --ovl-cc                  Commander and Corrupt as overlays (their standalone kernels, in the shared region,
+                            swapped in by the stub) instead of resident in Block 3: frees their Block 3 room and boot
+                            stream words; two overlays in one preset cost a swap a call (not yet played).
   --meter                   the overlays report their cycle cost by sound (diagnostic image).
   --dsprig                  the host probe resident in Geiger's place (Distortion > Mono > "Probe", Geiger's
                             primitive; Geiger is left out), every other effect as usual: tools/dsp_load.py's image,
@@ -290,7 +293,8 @@ OVERLAYS = ('ottobit', 'syntax', 'doomchug', 'purewhitey', 'greasy', 'drumchapel
 # Chapel + Pure Whitey lock the DSP, 2026-11-18; that preset plays under the new swap.) Syntax and hostprobe are
 # not measured and keep their old charges.
 OVL_COST = dict(ottobit=600, syntax=1300, doomchug=450, bethblahem=550, puggy=500, greasy=500, drumchapel=1000,
-                purewhitey=550, hostprobe=1100)
+                purewhitey=550, hostprobe=1100,
+                commander=700, corrupt=700)   # --ovl-cc only; provisional until measured as overlays (resident: 700 each)
 for _k in OVERLAYS:
     EFFECTS[_k]['cost'] = OVL_COST[_k]
 RING_OVERLAYS = ('ottobit', 'purewhitey')
@@ -539,7 +543,12 @@ def main():
             or sum(EFFECTS[k]['takeover'] == t for k in extras for t in {EFFECTS[x]['takeover'] for x in extras}) != len(extras):
         sys.exit('build_all.py: --with takes none or a list of ' + ', '.join(known) + ' (corrupt needs commander; one effect per host)')
     extras = [k for k in known if k in extras]           # the order the kernels and models are built in
-    overlays = [k for k in extras if k in OVERLAYS]      # sharing one internal region
+    ovl_set = OVERLAYS + (('commander', 'corrupt') if '--ovl-cc' in argv else ())   # --ovl-cc: Commander and Corrupt too
+    if '--ovl-cc' in argv:
+        for _k in ('commander', 'corrupt'):
+            EFFECTS[_k]['entry'] = f'OVL_ENTRY_{_k.upper()}'
+            EFFECTS[_k]['cost'] = OVL_COST[_k]
+    overlays = [k for k in extras if k in ovl_set]       # sharing one internal region
     overlay = bool(overlays)
     if probe and extras:
         sys.exit('build_all.py: --probe goes alone')
@@ -549,7 +558,8 @@ def main():
     first = 'probe' if probe else 'rigprobe' if rig else 'geiger'
     fx = [first] + extras                                # the models after NAM and Click
     # the Block 3 kernels after NAM, in packing order: Commander and Corrupt together share one kernel
-    blocks = [first] + (['commander_corrupt'] if 'corrupt' in extras else [k for k in extras[:1] if k not in OVERLAYS])
+    blocks = [first] + (['commander_corrupt'] if 'corrupt' in extras and 'corrupt' not in overlays else
+                        [k for k in extras[:1] if k not in overlays])
     if overlay:
         blocks += ['ovl_stub']                           # the overlays' shared region, then their resident stub
     entries_of = {k: [k] for k in blocks}
