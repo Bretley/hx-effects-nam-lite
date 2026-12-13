@@ -39,8 +39,10 @@
 .equ P1, 0x3F317234
 .equ P0, 0x3F800000
 
+.section dm EQ_TAB_BASE
+E_TAB:  .space 512                      // jacks 4..7: 4 entries of E_JW words (written by CTRL_EQ before use)
+
 .section dm EQ_DM_BASE
-E_TAB:  .space 512                      // jacks 4..7: 4 entries of E_JW words
 E_K:    .word K_WORDS                   // per band {cos w0, alpha}, from tools/fxeq_patch.py
 E_SAVE: .space 10
 

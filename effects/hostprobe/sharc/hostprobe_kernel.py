@@ -53,6 +53,8 @@ PAGES = [
 TEST_PAGES = [(0x500000, 1), (0x510000, 7), (0x520000, 1146)]   # the check's: patterned words in simulated DDR2
 MAGIC_W, WSTEP = 0x50524257, 0x9E3779B9         # Mode Write (hostprobe.h)
 WTEST = (0xAC000, 983)                          # Mode Write's words on the unit: across Block 1's bottom, as page 16
+if os.environ.get('HOSTPROBE_WTEST'):            # another region for a build: "start,stride" (26 words)
+    WTEST = tuple(int(v, 0) for v in os.environ['HOSTPROBE_WTEST'].split(','))
 TEST_WTEST = (0x530000, 5)                      # the check's
 WMEM = {}                                       # the check's memory at Mode Write's words (the reference's and,
                                                 # copied in when a rig starts, the simulator's)

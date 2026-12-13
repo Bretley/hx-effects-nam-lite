@@ -27,7 +27,8 @@ return): 0 dB passes bit for bit, boosts and cuts match double-precision RBJ fil
 20 kHz, the control function hands other pids on untouched and keeps the C-preserved registers, the process code keeps
 I0..I3, M0..M15, MODE1 and the stacks, and jacks are independent. Every archive checksum holds (l6ia_verify).
 
-usage: .venv/Scripts/python tools/fxeq_patch.py BASE.hxf --manifest build/<...>_manifest.json
+usage: .venv/Scripts/python tools/fxeq_patch.py BASE.hxf --manifest build/<...>_manifest.json [--data-at LO,HI]
+  --data-at: the EQ's data in normal words LO..HI (a spare slot's unused model area) rather than after its code
 Writes build/<base>_FxEQ.hxf and checks it.
 """
 import hashlib
@@ -66,6 +67,10 @@ B2 = 0xC0000
 B2_GAP = (0xC6F00, 0xC7674)
 
 
+DATA_AT = None                  # --data-at LO,HI: the EQ's data in these normal words instead of after its code (a
+                                # spare slot's unused model area, e.g. fx.6's 0x9846F..0x98811 in Block 0)
+
+
 class NoRoom(Exception):
     pass
 
@@ -88,7 +93,7 @@ def span(tag, cnt, addr):
     """The Block 2 or Block 3 normal words a loader record writes, or None elsewhere."""
     if tag == 5:
         return (nw(addr), nw(addr + ((cnt + 1) & ~1))) if (B2 <= addr < 0xC5556 or B3 <= addr < 0xE5556) else None
-    if not (B2 <= addr < 0xC8000 or B3 <= addr < B3_END):
+    if not (B2 <= addr < 0xC8000 or B3 <= addr < B3_END or (DATA_AT and DATA_AT[0] <= addr < DATA_AT[1])):
         return None
     if tag in (1, 2, 4, 10, 9):
         return addr, addr + cnt
@@ -111,10 +116,15 @@ def k_words():
     return out
 
 
-def assemble(dm, pm, prev, prev_ctrl):
+TAB_WORDS = 512                 # E_TAB: the jacks' band records, written by the control function before use
+
+
+def assemble(dm, pm, prev, prev_ctrl, tab=None):
+    """tab: E_TAB's address; None = at dm, with E_K and E_SAVE right after it (one data block, as before)."""
     src = open(ASM).read()
+    tab, dm = (dm, dm + TAB_WORDS) if tab is None else (tab, dm)
     for k, v in (('PREV_ENTRY', f'{prev:#x}'), ('PREV_CTRL_FN', f'{prev_ctrl:#x}'), ('EQ_PID_BASE', str(EQ_PID)),
-                 ('EQ_DM_BASE', f'{dm:#x}'), ('EQ_PM_BASE', f'{pm:#x}'), ('K_WORDS', ', '.join(map(hex, k_words())))):
+                 ('EQ_TAB_BASE', f'{tab:#x}'), ('EQ_DM_BASE', f'{dm:#x}'), ('EQ_PM_BASE', f'{pm:#x}'), ('K_WORDS', ', '.join(map(hex, k_words())))):
         src = src.replace(k, v)
     return sasm.assemble(src, 'fx_eq.asm')
 
@@ -146,16 +156,35 @@ def patch_e2(e2, free):
     n = len([s for s in secs if s.kind == 'pm'][0].words)
     n += n & 1
     dm = nw(pm + n)
-    secs, syms = assemble(dm, pm, prev, prev_ctrl)
+    secs, syms = assemble(dm, pm, prev, prev_ctrl, tab=None if DATA_AT is None else DATA_AT[0])
     code = [s for s in secs if s.kind == 'pm']
-    data = [s for s in secs if s.kind == 'dm']
-    assert len(code) == 1 and len(data) == 1
-    spans = {'EQ code': (nw(pm), nw(pm + n)), 'EQ data': (dm, dm + len(data[0].words))}
-    if spans['EQ data'][1] > hi:
+    data = sorted([s for s in secs if s.kind == 'dm'], key=lambda s: s.addr)
+    assert len(code) == 1 and len(data) == 2
+    if DATA_AT is None:                                   # one block, as before
+        assert data[0].addr + len(data[0].words) == data[1].addr
+        data = [type('S', (), dict(addr=dm, words=data[0].words + data[1].words, kind='dm'))()]
+        spans = {'EQ code': (nw(pm), nw(pm + n)), 'EQ data': (dm, dm + len(data[0].words))}
+    else:                                                 # E_TAB in the window, E_K and E_SAVE after the code
+        assert data[0].addr == DATA_AT[0] and data[1].addr == dm
+        spans = {'EQ code': (nw(pm), nw(pm + n)), 'EQ table': (DATA_AT[0], DATA_AT[0] + len(data[0].words)),
+                 'EQ data': (dm, dm + len(data[1].words))}
+    if DATA_AT is not None:
+        if spans['EQ table'][1] > DATA_AT[1]:
+            raise SystemExit(f'fxeq_patch: the EQ data needs {len(data[0].words)} words; {DATA_AT[0]:#x}..{DATA_AT[1]:#x} is too small')
+        for i, tag, cnt, addr in fg.ldr_records(e2):             # nothing of the base's loads into the window
+            n_ = cnt if tag in (1, 2, 4, 10, 9) else (cnt + 1) // 2 if tag == 3 else 2 * cnt
+            if tag not in (1, 5) and addr < DATA_AT[1] and DATA_AT[0] < addr + n_:   # a zero fill (the heap's) is
+                                                                         # fine: the EQ's records come after it
+                raise SystemExit(f'fxeq_patch: the base loads {addr:#x} (word {i}, tag {tag}) inside --data-at')
+    elif spans['EQ data'][1] > hi:
         raise NoRoom(f'the EQ needs normal words {lo:#x}..{spans["EQ data"][1]:#x}, but the free room ends at {hi:#x}')
+    if spans['EQ code'][1] > hi:
+        raise NoRoom(f'the EQ code needs normal words {lo:#x}..{spans["EQ code"][1]:#x}, but the free room ends at {hi:#x}')
     for i, tag, cnt, addr in fg.ldr_records(e2):
         sp = span(tag, cnt, addr)
         for what, (a, b) in spans.items():
+            if DATA_AT is not None and what == 'EQ table' and tag == 1:   # the heap's zero fill, before the EQ's records
+                continue
             if sp and sp[0] < b and a < sp[1]:
                 raise SystemExit(f'fxeq_patch: {what} {a:#x}..{b:#x} overlaps the base\'s loader record at word {i} '
                                  f'({addr:#x}, tag {tag}): the manifest\'s b3_free is not free in this image')
@@ -164,7 +193,7 @@ def patch_e2(e2, free):
     table, _ = pa.sharc_prim_table(e2)
     new_rec = list(rec)
     new_rec[5], new_rec[4] = syms['ENTRY_EQ'], syms['CTRL_EQ']
-    ldr = pa.pack_init_l48(pm, code[0].words) + data_ldr(dm, data[0].words) + \
+    ldr = pa.pack_init_l48(pm, code[0].words) + sum((data_ldr(d.addr, d.words) for d in data), []) + \
         pa.pack_init_l32(table[READER], new_rec)
     return pa.inject_sharc_ldr_blocks(e2, ldr), spans, syms, table[READER], (prev, prev_ctrl)
 
@@ -411,9 +440,16 @@ def check_image(old_arc, new_arc, changes, spans, syms, rec_addr, prev, path):
         f'Entry 2: the base\'s stream unchanged, {len(rn) - len(ro)} loader records added before its end')
     new_spans = [span(*r[1:]) for r in rn[len(ro):]]
     data_spans = new_spans[1:-1]
-    contiguous = all(data_spans[k][1] == data_spans[k + 1][0] for k in range(len(data_spans) - 1))
-    say(new_spans[0] == spans['EQ code'] and data_spans and contiguous and
-        (data_spans[0][0], data_spans[-1][1]) == spans['EQ data'] and rn[-1][3] == rec_addr,
+    want = [spans[k] for k in ('EQ table', 'EQ data') if k in spans]    # each block written whole, in order
+    groups, cur = [], None
+    for sp in data_spans:
+        if sp and cur and cur[1] == sp[0]:
+            cur = (cur[0], sp[1])
+        else:
+            cur = sp and (sp[0], sp[1])
+            groups.append(cur)
+        groups[-1] = cur
+    say(new_spans[0] == spans['EQ code'] and data_spans and groups == want and rn[-1][3] == rec_addr,
         'Entry 2: they write the EQ\'s code, its data (zero runs as zero fills) and the reader\'s registry record, '
         'nothing else')
     i3o = pa.parse_entry3_full(bytes(pa.get_entry_swapped(old_arc, 3)))
@@ -447,7 +483,11 @@ def check_image(old_arc, new_arc, changes, spans, syms, rec_addr, prev, path):
 
 
 def main():
+    global DATA_AT
     argv = sys.argv[1:]
+    if len(argv) == 5 and argv[3] == '--data-at':
+        DATA_AT = tuple(int(v, 0) for v in argv[4].split(','))
+        argv = argv[:3]
     if len(argv) != 3 or argv[1] != '--manifest':
         sys.exit(__doc__)
     base = os.path.abspath(argv[0])

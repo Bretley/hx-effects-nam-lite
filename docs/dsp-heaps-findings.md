@@ -220,3 +220,122 @@ staging end (zeros to 0xC7FF7, never-written noise above) are as built. So far B
 with no sign of another user; the by-ear check is the user's.
 By ear (the user, same image, Probe bypassed): the EQ works (+12 dB at 62.5 Hz, -15 dB at 2 and 4 kHz clearly heard).
 NAM ran in the preset but was not judged by ear (no capture loaded); its code and memory are untouched by this change.
+
+## The unused effect slots (2026-12-12, offline, stock firmware)
+
+**The top-level program** (Blob 0 header: 115 members at word 11 = 0x16; totals DM 19,228 = 19,196 + 32, PM 8,845,
+SDRAM 12,251,136 at words 3/4/5): input, zones, split / join, output stage, tuner (member 85), then the sixteen slots
+and the looper. The App slot table (Entry 3, `HelixFx_App` word 9, 32-byte entries, word 4 = member + 1) names them:
+
+| Members | Slot | DM / PM / SDRAM each |
+|---|---|---|
+| 89..101 | fx.0 .. fx.12 | 942 / 486 / 405,504 (the stereo effect container) |
+| 102..104 | fx.13 .. fx.15 | 1,884 / 780 / 405,504 (the amp + cab container) |
+| 105 | looper | 311 / 12 / 5,760,000 |
+| 107..114 | modulators (0x600009) | 0 |
+
+**Allocation is in member order, exactly.** Heap 1 (DM) = 32 words, then each member's DM in order, ending at
+0x9B576, the heap's end; heap 2 (PM) = each member's PM in order from 0xE19F4, ending at 0xE3C81. So a slot's room is
+fixed by its member record (words 13..15), and the heaps were sized to the totals with no slack.
+
+**What stock leaves idle**: the stock app's slot table uses fx.0..5 and fx.13..15 only, so fx.6..12 (members 95..101)
+are reserved and never used: 7 x 942 = 6,594 DM words (Block 0) and 7 x 486 = 3,402 PM words (Block 3), plus 2.8 M
+SDRAM words. In build.py's images fx.9 (Global EQ) and fx.10 (input gate) are used, leaving fx.6..8, fx.11, fx.12:
+4,710 DM and 2,430 PM words.
+
+**Reclaiming without renumbering**: shrink the idle members' records in place (words 13..15) and the header totals to
+match. No member moves in the numbering, so the slot table, the App blob's tags and the ARM's lookups by name stay as
+they are. The members after them (fx.13..15, the looper) get their room lower down, and the room freed collects at the
+top of heap 1 and heap 2 (the heaps' bounds are immediates in the DSP code, not taken from the header).
+
+**Checks so far**: the DSP engine takes the member count and sizes from the header (generic; heaps 8 and 9, 2,434
+words each, look per member, not per slot: 115 x 21 + 19). A scan of the stock boot stream for constants inside the
+members that would move: heap 1 (DM), 5 distinct values, 3 inside fx.10..12; heap 2 (PM), 44 values spread across
+every member's range, fx.13..15 included, in `R = imm` form: constants by their look, not proven. **Open**: whether the
+boot accepts totals below the heap sizes (it rejects more: -33), and whether any of those constants is a pointer.
+Both are a test build's question: one idle slot shrunk, then the unit's boot and log, and the probe reading the heaps.
+
+**Test image (built, not flashed):** `tools/slotshrink_patch.py BASE fx.6` makes fx.6 (member 95) an empty
+placeholder and lowers the header totals by 942 / 486 / 405,504 (word 6 by 8). On the normal image:
+`..._LooperRC5_Shrink1.hxf`, MD5 e9f4d5b2..., verified ALL OK (only 11 words of Blob 0 differ; the loader model
+accepts it). The layout the totals give: fx.7..15, the looper and the modulators move down by 942 DM / 486 PM; freed
+DM 0x9B1C8..0x9B576 (942 words, Block 0) and PM 0xE3A9B..0xE3C81 (486 words, Block 3) at the heaps' tops. What moves
+and is in use on this image: fx.9 (Global EQ), fx.10 (input gate), fx.13..15 (amps), the looper.
+**On the unit (2026-12-12): boot failure -4.** The shrink image (e9f4d5b2) stops at boot with "Boot Failure -4" (the
+user's reading of the screen: "fail -4 app ..."). So the boot does not accept the shrunk top-level program as it
+stands: either totals below the heap sizes, a placeholder where the app expects the fx.6 harness at start-up, or a
+moved address. Normal image reflashed from updater mode.
+**What looked for fx.6:** the App model's slot table (Entry 3, `HelixFx_App` word 9) names the model each slot gets
+when the App loads at boot: `HD2_AppFxHarnessMono` in all sixteen fx slots, `NO_ASSET` (model 3) in the 36 zone
+placeholders. So the boot built a harness in the emptied member. Second test image: the same shrink plus fx.6's
+start-up model -> NO_ASSET (one word of Entry 3): MD5 affddcbd..., verified ALL OK, not flashed.
+**On the unit (2026-12-13): Boot Failure -4 again** with fx.6's start-up model at NO_ASSET (affddcbd). So the slot
+table's model is not (or not the only) cause: something else at start-up needs fx.6's harness member, or rejects the
+lowered totals. Normal image reflashed from updater mode.
+**Why both shrink images failed (traced offline, 2026-12-13):** the App blob (Entry 4, the App model's DSP
+description) has 7 paths into each fx slot's harness, set up at boot for all sixteen: the slot itself (tag = member
++ 1) and its children 2, 3, 6, 7, 8 and 11 (the harness's mixers: bypass, trails). For fx.6 (tag 96): `[1,96]`,
+`[2,96,2]`, `[2,96,3]`, `[2,96,6]`, `[2,96,7]`, `[2,96,8]`, `[2,96,11]`. An emptied member has no children, so those
+paths fail and the boot stops with -4; the slot table's start-up model is not involved. (Entry 3 holds no copy of the
+header totals.) The memory sits almost all in the harness's child 5, the modelSlot (composite 0x600010:
+930 DM / 480 PM / 405,504 SDRAM of the harness's 942 / 486 / 405,504); no path names it. So the next try keeps the
+harness and its pieces and gives fx.6 a copy of composite 0x600004 whose modelSlot child reserves nothing: the paths
+stay valid, and 930 DM / 480 PM per slot come free.
+**Third test image (built, not flashed):** `tools/slotshrink_patch.py` rewritten. fx.6 keeps a harness: composite
+0x6001CC, a copy of 0x600004 whose model-area record (child 5, 0x600010) reserves nothing; fx.6's member points at it
+and needs 12 DM / 6 PM; the header totals drop by 930 / 480 / 405,504; the slot table is untouched. The copy (with a
+composite table one entry longer) makes Blob 0 0x7F658 words, past this build's 0x7F000-word buffer, so Entry 2's
+buffer size goes to 0x80000, into the 0xA000 words of DDR2 above it that only NAM uses (no-NAM images only; the
+overlays' rings start above them). `..._LooperRC5_Shrink1.hxf` MD5 571c7c44..., verified ALL OK. Freed: DM
+0x9B1D4..0x9B576 (930 words, Block 0), PM 0xE3AA1..0xE3C81 (480 words, Block 3).
+**On the unit (2026-12-13): Boot Failure -4 a third time** (571c7c44: fx.6 on a harness copy with a model area that
+reserves nothing, Blob 0 buffer 0x80000). So keeping every child is not enough: either the model area's own
+reservation is checked (the App or the DSP needs room there at start-up), or the buffer change, or something else
+in start-up still differs. Not chased further on the unit; normal image back from updater mode.
+**Seeing the failing check:** `tools/bootlog_patch.py` (a diagnostic patch) records every error the two loggers
+(0x280D3894, 0x280D38D8: code, file, line) see in a ring of eight, and the Boot Failure screen draws the last five on
+the other strips (file name / "line code", oldest first). Built on the third shrink image:
+`..._Shrink1_BootLog.hxf` MD5 b961f6fb..., verified ALL OK (emulator: both loggers record and resume exactly; the
+screen hook draws the right five). Not flashed yet.
+**What the boot-error screen showed (2026-12-13):** the first logged error is `appDspTuner.c` line 121, code -4:
+the tuner's set-up (0x280FA098) looks up its three parameters (0x102A, 0x102B, 0x1022) and sets each on the DSP
+(0x280ECC98 -> 0x28115510); that call fails. The tuner (member 85) is before fx.6 and does not move, so it is most
+likely the first thing to talk to a DSP whose top-level program did not load. Next: the DSP's boot code, whether it
+compares Blob 0's header totals with its fixed heap sizes.
+**Deeper (offline):** the tuner's set call goes (0x28115510, a jump to SRAM) to 0x1000A794, which returns -4 when the
+parameter's DSP object is not active: 0x1000BC5C tests `([obj + 0x24] & 3) == 3`. An object becomes active when the
+DSP has confirmed building it, so with each shrunk program the DSP never finished building its objects: the failure
+is on the DSP side, after Blob 0 loads (not the -33 heap bound). The inner error goes to an SRAM copy of the logger
+(0x1000D618 / 0x1000D698), which bootlog_patch.py does not hook. Why the DSP fails is not traced (needs the DSP's
+build code). An alternative that changes nothing in the program: the model areas of slots that never hold a block
+are already unused at fixed addresses (fx.6: DM member start + 6 .. + 936, PM member start + 3 .. + 483), if the
+DSP leaves them alone after boot (to be checked with the probe).
+**Write test in fx.6's model area (built, not flashed):** `HOSTPROBE_WTEST=0x9846F,35 build.py full --no-nam --fx-gate
+--fx-eq -- --hostprobe` (the override is new in hostprobe_kernel.py) -> `..._NoNam_HostProbe_FxGate_FxEQ.hxf`, MD5
+f86a485b..., ALL OK. fx.6 is DM 0x98469..0x98817 in it; the 26 words (0x9846F + k x 35) lie in its model area; the
+image's probe code loads R3 = 0x9846F (the older probe image: 0xAC000). To watch: playing, the tuner, and preset
+changes with delay / reverb trails (preset spillover might borrow spare harnesses).
+**On the unit (2026-12-13): fx.6's model area is free.** Probe image f86a485b, Mode Write on 0x9846F + k x 35:
+50 frames over 200 s, about five preset loads (the test counter restarts with each), the tuner on and off, playing,
+delay / reverb trails across the switches: 0 bad words in all. Nothing touched those words, spillover included
+(each new Probe writes at its first frame, about 4 s apart, while the old preset's trails ring).
+**Using fx.6's area (built, not flashed):** `tools/fxeq_patch.py ... --data-at 0x9846F,0x98811` puts the FX EQ's 542 data
+words at 0x9846F..0x9868D (fx.6's model area) instead of after its code in Block 3; the only base record over that
+range is the heap's zero fill (0x965E9..0x9D373, record 11 of 195), and the EQ's records come after it. All the EQ
+tool's checks pass (ssim included). With the per-preset gate, GR meter and looper:
+`..._NoNam_FxGate_FxEQfx6_PresetGate1_GRMeter10_LooperRC5.hxf`, MD5 7286b8fe. Open: whether the DSP clears the area
+again when it builds its program (the EQ's coefficients would be lost).
+**On the unit (2026-12-13): the EQ with its data in fx.6's area does not work** (7286b8fe): bands barely change the
+sound, and 16 kHz does something odd. So what the boot stream puts there does not survive: the DSP rewrites the area
+when it builds its program, after the boot stream (the Probe's write test only covers what happens after that, and
+there nothing touched it). The EQ's data is 20 constant words (the band frequencies' cos / sin terms) and 522 state
+words that start at zero; with the constants lost, the filters are computed from whatever is left there. Next: keep
+the constants where they were and put only the state (written by the EQ itself as it runs) in fx.6's area.
+**Next try (flashed 2026-12-13):** only the EQ's band table (E_TAB, 512 words, written by its control function when a
+band is set) in fx.6's area at 0x9846F; E_K (constants) and E_SAVE stay after the code (fx_eq.asm now has EQ_TAB_BASE;
+fxeq_patch.py --data-at moves only E_TAB; without it the build is byte-identical, cc36cbd5). With the personal patches:
+`..._FxEQtab6_PresetGate1_GRMeter10_LooperRC5.hxf`, MD5 2ed4d682, booted.
+**On the unit (2026-12-13): it works.** All ten bands swept by ear on 2ed4d682: the EQ behaves as on the normal image.
+So an idle slot's model area holds a block's working memory: anything its own code writes after start-up (state,
+tables filled by the control function) survives; anything the boot stream loads there does not (the DSP sets the area
+up when it builds its program). Constants and code still need a home elsewhere. Freed by this: 512 words of Block 3.
