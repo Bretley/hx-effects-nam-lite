@@ -118,3 +118,98 @@ OK (every column x occupancy x selection gives the stock answer except "both, A 
 **On the unit (2026-12-12): the A/B drawing works.** Flashed (17e39dcd); 29B with A4 Simple EQ and B4 Simple Delay:
 column 4 shows the EQ on A4 and the delay on B4 as the cursor steps through it; with the cursor elsewhere it shows
 B4 only (as designed), so nothing says the column holds two. Next if wanted: a marker for shared columns.
+
+## More blocks and full splits: what limits what (2026-12-12, offline)
+
+- **DSP slots: 16.** The top-level program's pool has fx.0..15 that take the effect harnesses (Mono, Stereo, single
+  cab); fx.13..15 also take the amp / dual cab harnesses. The looper's slot takes only the looper harness, the rest
+  are param modulators, outputs, tuner, join. So 16 blocks at most without a DSP program change, of which amps only
+  in three; a 9 + 9 split (18) would need two more pool slots (and their memory) in the DSP program.
+- **App records: 10 room.** The flow (a static at 0x282a29e8, one flow) ends with the records (0x6ec8 bytes); the
+  context's own fields follow at +0x6ec8 and the HelixCore block table at 0x282a9c54, so there is no room to grow in
+  place. More than 10 (and the looper back beside them) means moving the records array to free memory and redirecting
+  every record walk that starts from the flow base (the flow code: some 20 functions, a few dozen sites), plus the
+  count, the slot table (fx.0..15) and the looper's record index.
+- **More than 9 in series: not reachable this way.** The DSP has 27 serial positions (pre/upper/post x 9), but the
+  shared Helix model, the preset format (positions 1..9 / 12..20) and HX Edit have 9 columns x 2 paths. A tenth
+  column would be a new preset format.
+- So "full" splits within reach: up to 16 blocks over the two paths (e.g. 8 + 8, or 9 + 7), with two per column
+  (today's A/B cursor and drawing), once the records are moved.
+
+### Survey: every place the app reaches its block records (offline, 2026-12-12)
+
+appDspFlow.c is 0x280ecd0c..0x280f17a8 (its asserts). The record stride 0x9f4 appears in 34 instructions in the whole
+app, all in four functions of that file; the array start 0xb40 once (the allocator) and record 0 + 0x34 once (the
+set-up). So every record is reached in one of these ways:
+
+| Where | What | To move the array |
+| --- | --- | --- |
+| 0x280ed3ec (allocator) | `add r3, flow, #0xb40`, then steps 0x9f4 up to the count; type 0x16 goes to record 9 (0x280ed4f6) | the one base add; the looper's record index |
+| 0x280ed968 | two walks: r4 starts at the flow, loads `[r4 + 0xb40 + field]`, steps 0x9f4 up to the count | start r4 at (new array - 0xb40) |
+| 0x280f0b8c | per-type count (r3 from the flow, `[r3 + 0xb64/0xb68]`, up to the count; the many 0x9f4 steps are switch tails of that one loop), the fixed tally at 0x280f0c22 (`flow + 0x5980`), the DSP budget sum at 0x280f0fde | three start points |
+| 0x280f1060 (set-up) | `flow + 0xb74` then 0x9f4 per record; the looper's record (`flow + 0x6500`) | start point; looper record |
+| 0x280ed4be, 0x280ed9fa, 0x280eee0c | the looper's record directly (`flow + 0x6000/0x6480 + ...`) | point at the looper's new record |
+
+Everything else that looked like a record field is the context's own fields right after the array (flow + 0x6ec8 ..
+0x6ee9: about 15 functions at 0x280f3bfc..0x280f9c0e) or another structure (0x280f9f18's 166 hits are on a different
+object). They stay where they are, which is why the array can't grow in place.
+
+So a 16-block patch is about a dozen code sites plus: the count (0x280f9374: 16), a 16-entry slot table (fx.0..15),
+the looper's set-up back with its record after the 16, and room for 17 records (17 x 0x9f4 = 43 KB) of zeroed RAM.
+
+Open before writing it: where those 43 KB come from (a zero segment in Entry 0, or known-free RAM); how the allocator
+places amps (only fx.13..15 take the amp harness, and slots follow record order); anything sized for 9 or 10 that is
+indexed by record number rather than by place (none found in the flow file; the HelixCore table and presets are by
+place, 18).
+
+### The three open items (offline, 2026-12-12)
+
+1. **Amp placement.** The stock allocator (0x280ed3ec) takes the first free record from record 0 up to the count,
+   whatever the block type. Our amps patch (tools/amp_patch.py, `ALLOC_BIG`) already gives amp types their own
+   start: `movw r3, #0x46f8` (0xb40 + 6 x 0x9f4), record 6, then the same loop. Records 6..8 are tied to fx.13..15.
+   For 16 blocks: records 0..12 -> fx.0..12, records 13..15 -> fx.13..15, and the amp path starts at record 13 of the
+   moved array. That is one more record-array site (0x280ed462 in our images) the survey of the stock code could not
+   show. Effects still fill from record 0, so they reach 13..15 only when 0..12 are full. The amp limit (3) stays.
+2. **Memory.** The SDRAM from about 0x283f0000 to 0x29ff0000 is unused (it holds power-up noise after hours of use;
+   our Entry 0 segments already live at 0x29000000..0x2904e040). 17 records (16 blocks + the looper) are 0xa984
+   bytes: a zero segment at e.g. 0x29050000 costs 43 KB of image. Entry 0 is 1.26 MB of its 4 MB limit. (Or the
+   set-up hook clears the area itself and the image doesn't grow.)
+3. **Other things sized by record number.** None found. The record binder's id lookup (0x280f8f10) walks flows (the
+   0x6ec8 stride), not records; the HelixCore block table (18 places), the preset positions (18) and the selection
+   (22 per flow) are by place; the context's fields after the array (0x6ec8..0x6ee9) are not per record. The amp
+   registry there is already switched off by the amps patch.
+
+So the 16-block patch is: the count (16), a 16-entry slot table, the record-array sites (allocator, amp path, the
+two walks at 0x280ed968, the three in 0x280f0b8c, the set-up's start and the looper's record, the looper checks),
+the looper's set-up back on, and a 43 KB zeroed area.
+
+## Sixteen blocks, test image 1 (built, not flashed, 2026-12-12)
+
+`tools/blocks16_patch.py` on the normal image (no blocks10): the records move to a zeroed segment at 0x29050000
+(16 blocks + the looper's, 0xa934 bytes); 17 code sites become `bl` (one `b.w`, in the leaf budget function) to
+stubs that load the same register with the matching address in the new area; the count is 16 and the slot table
+fx.0..15; the amp path starts at record 13 (fx.13..15); the looper is back. Then the A/B cursor and drawing patches
+on top: `..._LooperRC5_Blocks16_CursorAB_DrawAB.hxf`, MD5 d680b35f..., all three verified ALL OK.
+
+Emulated with the image's own code: the flow set-up (16 records on fx.0..15 in the new area, the looper's four
+objects as on the base, the old record area untouched); the allocator (17 effects -> records 0..15 then refused; amps
+-> 13, 14, 15 then refused; with 0..12 full an amp and two effects -> 13..15; the looper once); and each changed walk
+(0x280ed968, 0x280eedcc, 0x280eee0c, the per-type count, the tally and the budget) on the same blocks laid out the old
+way and the new way, with the same results. Test preset spec: 9 on A + 7 on B (columns 1..7 shared), A4 / B6 / B7 on
+FS1..3.
+
+**On the unit (2026-12-12): the DSP has twelve block slots, not sixteen.** The 16-block image (d680b35f) booted and
+two-block presets load (29A's preamp went to record 13, fx.13, as designed), but any preset with a tenth block failed:
+the log shows records 0..8 allocated, then `dspManager.c:719 ERROR_NOT_FOUND` when the tenth block (record 9) is bound
+to fx.9, and the preset is dropped (`hdiu_loadPresetFile ... failed with error: -21`). So fx.9..12 are named in the
+slot list but the HX Effects' DSP program doesn't provide them; the usable slots are fx.0..8 and fx.13..15: twelve.
+The tool became `tools/blocks12_patch.py` (records 0..8 -> fx.0..8, 9..11 -> fx.13..15, amps from record 9, count
+12); with the cursor and drawing patches: `..._LooperRC5_Blocks12_CursorAB_DrawAB.hxf`, MD5 2041c120..., verified ALL
+OK. More than twelve would need more slots in the DSP program (its memory is the tight resource).
+
+**On the unit (2026-12-12): twelve blocks work.** Flashed (2041c120), booted. Preset 29B "Twelve" (9 on A, B4 / B6 /
+B7; written with preset_send, read back identical): the log shows twelve blocks allocated (records 0..11 in the new
+area at 0x29050000..) and the flow loaded; the block table holds A1..A9, B4, B6 (Simple Delay), B7. The user: FS1 (A4),
+FS2 (B6) and FS3 (B7) each switch audibly; the pedal stays responsive; no HardFault. Each preset load (and boot)
+logs about 20 `appDsp.c:1720 ERROR_NOT_FOUND` lines (a lookup at 0x280f9b94 that searches a list and logs a miss);
+not yet compared with the normal image's log.
