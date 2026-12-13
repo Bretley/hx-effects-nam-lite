@@ -339,3 +339,10 @@ fxeq_patch.py --data-at moves only E_TAB; without it the build is byte-identical
 So an idle slot's model area holds a block's working memory: anything its own code writes after start-up (state,
 tables filled by the control function) survives; anything the boot stream loads there does not (the DSP sets the area
 up when it builds its program). Constants and code still need a home elsewhere. Freed by this: 512 words of Block 3.
+**NAM build with the EQ table in fx.6 (built, not flashed):** fx.6 is at 0x98469 in the NAM build too. On the NAM base
+(GlobalEQ_NamNames_Gate_FxGate) `fxeq_patch.py --data-at 0x9846F,0x98811` now fits the EQ's code and constants in
+Block 3's leftover room (0xE7791..0xE7902; 1,168 words were free) instead of Block 2's gap, which stays free. With the
+personal patches: `NAM_Amps_Effects_FxGate_FxEQtab6_PresetGate1_GRMeter10_LooperRC5.hxf`, MD5 bf8f9ce6. Entry 2 has
+4,508 bytes left.
+**On the unit (2026-12-13): the NAM build works** (bf8f9ce6): NAM A2 Lite with the 5150 demo capture (User IR slot 2)
+and the FX EQ (table in fx.6) both fine by ear.
