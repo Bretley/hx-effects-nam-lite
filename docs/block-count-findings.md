@@ -240,3 +240,20 @@ patches: `..._Blocks12_CursorAB_DrawAB_DrawBoth.hxf`, MD5 5045d0e6..., verified 
 outside a split draw as before; two in a split column draw both, each on its row).
 **On the unit (2026-12-12): draw both works.** Flashed (5045d0e6); on 29B "Twelve" columns 4, 6 and 7 show both
 icons, one per row, and look fine (the user: the icons were sized for one path per column; resizing isn't worth it).
+
+**Correction (2026-12-12): fx.9..12 exist; two are taken by hidden blocks.** The normal image's segments name them:
+the Global EQ (`GLEQ`, 0x29042000) binds `fx.9` (0xfb6 at 0x29042380) and the input gate (`GAT2`, 0x29044000) binds
+`fx.10` (0xfb7 at 0x290442a8) at start-up. So the 16-block test's tenth block, bound to `fx.9`, met a slot the
+Global EQ already holds: that is the dspManager.c:719 ERROR_NOT_FOUND (the earlier reading, "fx.9..12 are not in
+the DSP program", was wrong; the Global EQ ran in fx.9 on the unit, docs/global-eq-findings.md). `fx.11` and `fx.12`
+are free: each holds a reserved effect slot (fixed memory from the top-level heaps, docs/dsp-heaps-findings.md)
+that nothing uses. With them the table could have 14 places: fx.0..8, fx.11, fx.12, fx.13..15.
+**On the unit (2026-12-12): fourteen blocks work.** `tools/blocks12_patch.py --slots 14` on the normal image
+(7d6473df): records 9 and 10 on fx.11 and fx.12. Preset 29B "Fourteen" (9 on A, B2 B3 B5 B7 B8): 14 allocations, no
+NOT_FOUND, no load failure; B2 (FS4) and B3 (FS5), the blocks in the new slots, switch audibly. So fx.11 and fx.12 are
+real slots, and the sixteen-block failure was the Global EQ and the input gate holding fx.9 and fx.10.
+**On the unit (2026-12-12): sixteen blocks work.** `build.py full --no-nam --fx-gate --fx-eq --no-global-eq
+--no-input-gate` (040e83eb) + `tools/blocks12_patch.py --slots 16` (1b9b0283). Preset 29B "Sixteen" (9 on A, 7 on B):
+16 allocations per load, no NOT_FOUND, no load failure, no HardFault; B1 (FS4, fx.9) and B2 (FS5, fx.10) switch
+audibly. All sixteen fx slots work; the limit is which ones the build's hidden blocks hold: 16 without the Global EQ
+and the input gate, 14 with them.

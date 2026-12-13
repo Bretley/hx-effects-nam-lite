@@ -3,7 +3,7 @@
 only an image that ends "ALL OK" should be flashed.
 
 usage: python3 build.py nam|amps|full [--quick] [--flat-tuner] [--cabs all|none] [--dsp-opt PATCH.json] [--fx-gate]
-                         [--fx-eq] [--no-nam] [-- extra options for the builder]
+                         [--fx-eq] [--no-nam] [--no-global-eq] [--no-input-gate] [-- extra options for the builder]
 
   nam    NAM A2 Lite + Click                                   -> build/HX_Effects_v3.80.0_NAM.hxf
   amps   NAM A2 Lite + Click + 111 amps + 112 preamps + 41 cabs -> build/HX_Effects_v3.80.0_NAM_Amps.hxf
@@ -171,6 +171,9 @@ def main():
                        ('tools/inputgate_patch.py', 'input gate')):
         if no_nam and tool == 'tools/namnames_patch.py':
             continue
+        if (tool == 'tools/globaleq_settings_patch.py' and '--no-global-eq' in argv) or \
+                (tool == 'tools/inputgate_patch.py' and '--no-input-gate' in argv):
+            continue                                 # test builds: frees the DSP slot it holds (fx.9 / fx.10)
         log = step([tool, os.path.relpath(out, HERE)], quiet=True)
         lines = log.splitlines()
         print('\n'.join(lines[:-3]))
@@ -193,6 +196,8 @@ def main():
             sys.exit('\nbuild.py: the FX Loop EQ patch FAILED its check: do not flash it.')
         out = os.path.join(HERE, lines[-3].strip())
         final += '_FxEQ'
+    final += '_NoGEQ' if '--no-global-eq' in argv else ''
+    final += '_NoInGate' if '--no-input-gate' in argv else ''
     named = os.path.join(HERE, 'build', f'HX_Effects_v3.80.0_{final}.hxf')
     shutil.copyfile(out, named)
     out, rel = named, os.path.relpath(named, HERE)

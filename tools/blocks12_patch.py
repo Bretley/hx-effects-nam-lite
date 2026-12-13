@@ -2,7 +2,9 @@
 """Twelve blocks, test image 2: the app's block records move out of the flow structure into a new zeroed area; the
 flow sets up twelve records, on the DSP slots fx.0..8 and fx.13..15, and the looper's record (and the HX looper block)
 comes back after them. (Written for sixteen; on the unit, binding a block to fx.9 failed with dspManager.c:719
-ERROR_NOT_FOUND: fx.9..12 are named in the slot list but the HX Effects' DSP program doesn't provide them.)
+ERROR_NOT_FOUND. The cause: build.py's Global EQ holds fx.9 and its input gate fx.10 from start-up; fx.11 and fx.12
+are free. --slots 14 adds those two; --slots 16 takes all sixteen, for an image built without the Global EQ and the
+input gate.)
 
 Why the records move (docs/block-count-findings.md): they sit at the end of the flow (flow + 0xb40, 0x9f4 bytes each,
 nine blocks and the looper's in record 9) and the context's own fields follow at flow + 0x6ec8, so they can't grow in
@@ -465,9 +467,26 @@ def check_image(base_arc, new_arc, ch, seg, lab):
     return ok, msgs
 
 
+def configure(slots):
+    """12 (default): fx.0..8 + fx.13..15; 14: + fx.11, fx.12 (free beside the Global EQ in fx.9 and the input gate in
+    fx.10); 16: every slot (only for an image without the Global EQ and the input gate)."""
+    global N, TABLE12, AMP_FIRST, LOOP, AREA_SIZE, SUFFIX, MAGIC
+    extra = {12: [], 14: [0xFB8, 0xFB9], 16: [0xFB6, 0xFB7, 0xFB8, 0xFB9]}[slots]
+    TABLE12 = list(range(0xFAD, 0xFAD + 9)) + extra + [0xFBA, 0xFBB, 0xFBC]
+    N, AMP_FIRST = len(TABLE12), len(TABLE12) - 3
+    LOOP, AREA_SIZE = AREA_VA + N * REC_SIZE, (N + 1) * REC_SIZE
+    SUFFIX, MAGIC = f'_Blocks{N}', struct.unpack('<I', b'BK' + str(N).encode())[0]
+
+
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] in ('-h', '--help'):
+    argv = sys.argv[1:]
+    if '--slots' in argv:
+        k = argv.index('--slots')
+        configure(int(argv[k + 1]))
+        del argv[k:k + 2]
+    if len(argv) != 1 or argv[0] in ('-h', '--help'):
         sys.exit(__doc__)
+    sys.argv[1:] = argv
     sys.path.insert(0, os.path.join(ROOT, 're'))
     base = os.path.abspath(sys.argv[1])
     arc, _ = pa.load_l6ia_from_any(base)
