@@ -1,0 +1,14 @@
+{
+  "id": "friedegg",
+  "display_name": "Fried Egg",
+  "parameters": [
+    {"id": "drive", "display": "Drive", "type": "continuous", "min": 0, "max": 1, "default": 0.53, "unit": "-5 dB .. +63 dB between the clips", "smoothing": "immediate"},
+    {"id": "bass", "display": "Bass", "type": "continuous", "min": 0, "max": 1, "default": 0.48, "unit": "", "smoothing": "immediate"},
+    {"id": "mid", "display": "Mid", "type": "continuous", "min": 0, "max": 1, "default": 0.55, "unit": "", "smoothing": "immediate"},
+    {"id": "treble", "display": "Treble", "type": "continuous", "min": 0, "max": 1, "default": 0.61, "unit": "", "smoothing": "immediate"},
+    {"id": "presence", "display": "Presence", "type": "continuous", "min": 0, "max": 1, "default": 0.58, "unit": "-5 .. +4.5 dB above 2.8 kHz", "smoothing": "immediate"},
+    {"id": "chvol", "display": "Ch Vol", "type": "continuous", "min": 0, "max": 1, "default": 0.85, "unit": "", "smoothing": "immediate"},
+    {"id": "master", "display": "Master", "type": "continuous", "min": 0, "max": 1, "default": 0.52, "unit": "", "smoothing": "immediate"},
+    {"id": "sag", "display": "Sag", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "low cut when pushed", "smoothing": "immediate"}
+  ]
+}

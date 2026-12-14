@@ -1,0 +1,14 @@
+{
+  "id": "cleanface",
+  "display_name": "Cleanface",
+  "parameters": [
+    {"id": "drive", "display": "Drive", "type": "continuous", "min": 0, "max": 1, "default": 0.35, "unit": "-19 dB .. +22.5 dB into the clip", "smoothing": "immediate"},
+    {"id": "bass", "display": "Bass", "type": "continuous", "min": 0, "max": 1, "default": 0.44, "unit": "", "smoothing": "immediate"},
+    {"id": "mid", "display": "Mid", "type": "continuous", "min": 0, "max": 1, "default": 0.52, "unit": "", "smoothing": "immediate"},
+    {"id": "treble", "display": "Treble", "type": "continuous", "min": 0, "max": 1, "default": 0.57, "unit": "", "smoothing": "immediate"},
+    {"id": "presence", "display": "Presence", "type": "continuous", "min": 0, "max": 1, "default": 0.1, "unit": "0 .. +11 dB above 3.8 kHz", "smoothing": "immediate"},
+    {"id": "chvol", "display": "Ch Vol", "type": "continuous", "min": 0, "max": 1, "default": 0.85, "unit": "", "smoothing": "immediate"},
+    {"id": "master", "display": "Master", "type": "continuous", "min": 0, "max": 1, "default": 1, "unit": "-38 dB .. 0 dB", "smoothing": "immediate"},
+    {"id": "sag", "display": "Sag", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "low cut when pushed", "smoothing": "immediate"}
+  ]
+}

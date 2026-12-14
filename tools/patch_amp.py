@@ -285,8 +285,10 @@ def inject_sharc_ldr_blocks(e2_raw_bytes, new_blocks_words):
     return struct.pack('<%dI' % len(patched_w), *patched_w)
 
 
+# Not 0x261a: on the HX Effects it is the output stage, a member of Blob 0's shared graph (hooking it silenced Out R,
+# 2026-12-14; tools/globaleq_patch.py).
 UNUSED_SHARC_PRIM_IDS = (0x9c75, 0x2aa8, 0x2aaa, 0x2aab, 0x0128, 0x012e, 0x0100, 0x0838, 0x2392, 0x238f,
-                         0x000e, 0x0205, 0x045e, 0x0207, 0x2ab6, 0x261a, 0x021f, 0x012c, 0x012d, 0x0130,
+                         0x000e, 0x0205, 0x045e, 0x0207, 0x2ab6, 0x021f, 0x012c, 0x012d, 0x0130,
                          0x0087, 0x020d, 0x0105, 0x0104)
 
 
@@ -757,9 +759,11 @@ def _parse_e0_segments_any(e0):
 
 
 def takeover_entry0_effects(e0, tgt_name_idx, display_name, short_name=None, dsp_cost=None, n_params=None, strip_title='NAM / IR_2048',
-                            n_display=None, follow_enable=None):
+                            n_display=None, follow_enable=None, listed=True):
     """HX Effects: the target model keeps its identity (name index, preset id, btype, list entry);
-    only its Table 1 cost, Table 2 counts/short name and browser display name change, in place."""
+    only its Table 1 cost, Table 2 counts/short name and browser display name change, in place.
+    listed=False: a target stock Entry 0 neither lists nor has a Table 1 row for (an amp: tools/amps_group.py adds
+    both later); only its Table 2 row changes, and the preset id comes back None."""
     A = EFFECTS_E0
     e0 = bytearray(e0)
     segs = _parse_e0_segments_any(e0)
@@ -776,7 +780,7 @@ def takeover_entry0_effects(e0, tgt_name_idx, display_name, short_name=None, dsp
         if n == tgt_name_idx:
             pid, cost = p, (c if dsp_cost is None else dsp_cost)
             vwrite(A.TAB1_BASE + 12 * i, struct.pack('<IHHI', n, p, z, cost))
-    assert pid is not None, 'target model not in Table 1'
+    assert pid is not None or not listed, 'target model not in Table 1'
     # Table 2: counts and the 16-char short name
     done = False
     for i in range(A.TAB2_CNT):
@@ -805,7 +809,7 @@ def takeover_entry0_effects(e0, tgt_name_idx, display_name, short_name=None, dsp
                 it = bytearray(vread(va, 48))
                 it[14:40] = display_name.encode('latin1')[:25].ljust(26, b'\0')
                 vwrite(va, bytes(it)); hits.append(slot)
-    assert hits, 'target model in no browser list'
+    assert hits or not listed, 'target model in no browser list'
     if strip_title is not None:                   # None: leave the IR category's title alone
         title = b'Impulse Response\0'             # the IR category's default strip title (one string)
         assert bytes(e0).count(title) == 1, 'the IR title string is not where expected'

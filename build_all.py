@@ -71,7 +71,7 @@ TOOLS = os.path.join(HERE, 'tools')
 for p in ('tools', 'tools/sharc', 'effects/metronome/sharc', 'effects/geiger/sharc', 'effects/common',
           'effects/commander/sharc', 'effects/corrupt/sharc', 'effects/probe/sharc', 'effects/ottobit/sharc', 'effects/syntax/sharc', 'effects/doomchug/sharc',
           'effects/purewhitey/sharc', 'effects/greasy/sharc', 'effects/drumchapel/sharc', 'effects/drumchapel', 'effects/bethblahem/sharc',
-          'effects/puggy/sharc', 'effects/hostprobe/sharc'):
+          'effects/puggy/sharc', 'effects/hostprobe/sharc', 'effects/cleanface/sharc', 'effects/friedegg/sharc'):
     sys.path.insert(0, os.path.join(HERE, p))
 
 import build_click as bc  # noqa: E402
@@ -231,6 +231,21 @@ PUREWHITEY_PARAMS = (  # the kernel reads words 5..11 and 13 (effects/purewhitey
     (7, 11, 'HD2_AmpLine6Clarity', 'Sag', 'Mix', 'Mix', 'percent', (0.0, 1.0), 1.0),
     (8, 13, 'HD2_AmpLine6Clarity', 'ChVol', 'Level', 'Level', 'percent', (0.0, 1.0), 1.0),
 )
+# --with claudia: Claudia, our own clean amp voiced to match the US Double Nrm by measurement (effects/cleanface), in the
+# Amps list in Tweed Blues Brt's place (its model, preset id and list position); the kernel reads words 5..11 and 13.
+# Templates are the host amp's own knobs (all floats 0..1, shown 0..10).
+CLAUDIA_PARAMS = tuple((i + 1, w, 'HD2_AmpTweedBluesBrt', n, n if n != 'ChVol' else 'Ch Vol', n if n != 'ChVol' else 'Ch Vol',
+                        'knob', (0.0, 1.0), d)
+                       for i, (w, n, d) in enumerate(((5, 'Drive', 0.35), (6, 'Bass', 0.44), (7, 'Mid', 0.52), (8, 'Treble', 0.57),
+                                                      (9, 'Presence', 0.1), (10, 'ChVol', 0.85), (11, 'Master', 1.0), (13, 'Sag', 0.5))))
+CLAUDIA_COST = 700                     # its Amps-list cost (tools/amps_group.py); measured in ssim worst 3,327 cycles (2.2 %)
+# --with friedegg: Fried Egg, our own high-gain amp voiced to match the Placater Dirty by measurement (effects/friedegg),
+# in Placater Clean's place. Placater Clean has no Mid or Sag: the knobs are Placater Dirty's (same names and defaults).
+FRIEDEGG_PARAMS = tuple((i + 1, w, 'HD2_AmpPlacaterDirty', n, n if n != 'ChVol' else 'Ch Vol', n if n != 'ChVol' else 'Ch Vol',
+                         'knob', (0.0, 1.0), d)
+                        for i, (w, n, d) in enumerate(((5, 'Drive', 0.53), (6, 'Bass', 0.48), (7, 'Mid', 0.55), (8, 'Treble', 0.61),
+                                                       (9, 'Presence', 0.58), (10, 'ChVol', 0.85), (11, 'Master', 0.52), (13, 'Sag', 0.5))))
+FRIEDEGG_COST = 1000                   # measured in ssim worst 5,667 cycles (3.8 %)
 # the Block 3 kernels after NAM, in packing order: model, name, display, Entry 0 cost, primitive, knobs, entry symbol
 EFFECTS = {
     'geiger': dict(takeover=GEIGER_TAKEOVER, name=GEIGER_NAME, display=GEIGER_DISPLAY, cost=GEIGER_COST, prim=GEIGER_PRIM,
@@ -277,7 +292,16 @@ EFFECTS = {
     # --probe: a diagnostic on Geiger's host instead of Geiger (effects/probe/sharc/probe_kernel.asm)
     'probe': dict(takeover=GEIGER_TAKEOVER, name='HD2_DistProbe', display='Probe', cost=300, prim=GEIGER_PRIM,
                   params=GEIGER_PARAMS, entry='PROBE_ENTRY'),
+    # resident (never an overlay); an amp host: not in stock Table 1 or any stock list (build_amps.py lists it);
+    # primitive 0x021f: no model or Blob 0 member uses it. Not 0x261a: the output stage in Blob 0's shared graph
+    # (Claudia on it silenced Out R on every preset, 2026-12-14); not 0x23a5: Dlx Room stereo uses it
+    'claudia': dict(takeover='HD2_AmpTweedBluesBrt', name='HD2_AmpClaudia', display='Claudia', cost=CLAUDIA_COST, prim=0x021F,
+                    params=CLAUDIA_PARAMS, entry='CLEANFACE_ENTRY', module='cleanface', amp=True),
+    # resident, an amp host like Claudia; primitive 0x012c: no model graph or Blob 0 member uses it, and its routine word is its own (0x0205 shares 0x000e's)
+    'friedegg': dict(takeover='HD2_AmpPlacaterClean', name='HD2_AmpFriedEgg', display='Fried Egg', cost=FRIEDEGG_COST, prim=0x012C,
+                     params=FRIEDEGG_PARAMS, entry='FRIEDEGG_ENTRY', module='friedegg', amp=True),
 }
+AMP_KERNELS = ('claudia', 'friedegg')
 BLOB0_WORDS_5 = 0x7B000                # five host graphs
 BLOB0_WORDS_OVL = 0x7E000              # six host graphs and the overlay payload (Ottobit alone)
 # The overlays (one shared internal region, swapped in by ovl_stub_kernel); those with a DDR2 ring take RING_N x NSLOTS words
@@ -559,7 +583,8 @@ def main():
     fx = [first] + extras                                # the models after NAM and Click
     # the Block 3 kernels after NAM, in packing order: Commander and Corrupt together share one kernel
     blocks = [first] + (['commander_corrupt'] if 'corrupt' in extras and 'corrupt' not in overlays else
-                        [k for k in extras[:1] if k not in overlays])
+                        [k for k in extras[:1] if k not in overlays and k not in AMP_KERNELS])
+    blocks += [k for k in AMP_KERNELS if k in extras]    # the amps: resident, after the others
     if overlay:
         blocks += ['ovl_stub']                           # the overlays' shared region, then their resident stub
     entries_of = {k: [k] for k in blocks}
@@ -647,8 +672,13 @@ def main():
         r = subprocess.run(['make', '-s', '-C', os.path.join(HERE, 'effects'), 'out/libfx.so'], capture_output=True, text=True)
         if r.returncode:
             sys.exit(f'build_all.py: could not build effects/out/libfx.so:\n{r.stderr}')
-        run(sys.executable, os.path.join(HERE, 'effects', 'metronome', 'sharc', 'click_kernel.py'), '--check', '--place', 'b3')
+        only = argv[argv.index('--check-only') + 1].split(',') if '--check-only' in argv else None   # e.g. claudia:
+        if only is None:                                 # the other kernels unchanged and checked before
+            run(sys.executable, os.path.join(HERE, 'effects', 'metronome', 'sharc', 'click_kernel.py'), '--check', '--place', 'b3')
         for k in blocks:
+            if only is not None and k not in only:
+                print(f'(--check-only: {k} not re-checked)')
+                continue
             try:
                 ks[k].check(0.25)
             except AssertionError as ex:
@@ -790,6 +820,7 @@ def main():
                                          n_display=len(params['click']) - 2)
     for k in fx:
         e0n, pid, _, hits = pa.takeover_entry0_effects(e0n, targets[k]['words'][2], EFFECTS[k]['display'],
+                                                       listed=not EFFECTS[k].get('amp'),
                                                        short_name=EFFECTS[k].get('short', EFFECTS[k]['display']), dsp_cost=EFFECTS[k]['cost'],
                                                        n_params=len(params[k]), strip_title=None,
                                                        n_display=len(params[k]) - 2 if EFFECTS[k].get('sync') else None,
@@ -875,6 +906,9 @@ def main():
                            data=list(placed[k][1]), dsp_cost=EFFECTS[k]['cost'], **({'kernel': b} if b != k else {}))
     if extras:
         manifest['extras'] = extras
+    amp_hosts = {EFFECTS[k]['takeover']: EFFECTS[k]['cost'] for k in fx if EFFECTS[k].get('amp')}
+    if amp_hosts:                                        # build_amps.py lists these at this cost
+        manifest['amp_costs'] = amp_hosts
     if first != 'geiger':
         manifest['first'] = first
     if overlay:
