@@ -100,3 +100,28 @@ while the block is on and dim while it is off. Everything below travels both way
 paths, split and merge settings, snapshot names; not snapshot states or controllers), and **Open** also takes an
 `.hlx`. The .hlx frame is written by the page; blocks carry the firmware's model and knob names, which are HX Edit's.
 A custom effect goes into an .hlx as the stock block it took over (mono), with its own knob values.
+
+## Live editing
+
+`live.js` adds a **Live edit** button to the top bar, beside Send to unit. Turned on, it keeps one USB session open, opens the preset
+running on the unit, and from then on sends every knob move and block on/off to the unit at once, as HX Edit does
+(type-6 op 30 and op 41: [docs/hxedit-preset-format.md](../../docs/hxedit-preset-format.md), "On the wire").
+- **Following the unit**: block selection, on/off and preset changes made on the unit come back into the editor (the
+  unit announces them); knob moves on the unit aren't announced, so the running preset is read once a second while
+  nothing is waiting to be sent. An edit in the page within 1.5 s holds that read off, so nothing bounces back.
+- **Not live**: adding, removing, swapping or moving blocks, routing, footswitches, controllers, snapshots, a delay's
+  Trails/Mic extras and the short loopers' knobs. The bar says which, and **Apply to unit** writes the preset into its
+  slot, reads it back and reloads it (the same route as Send), after asking.
+- **Save to 1A…** keeps the live edits on the unit (op 71, as HX Edit saves). Until then they're lost when the unit
+  changes preset.
+- The page's other unit actions (Open from unit, Send, IR list) pause the live session, run in a fresh one as usual,
+  then the live session resumes and checks the editor still matches the unit.
+- A preset with blocks on both paths at the same place can't go live until the page has sent it once (it rearranges
+  them).
+- While live, a bar at the top right, under the top bar, shows what's happening, with Re-read unit, Apply to unit and Save to slot.
+  Apply's warning has "Don't show this again"; **Show Apply warning again** in that bar brings it back.
+- `HXLIVE.debug = true` in the browser's console logs every request, answer and notification there.
+
+Values are compared as float32, as the unit stores them, so a preset read back matches the editor that built it.
+Tested on an HX Effects (full build): knobs, on/off, Save to slot, Apply after adding a block, and following the unit,
+over sessions of several minutes.

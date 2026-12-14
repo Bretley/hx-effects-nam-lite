@@ -101,6 +101,28 @@ Preset index = (bank − 1) × 4 + (A 0, B 1, C 2, D 3): 1C = 2, 22D = 87. Block
 block list position (Elephant Man was 98: 6 and the 7th entry); knob numbers (28) are positions in the model's
 parameter list (Level is Elephant Man's 6th).
 
+**Live editing findings** (2026-12-07/08, `tools/preset-builder/live.js`):
+- op 23 answers {107: setlist, 108: index, 109: name, 117: ?, 83: [n, 0], 92}. 83 went from [7000, 0] to [7759, 0]
+  after a block was added: possibly DSP units (75 per 1%), unconfirmed.
+- Places: path A 1..9, path B 12..20. op 30's 119 is typed by the firmware
+  parameter: bool, int or float32 (the page encodes with `PRESET.encode`, which writes float32; `flasher.js`'s encoder
+  takes integers only).
+- op 71 answered 0 and the slot kept the edits (checked by switching presets on the unit and back).
+- Notifications the unit sends while a session is open ({105: kind, 106: {…, 106: data}}):
+
+| Kind | When | Data |
+|---|---|---|
+| 39 | a block selected on the unit | {98: place} |
+| 49 | a block turned on/off (unit or op 41) | {59: on, 98: place} |
+| 8, then 4 | a preset selected / loaded on the unit | {107, 108: index} |
+| 22, 68: 9 | a state value changed | {118: id, 119: value}; 118: 21 is edit mode (0 Exit, 1 Edit); 118: 16 and 28 took the new preset index on a preset change |
+| 22, 68: 10 | about five times a second once the running preset has been read | {82: 0, 106: null, 121: 27}; meaning unknown |
+
+  A knob turned on the unit sends nothing: to follow it, read op 23 + op 22 again.
+- Never cancel a pending read on the notification endpoint: a cancelled transfer can lose a packet, after which the
+  unit waits for its acknowledgement and stops answering until it's replugged. WebUSB in Chrome doesn't cancel reads,
+  but a native host (libusb, DriverKit) has to keep one read pending.
+
 **The blob** (what op 4 returns and op 8 takes; HX Edit made it from the `.hlx` itself): `"l6-helix\0"` (msgpack
 fixstr), a 48-byte raw string (12 LE u32 section offsets), then one msgpack map:
 - 0: {21: 0, 22: [blocks]}: each block {19: kind (6 = effect, 8 = empty, 0 = input, 1 = output, 2 = split/merge?),
