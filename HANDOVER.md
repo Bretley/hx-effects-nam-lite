@@ -1400,3 +1400,12 @@ untouched). Greasy Strangler's identical Level line was left at 50%. Saved prese
 full` → MD5 `5f41d2e8…`, verified ALL OK; web/recipe-full.bin remade (Node rebuilds all three MD5s). Flashed
 2026-12-08 with tools/flash.py: booted (main app v3.80, 120 s in all). User played it: Doom Chug
 "much better" when scrolled to. The setup page's PLAYED is { full: true } again.
+
+**Preset builder catalogue (2026-12-14).** The note above is wrong about the builder: the page takes its defaults from
+`tools/preset-builder/fw-catalog.js`, not from the firmware file (the file is only the fallback), so Doom Chug still
+started at 50% there. Only that value was edited by hand. **Don't just rerun make_catalog.js:** today's recipes carry the
+lower charges, while the catalogue must hold the stock ones (fair-costs.js and the Lower charges box match on them);
+a rerun changes 1,183 costs. After a recipe change, take over only what isn't a cost.
+
+**Live editing (2026-12-14).** Pull request 6 (GreyFettle's `tools/preset-builder/live.js`) is merged (d67512d) and
+deployed; the user tested it on the unit: all worked.
