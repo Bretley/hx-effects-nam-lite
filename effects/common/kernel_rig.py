@@ -154,7 +154,11 @@ class Rig:
 
     def __init__(self, spec, secs, syms, seed=1):
         self.spec = spec
-        self.sim = ssim.Sim()
+        mode = os.environ.get('SSIM_GO', '')               # 1: the Go port (fast); lockstep: both, compared
+        if mode:
+            import ssim_go
+        self.sim = ssim_go.Lockstep() if mode == 'lockstep' else ssim_go.Sim() if mode else ssim.Sim()
+        self.go = mode == '1'
         self.sim.strict_cbufen = True
         self.sim.load(secs)
         self.syms, self.rnd, self.cycles = syms, random.Random(seed), []
@@ -170,7 +174,10 @@ class Rig:
                     raw = struct.pack('<3I', *[self.sim.dm.get(base + 3 * pair + k, 0) for k in range(3)])
                     self.sim.pm[code48 + 2 * pair] = int.from_bytes(raw[:6], 'little')
                     self.sim.pm[code48 + 2 * pair + 1] = int.from_bytes(raw[6:], 'little')
-            self.sim.wr = view_wr
+            if hasattr(self.sim, 'pm_view'):
+                self.sim.pm_view(code48, base, words)
+            if not self.go:
+                self.sim.wr = view_wr
         for ea, ewords in getattr(spec, 'ext', []):      # read-only tables outside its data (DDR2 on the unit)
             for k, w in enumerate(ewords):
                 self.sim.dm[ea + k] = w
@@ -220,11 +227,18 @@ class Rig:
         def logged(a, v):
             writes.append(a)
             wr(a, v)
-        sim.wr = logged
+        if self.go:
+            sim.watch_writes(True)
+        else:
+            sim.wr = logged
         try:
             cyc = sim.call(self.syms[sp.entry], limit=200_000)
         finally:
-            sim.wr = wr
+            if self.go:
+                writes = sim.take_writes()
+                sim.watch_writes(False)
+            else:
+                sim.wr = wr
         self.cycles.append(cyc)
         bad = [f'R{r}' for r in range(16) if sim.R(r) != before[0][r]]
         bad += [f'S{r}' for r in range(16) if sim.alt[r] != before[1][r]]

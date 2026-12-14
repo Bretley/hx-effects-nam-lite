@@ -50,15 +50,18 @@ import input_level as il  # noqa: E402
 
 PY = sys.executable
 PROBE_IMAGE = os.path.join(ROOT, 'build', 'HX_Effects_v3.80.0_NAM_Amps_Effects_DspRig.hxf')
+if not os.path.isfile(PROBE_IMAGE):     # the no-NAM rig (build.py full --no-nam -- --dsprig): NAM leaves no room for it
+    PROBE_IMAGE = os.path.join(ROOT, 'build', 'HX_Effects_v3.80.0_Amps_Effects_NoNam_DspRig.hxf')
+PROBE_IMAGE = os.environ.get('DSP_LOAD_IMAGE', PROBE_IMAGE)   # the image on the unit, when it is another rig build
 PROBE_MODEL = 'HD2_DistMegaphoneMono'       # Geiger's host; the rig image (--dsprig) puts the resident Probe there
 LOAD = 2                                    # the Probe's Mode Load: 6 words of 10 ms symbols, a frame 2.22 s
 NOISE = 3                                   # Mode Noise: white noise at Level, the input ignored
-NOISE_LEVEL = 0.25                          # -12 dBFS peak (uniform: about -16.8 dBFS RMS)
+NOISE_LEVEL = 0.05                          # -26 dBFS peak: quiet in headphones (was 0.25; the user asked, 2026-12-13)
 POINTS = ('noise',)                         # a sweep's points a model (--corners: CORNERS)
 CORNERS = ('silent', 'noise', 'max', 'min', 'rand1', 'rand2')
 MAGIC_L, LSYM, LPILOT, LNWORDS = 0x5052424C, 480, 20, 6
 DEVICE = 'MacBook Air Microphone'
-LEVEL = 0.5                                 # the Probe's Level knob: its bursts' peak (1.0 = full scale)
+LEVEL = 0.1                                 # the Probe's Level knob: its bursts' peak (1.0 = full scale; was 0.5, quieter on request)
 CYCLES_A_POINT = 1509                       # the HX Stomp's calibration (nocaseguy, KIT_UNIT_MEASUREMENTS.md)
 
 
@@ -68,7 +71,19 @@ RECORDER = os.path.join(ROOT, 'build', 'mac_record')
 def record(seconds, device, path):
     """Record from the Mac's default input with tools/mac_record.swift (built on first use), which keeps every
     sample; ffmpeg only if there is no Swift (its AVFoundation capture drops 5-10% of the buffers on this Mac, which
-    breaks frames: --device then picks its input)."""
+    breaks frames: --device then picks its input). On Windows: sounddevice, --device an input's index or name
+    (python -m sounddevice lists them), its first channel."""
+    if os.name == 'nt':
+        import sounddevice as sd
+        dev = int(device) if str(device).isdigit() else (None if device == DEVICE else device)
+        info = sd.query_devices(dev, 'input')
+        rate = int(info['default_samplerate'])
+        x = sd.rec(int(seconds * rate), samplerate=rate, channels=min(2, int(info['max_input_channels'])),
+                   dtype='float32', device=dev)
+        sd.wait()
+        x = x.astype(np.float64)
+        il.write_wav(path, x, rate)
+        return x[:, 0], rate
     src = os.path.join(HERE, 'mac_record.swift')
     if shutil.which('swiftc') and (not os.path.isfile(RECORDER) or os.path.getmtime(RECORDER) < os.path.getmtime(src)):
         subprocess.run(['swiftc', '-O', src, '-o', RECORDER], check=True, capture_output=True)
@@ -234,6 +249,16 @@ def ps(*args, check=True, tries=3):
     return r.stdout.strip()
 
 
+def slot_name(slot, backup):
+    """The borrowed slot's name, to write it back under: the dump holds none, so the list's (index, bank/slot, name)."""
+    name = json.load(open(backup + '.json')).get('name')
+    for line in ([] if name else ps('list').splitlines()):
+        f = line.split(None, 2)
+        if len(f) == 3 and slot.upper() in (f[0], f[1]):
+            name = f[2].strip()
+    return name or 'New Preset'
+
+
 def chain(models, values=None, noise=True):
     """The blocks of a test preset: Probe (Noise, or silent), the models (values: a list a model, None for its
     defaults), Probe (Load)."""
@@ -242,6 +267,8 @@ def chain(models, values=None, noise=True):
     for k, (m, v) in enumerate(zip(models, values)):
         blocks.append(dict(pos=k + 2, model=m, on=True, **({'values': v} if v is not None else {})))
     blocks.append(dict(pos=len(models) + 2, model=PROBE_MODEL, on=True, values=[LOAD, LEVEL]))
+    if os.environ.get('DSP_LOAD_FXLOOP'):   # the recorder hears the unit through the FX Loop (an IR-2 in the loop)
+        blocks.append(dict(pos=len(models) + 3, model='HD2_FXLoopMono1', on=True))
     return blocks
 
 
@@ -273,7 +300,7 @@ def measure(slot, models, seconds, device, save=None, noise=True):
     tmp = tempfile.mkdtemp(prefix='dsp_load-')
     backup = os.path.join(tmp, 'backup')
     print(ps('read', slot, backup))
-    old_name = json.load(open(backup + '.json')).get('name') or 'New Preset'
+    old_name = slot_name(slot, backup)
     spec = dict(name='DSP Load Test', split=1, merge=10, blocks=chain(models, noise=noise))
     sp = os.path.join(tmp, 'spec.json')
     json.dump(spec, open(sp, 'w'))
@@ -330,7 +357,7 @@ def sweep(slot, seconds, device, outfile, categories=None, start=0, limit=None, 
     tmp = tempfile.mkdtemp(prefix='dsp_load-')
     backup = os.path.join(tmp, 'backup')
     print(ps('read', slot, backup))
-    old_name = json.load(open(backup + '.json')).get('name') or 'New Preset'
+    old_name = slot_name(slot, backup)
     os.makedirs(os.path.dirname(outfile), exist_ok=True)
     fh = open(outfile, 'a')
     quiet = lambda *a: None

@@ -346,3 +346,50 @@ personal patches: `NAM_Amps_Effects_FxGate_FxEQtab6_PresetGate1_GRMeter10_Looper
 4,508 bytes left.
 **On the unit (2026-12-13): the NAM build works** (bf8f9ce6): NAM A2 Lite with the 5150 demo capture (User IR slot 2)
 and the FX EQ (table in fx.6) both fine by ear.
+
+## Entry 2 (the DSP boot stream): where its 512 KiB go (NAM image bf8f9ce6, 2026-12-13)
+
+519,780 bytes, 4,508 free, 209 loader records. By tag: 10 (8 records, all to DDR2 at 0x300000..0x30D053) 208 KB;
+3 (packed 16-bit, internal memory) 128 KB; 4 (32-bit data) 85 KB, of which about 61 KB to DDR2 (0x200000..,
+0x2121C8.., 0x2187BC.., 0x219F98.., 0x324500..); 5 (code) 83 KB; zero fills (1, 2) 1 KB. Turning zero runs inside
+records into fills saves 34 words (136 bytes): the stream is already packed. Repeated non-zero runs: about 1 KB, and
+no fill-with-a-value tag is known. So about 270 KB of the stream is data for DDR2, which has no size limit: loading
+it after boot by another path (the IR / NAM capture upload already writes DDR2 at run time) would be the way to free
+real room. Not traced: what that DDR2 data is.
+What the DDR2-bound part is (from docs/baseline-audit.md and the records): the tag-10 records (208 KB at
+0x300000..0x30D053) are **stock code**, VISA run from DDR2 by 88 primitives (entry PC = 2 x the word address), with
+absolute addresses inside: it cannot simply move or load late. The tag-4 DDR2 records: 0x200000 the primitive
+registry (read at boot), 0x2121C8 / 0x2187BC / 0x219F98 stock data (about 46 KB, not identified), 0x324500 the NAM
+tone stack's table. So the boot stream can't be freed this way without relocating stock code. The route that
+already avoids Entry 2 is the overlays': code kept in Blob 0 (Entry 4, ~1.9 MB of partition free; Blob 0 lands at
+DDR2 0x21C400) and copied into fast memory when used. Its limit is Blob 0's DDR2 buffer (0x7F000 words): 9 words free
+in the NAM image, 1,961 in the no-NAM one. Next: map DDR2 above the buffer (NAM's slots, the overlay rings, Heap 6 at
+0x30D100) to see if the buffer can grow.
+Which code runs from DDR2 (stock Entry 2's registry, 2026-12-13): every one of the 192 primitives that effect graphs
+use (ids 0x80 and up) has its **process** routine (record word 5, the per-sample one) in internal memory; 178 of them
+keep set-up / control routines (words 1..4: run when a block loads or a knob moves) in DDR2. The 88 primitives whose
+process routine is in DDR2 are ids 0x1..0x67, which no graph in Blob 0 or any model uses: system pieces the DSP's
+framework runs itself. So no block's audio-rate code runs from DDR2.
+
+## DDR2 map (NAM image bf8f9ce6; words, DSP addresses), 2026-12-13
+
+| Range | Use | Source |
+|---|---|---|
+| 0x200000..0x2008C8 | primitive registry | boot stream (tag 4) |
+| 0x2008C8..0x2121C8 | not traced (~72 K words) | - |
+| 0x2121C8.., 0x2187BC.., 0x219F98..0x21AEB3 | stock data (~11 K words, not identified) | boot stream (tag 4) |
+| 0x21C400..0x29B400 | Blob 0 buffer (0x7F000; overlay code lives here); 9 words free in the NAM image | Entry 2 word 37370 |
+| ..0x2A8DF6 | NAM's DDR2 slots, then the overlays' rings (build_all DDR2_LIMIT) | build_all.py |
+| 0x2A8DF6..0x2A912C | heap 7 | heap table |
+| 0x2A912C.. | User IR store (extent not traced) | build_all.py |
+| 0x300000..0x30D053 | stock VISA code (set-up / control routines, system primitives) | boot stream (tag 10) |
+| 0x30D100..0x3230CA | heap 6 (slot state; moved here by this repo) | HANDOVER |
+| 0x324500..0x324CE5 | NAM tone stack table | nam_multi.py |
+| 0x328000..0xED7000 | heap 3 = the top-level program's SDRAM (12,251,136 words), in member order from 0x328C00 | live heap descriptors + Blob 0 |
+
+Heap 3, from the members' word 15: each of the 16 effect harnesses reserves 405,504 words; fx.0 (member 89) is
+0x328C00..0x38BC00 (the Probe's instance struct read 0x328C00 on the unit, so the order is confirmed); fx.6..8
+(members 95..97) 0x57AC00..0x6A3C00 and fx.11..12 (100, 101) 0x769C00..0x82FC00. Those five hold no block in a 9-block
+build: **2,027,520 words (~8 MB) of runtime-only DDR2**, with the same rule as their DM (set up when the DSP builds
+the program; written later, it should stay; fx.6's DM was proven, the SDRAM not yet). Use: NAM's slots and the
+overlays' rings (runtime buffers) could move there, which frees 0x29B400..0x2A8DF6 for a bigger Blob 0 buffer.
