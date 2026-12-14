@@ -293,6 +293,11 @@ foundation; without it there would have been nothing to port. Thank you. The fas
 every build is nocaseguy's too: their bit-exact rewrites of the stock DSP routines (their patch list is in
 `tools/dsp_opt/`), carried across to the HX Effects' memory layout.
 
+Live editing in the [preset builder](https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/), where knobs
+and block on/off stay in sync between the browser and the unit, is the work of
+**[GreyFettle](https://github.com/greyfettle)** ([pull request
+6](https://github.com/scottlynn73/hx-effects-nam-lite/pull/6)). Thank you for building it and sharing it.
+
 Drum Chapel's Acoustic kit is [Naked Drums](https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums) by
 Wilkinson Audio (CC BY 4.0), converted to SFZ by kinwie. Thank you for making it free.
 
