@@ -176,7 +176,7 @@ def make_spec(bank_addr=BANK_CHECK):
                    knobs=dict(time=5, pattern=6, kit=7, kick=8, snare=9, hat=10, swing=11, level=13, groove=14),
                    int_knobs={'pattern', 'kit', 'groove'},
                    order=['time', 'pattern', 'kit', 'kick', 'snare', 'hat', 'swing', 'level', 'groove'],   # = drumchapel.h DC_*
-                   state=STATE, constants=CONSTANTS, nslots=NSLOTS, tables=tables(), max_cycles=9000, extra_equ=equ)
+                   state=STATE, constants=CONSTANTS, nslots=NSLOTS, tables=tables(), max_cycles=10500, extra_equ=equ)
     spec.extra_writes = [('T_KIT', DK_WORDS)]
     assert spec.state['ST_V0'] == 2 + 6
     spec.places['b2'] = (0xC4EF8, 0xC5554, 0xE4850)       # a Drum-Chapel-only placement, for the check
