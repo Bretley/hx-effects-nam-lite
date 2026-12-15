@@ -124,6 +124,16 @@ c_zero:
     DM(ST_PEND, I3) = R13;
     R13 = 16;                           // a Classic bar until the first step reads its groove
     DM(ST_LEN, I3) = R13;
+    R13 = DK_V0;                        // DEF2 holds an offset: the C's def2 = 0 (the kick) is DK_V0, which a
+    DM(ST_V0 + VS_DEF2, I3) = R13;      // ringing synthesised hit fades as a sample if Kit turns sampled mid-hit
+    DM(ST_V0 + VW + VS_DEF2, I3) = R13;
+    DM(ST_V0 + 2 * VW + VS_DEF2, I3) = R13;
+    DM(ST_V0 + 3 * VW + VS_DEF2, I3) = R13;
+    R13 = NOCACHE;                      // and that fading hit's decoded samples: none yet (0 would claim sample 0)
+    DM(ST_V0 + VS_CI2, I3) = R13;
+    DM(ST_V0 + VW + VS_CI2, I3) = R13;
+    DM(ST_V0 + 2 * VW + VS_CI2, I3) = R13;
+    DM(ST_V0 + 3 * VW + VS_CI2, I3) = R13;
 c_have:
     DM(S_LAST, I3) = R9;
 
