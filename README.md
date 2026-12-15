@@ -167,6 +167,14 @@ cycles, saved a few seconds after a change like the EQ's. Blocks you place befor
 the gate. A preset with all nine blocks before the split uses the gate's place, so it plays without the gate until
 the next power-up.
 
+**Input gate per preset** (test image, not in `build.py` yet: `tools/gatepreset_patch.py` on a build with the input
+gate): the gate's three settings are saved in each preset and come back when it loads, instead of one setting for
+every preset. Set the gate on Ins/Outs screen 8, then save the preset (turning a gate knob doesn't mark the preset
+as edited, so save it yourself). A preset saved without gate settings, or made in HX Edit, plays with the gate off.
+At power-up the startup preset's settings win. HX Edit opens and backs up these presets, but a preset imported
+through HX Edit loses its gate settings: set them again on the unit and save. Stock firmware ignores the extra
+settings.
+
 ## Limits
 
 - HX Edit can't edit NAM, the amps, the cabs or the effects ("code −8200"): use the unit or the preset builder. IR

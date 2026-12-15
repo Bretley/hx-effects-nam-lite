@@ -224,6 +224,7 @@ def check(seconds=0.25, place='b2'):
     print(f'[hostprobe] {code} instructions (limit {MAX_CODE}), {data} data words (limit {MAX_DATA})')
     assert code <= MAX_CODE, f'{code} instructions, over the overlay limit {MAX_CODE}'
     assert data <= MAX_DATA, f'{data} data words, over the overlay limit {MAX_DATA}'
+    CHECK_SPEC.places.setdefault(place, SPEC.places[place])   # a place the build set (the rig's 'b3') on SPEC only
     return kr.check(CHECK_SPEC, place, CASES, rnd_knobs, seconds)
 
 

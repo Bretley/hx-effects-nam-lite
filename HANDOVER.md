@@ -1399,3 +1399,27 @@ from the file), with effects/doomchug/params.json and doomchug.c's descriptor ke
 untouched). Greasy Strangler's identical Level line was left at 50%. Saved presets keep their own Level. `build.py
 full` → MD5 `5f41d2e8…`, verified ALL OK; web/recipe-full.bin remade (Node rebuilds all three MD5s). Not flashed or
 played yet, so the setup page's PLAYED is now empty.
+
+## 2026-12-07: Input gate per preset (tools/gatepreset_patch.py; works on the unit; not in build.py, not committed)
+
+The gate's settings (ids 165..167) go in each preset's section 5, the preset's own global settings: a msgpack map
+{id: value}, written by 0x280c84cc from a 15-id table at 0x280c94d8 (16 tempo, 45..56, 30, 134) through the global
+getter, read by 0x280c7ef0 (from the preset load at 0x280c8eee / 0x280c8fba), which resets 30 and 134, then keeps ids
+<= 0x88 and skips any other. The tool's header lists the four sites: the writer writes a map16 of 18 ids (its own
+table in segment 0x29046000); the loader resets the gate to Off, -48 dB, 500 ms (the gate's reset hook, source 9)
+and sends 165..167 to the global setter with source 8 (applied, not saved globally). Checked in unicorn on the
+patched Entry 0 (the writer's output decodes; it, a section 5 without gate keys and out-of-range values all load as
+expected). Note for emulating the loader: the app's malloc 0x2809d4fc takes a lock in run-time code (stub it), and
+test data must use float32 as the unit does (a float64 tempo threw the decoder out of step).
+
+Image `build/HX_Effects_v3.80.0_NAM_Amps_Effects_Gate_PresetGate1.hxf`, MD5 `fd32fecb…` (base: `tools/recipe.py apply
+web/recipe-full.bin`, 5f41d2e8), verified ALL OK. **On the unit (2026-12-07):** 1B saved with On, -24 dB, 130 ms
+carries the three ids; 1A (none) turns the gate off; back to 1B restores it; a power-cycle on 1B starts with 1B's
+values. Each preset switch runs the loader twice (memwin `peek 0x29046000 16`: 'PGT1', loads, keys, keys in the last
+load). HX Edit 3.82 opens and backs up the preset; an export imported back through it loses the ids (HX Edit writes
+its own 25-id section 5, including 111..116, 252, 253, 380, 381, which the unit also skips).
+
+flash.py on Windows: the first try failed to claim the DFU device (Windows had not finished setting it up; a re-run
+continued from DFU mode), and the 120 s boot check timed out though the unit booted.
+
+Open: mark the preset edited when a gate knob turns; whether to add the patch to build.py and the setup page.
