@@ -71,7 +71,7 @@ TOOLS = os.path.join(HERE, 'tools')
 for p in ('tools', 'tools/sharc', 'effects/metronome/sharc', 'effects/geiger/sharc', 'effects/common',
           'effects/commander/sharc', 'effects/corrupt/sharc', 'effects/probe/sharc', 'effects/ottobit/sharc', 'effects/syntax/sharc', 'effects/doomchug/sharc',
           'effects/purewhitey/sharc', 'effects/greasy/sharc', 'effects/drumchapel/sharc', 'effects/drumchapel', 'effects/bethblahem/sharc',
-          'effects/puggy/sharc', 'effects/hostprobe/sharc', 'effects/cleanface/sharc', 'effects/friedegg/sharc'):
+          'effects/puggy/sharc', 'effects/hostprobe/sharc', 'effects/cleanface/sharc', 'effects/friedegg/sharc', 'effects/twofold/sharc'):
     sys.path.insert(0, os.path.join(HERE, p))
 
 import build_click as bc  # noqa: E402
@@ -246,6 +246,13 @@ FRIEDEGG_PARAMS = tuple((i + 1, w, 'HD2_AmpPlacaterDirty', n, n if n != 'ChVol' 
                         for i, (w, n, d) in enumerate(((5, 'Drive', 0.53), (6, 'Bass', 0.48), (7, 'Mid', 0.55), (8, 'Treble', 0.61),
                                                        (9, 'Presence', 0.58), (10, 'ChVol', 0.85), (11, 'Master', 0.52), (13, 'Sag', 0.5))))
 FRIEDEGG_COST = 1000                   # measured in ssim worst 5,667 cycles (3.8 %)
+# --with twofold: Twofold, our own two-channel amp voiced to match the Divided Duo by measurement (effects/twofold),
+# in Tweed Blues Nrm's place. The knobs are the Divided Duo's (names; defaults = the user's settings it was voiced at).
+TWOFOLD_PARAMS = tuple((i + 1, w, 'HD2_AmpDividedDuo', n, n if n != 'ChVol' else 'Ch Vol', n if n != 'ChVol' else 'Ch Vol',
+                        'knob', (0.0, 1.0), d)
+                       for i, (w, n, d) in enumerate(((5, 'Drive 1', 0.42), (6, 'Drive 2', 0.65), (7, 'Tone', 0.62), (8, 'Cut', 0.70),
+                                                      (9, 'Presence', 0.5), (10, 'ChVol', 0.58), (11, 'Master', 0.38), (13, 'Sag', 0.0))))
+TWOFOLD_COST = 1200                    # measured in ssim worst 7,554 cycles (5.0 %; soft stage, bass shelf, supply sag 2026-12-15)
 # the Block 3 kernels after NAM, in packing order: model, name, display, Entry 0 cost, primitive, knobs, entry symbol
 EFFECTS = {
     'geiger': dict(takeover=GEIGER_TAKEOVER, name=GEIGER_NAME, display=GEIGER_DISPLAY, cost=GEIGER_COST, prim=GEIGER_PRIM,
@@ -300,8 +307,12 @@ EFFECTS = {
     # resident, an amp host like Claudia; primitive 0x012c: no model graph or Blob 0 member uses it, and its routine word is its own (0x0205 shares 0x000e's)
     'friedegg': dict(takeover='HD2_AmpPlacaterClean', name='HD2_AmpFriedEgg', display='Fried Egg', cost=FRIEDEGG_COST, prim=0x012C,
                      params=FRIEDEGG_PARAMS, entry='FRIEDEGG_ENTRY', module='friedegg', amp=True),
+    # resident, an amp host like Claudia; primitive 0x020d: no model graph or Blob 0 member uses it, its routine word is
+    # its own (not 0x0087: a Blob 0 member names it)
+    'twofold': dict(takeover='HD2_AmpTweedBluesNrm', name='HD2_AmpTwofold', display='Twofold', cost=TWOFOLD_COST, prim=0x020D,
+                    params=TWOFOLD_PARAMS, entry='TWOFOLD_ENTRY', module='twofold', amp=True),
 }
-AMP_KERNELS = ('claudia', 'friedegg')
+AMP_KERNELS = ('claudia', 'friedegg', 'twofold')
 BLOB0_WORDS_5 = 0x7B000                # five host graphs
 BLOB0_WORDS_OVL = 0x7E000              # six host graphs and the overlay payload (Ottobit alone)
 # The overlays (one shared internal region, swapped in by ovl_stub_kernel); those with a DDR2 ring take RING_N x NSLOTS words

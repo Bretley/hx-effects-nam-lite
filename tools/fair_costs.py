@@ -47,7 +47,8 @@ LEFT_OUT = {'HD2_DelayModChorusEchoMono', 'HD2_DistRegalBassDIMono', 'HD2_DistMe
 # a stock block a custom block takes over only when it is built in: model -> (our block, the charge it is given); the
 # model is left alone when its row holds that charge (taken over), and lowered as usual otherwise
 TAKEN_IF = {'HD2_AmpTweedBluesBrt': ('Claudia', 700),      # build_all.py --with claudia (CLAUDIA_COST)
-            'HD2_AmpPlacaterClean': ('Fried Egg', 1000)}  # build_all.py --with friedegg (FRIEDEGG_COST)
+            'HD2_AmpPlacaterClean': ('Fried Egg', 1000),  # build_all.py --with friedegg (FRIEDEGG_COST)
+            'HD2_AmpTweedBluesNrm': ('Twofold', 1200)}    # build_all.py --with twofold (TWOFOLD_COST)
 
 
 def live_table(e0):

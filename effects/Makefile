@@ -9,11 +9,11 @@ CFLAGS ?= -std=c99 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic -Werror -Wshad
 LDLIBS = -lm
 
 COMMON = common/fx.c common/wav.c common/signals.c
-EFFECTS = geiger/geiger.c metronome/metronome.c commander/commander.c corrupt/corrupt.c ottobit/ottobit.c stutter/stutter.c syntax/syntax.c grains/grains.c sequence/sequence.c warp/warp.c doomchug/doomchug.c bethblahem/bethblahem.c puggy/puggy.c greasy/greasy.c drumchapel/drumchapel.c purewhitey/purewhitey.c hostprobe/hostprobe.c cleanface/cleanface.c friedegg/friedegg.c
-HEADERS = common/*.h geiger/*.h metronome/*.h commander/*.h corrupt/*.h ottobit/*.h stutter/*.h syntax/*.h grains/*.h sequence/*.h warp/*.h doomchug/*.h bethblahem/*.h puggy/*.h greasy/*.h drumchapel/*.h purewhitey/*.h hostprobe/*.h cleanface/*.h friedegg/*.h
+EFFECTS = geiger/geiger.c metronome/metronome.c commander/commander.c corrupt/corrupt.c ottobit/ottobit.c stutter/stutter.c syntax/syntax.c grains/grains.c sequence/sequence.c warp/warp.c doomchug/doomchug.c bethblahem/bethblahem.c puggy/puggy.c greasy/greasy.c drumchapel/drumchapel.c purewhitey/purewhitey.c hostprobe/hostprobe.c cleanface/cleanface.c friedegg/friedegg.c twofold/twofold.c
+HEADERS = common/*.h geiger/*.h metronome/*.h commander/*.h corrupt/*.h ottobit/*.h stutter/*.h syntax/*.h grains/*.h sequence/*.h warp/*.h doomchug/*.h bethblahem/*.h puggy/*.h greasy/*.h drumchapel/*.h purewhitey/*.h hostprobe/*.h cleanface/*.h friedegg/*.h twofold/*.h
 OUT = out
 
-all: $(OUT)/fxrender $(OUT)/test_geiger $(OUT)/test_metronome $(OUT)/test_commander $(OUT)/test_corrupt $(OUT)/test_ottobit $(OUT)/test_stutter $(OUT)/test_syntax $(OUT)/test_grains $(OUT)/test_sequence $(OUT)/test_warp $(OUT)/test_doomchug $(OUT)/test_bethblahem $(OUT)/test_puggy $(OUT)/test_greasy $(OUT)/test_drumchapel $(OUT)/test_purewhitey $(OUT)/test_hostprobe $(OUT)/test_cleanface $(OUT)/test_friedegg
+all: $(OUT)/fxrender $(OUT)/test_geiger $(OUT)/test_metronome $(OUT)/test_commander $(OUT)/test_corrupt $(OUT)/test_ottobit $(OUT)/test_stutter $(OUT)/test_syntax $(OUT)/test_grains $(OUT)/test_sequence $(OUT)/test_warp $(OUT)/test_doomchug $(OUT)/test_bethblahem $(OUT)/test_puggy $(OUT)/test_greasy $(OUT)/test_drumchapel $(OUT)/test_purewhitey $(OUT)/test_hostprobe $(OUT)/test_cleanface $(OUT)/test_friedegg $(OUT)/test_twofold
 
 $(OUT):
 	mkdir -p $(OUT)
@@ -65,6 +65,9 @@ $(OUT)/test_cleanface: cleanface/test_cleanface.c $(COMMON) $(EFFECTS) $(HEADERS
 
 $(OUT)/test_friedegg: friedegg/test_friedegg.c $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -o $@ friedegg/test_friedegg.c $(COMMON) $(EFFECTS) $(LDLIBS)
+
+$(OUT)/test_twofold: twofold/test_twofold.c $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) -o $@ twofold/test_twofold.c $(COMMON) $(EFFECTS) $(LDLIBS)
 
 $(OUT)/test_greasy: greasy/test_greasy.c $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -o $@ greasy/test_greasy.c $(COMMON) $(EFFECTS) $(LDLIBS)
@@ -131,6 +134,8 @@ test: all
 	$(OUT)/test_greasy
 	$(OUT)/test_cleanface
 	$(OUT)/test_friedegg
+	$(OUT)/test_twofold
+	$(OUT)/fxrender describe twofold | diff -u twofold/params.json - && echo "twofold params.json up to date"
 	$(OUT)/fxrender describe greasy | diff -u greasy/params.json - && echo "greasy params.json up to date"
 	$(OUT)/test_puggy
 	$(OUT)/fxrender describe puggy | diff -u puggy/params.json - && echo "puggy params.json up to date"

@@ -1,0 +1,14 @@
+{
+  "id": "twofold",
+  "display_name": "Twofold",
+  "parameters": [
+    {"id": "drive1", "display": "Drive 1", "type": "continuous", "min": 0, "max": 1, "default": 0.42, "unit": "the darker channel", "smoothing": "immediate"},
+    {"id": "drive2", "display": "Drive 2", "type": "continuous", "min": 0, "max": 1, "default": 0.65, "unit": "the brighter channel", "smoothing": "immediate"},
+    {"id": "tone", "display": "Tone", "type": "continuous", "min": 0, "max": 1, "default": 0.62, "unit": "", "smoothing": "immediate"},
+    {"id": "cut", "display": "Cut", "type": "continuous", "min": 0, "max": 1, "default": 0.7, "unit": "treble cut", "smoothing": "immediate"},
+    {"id": "presence", "display": "Presence", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "", "smoothing": "immediate"},
+    {"id": "chvol", "display": "Ch Vol", "type": "continuous", "min": 0, "max": 1, "default": 0.58, "unit": "", "smoothing": "immediate"},
+    {"id": "master", "display": "Master", "type": "continuous", "min": 0, "max": 1, "default": 0.38, "unit": "", "smoothing": "immediate"},
+    {"id": "sag", "display": "Sag", "type": "continuous", "min": 0, "max": 1, "default": 0, "unit": "", "smoothing": "immediate"}
+  ]
+}
