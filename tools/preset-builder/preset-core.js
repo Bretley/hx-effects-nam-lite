@@ -167,7 +167,8 @@
   }
 
   // ---------- blocks ----------
-  const TRAILS_TYPES = [8, 9, 13], IR_TYPE = 19;
+  const TRAILS_TYPES = [8, 9, 13], IR_TYPE = 19, IR_TYPES = [19, 20], IR_DUAL_TYPE = 21;  // 1024 / 2048 mono IRs stored alike
+  const IR_WEIGHT = { 19: 1, 20: 2, 21: 2 };  // the unit's IR count per block: at most 2 in a preset
   // A legacy single cab (block type 15) stores its Mic after its five knobs, counted in 2 but not in 3: {2: 6, 3: 5,
   // 4: [Distance, LowCut, HighCut, EarlyReflections, Level, mic]}, mic 0..15 (a preset saved on the unit, 2026-11-27)
   const CAB_TYPE = 15;
@@ -204,7 +205,7 @@
     }
     if (btype === CAB_TYPE) vals.push(values && values.length > params.length ? Math.max(0, Math.min(15, pyRound(+values[params.length] || 0))) : 0);
     const pairs = [[24, M([23, false], [25, pid], [26, -1])], [9, btype], [10, !!on], [11, M([2, vals.length], [3, n3], [4, vals])]];
-    if (btype === IR_TYPE) {
+    if (IR_TYPES.includes(btype)) {
       if (!irMd5) throw new Error("an IR block needs the MD5 of the IR in its slot");
       pairs.push([27, new Raw(enc.encode(irMd5))]);
     } else pairs.push([12, M([2, 0], [3, 0], [4, []])]);
@@ -355,6 +356,10 @@
 
   // ---------- the whole preset ----------
   function build(base, spec, models, irMd5s) {
+    const kinds = spec.blocks.map(b => (models[b.model] || [])[1]);
+    const irw = kinds.reduce((t, k) => t + (IR_WEIGHT[k] || 0), 0);
+    if (irw > 2) throw new Error(`IR blocks weigh ${irw}: at most 2 in a preset (a 1024 IR weighs 1, a 2048 or dual IR 2)`);
+    if (kinds.includes(IR_DUAL_TYPE)) throw new Error('the dual stereo IR block is not supported here (its stored form is not known)');
     const body = parse(base).body;
     let blob = base;
     body[0][22].forEach((blk, pos) => { if (isBlock(blk)) blob = removeBlock(blob, pos); });
@@ -365,7 +370,7 @@
       let vals = b.values;
       if (vals && !Array.isArray(vals)) vals = m[2].map(p => (p[0] in vals ? vals[p[0]] : p[2]));
       let md5 = null;
-      if (m[1] === IR_TYPE) {
+      if (IR_TYPES.includes(m[1])) {
         const slot = pyRound(+((vals && vals[0]) ?? m[2][0][2]));
         md5 = (irMd5s || {})[slot];
         if (!md5) throw new Error(`IR block at ${b.pos}: User IR slot ${slot} is empty on the unit`);
