@@ -19,12 +19,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'common'))
 import kernel_rig as kr  # noqa: E402
 
-STATE = ([f'Z{k}{j}' for k in range(13) for j in (0, 1)] + 'VLP CT W1 FA1 ENV GS LX LY SX SY IX IY EH IH H'.split()
-         + 'S1B0 S1B1 S1B2 S1A0 S1A1 S2B0 S2B1 S2B2 S2A0 S2A1 G1 G2 TT OMT CB0 CB1 CA1 PB0 PB1 PB2 PA1 GM GC SAG SB0 SB1 IB0 IB1 IA1'.split())
+_lay = {ln.split()[1]: ln.split()[2:] for ln in open(os.path.join(HERE, 'twofold_kernel.asm')) if ln[:6] in ('// VK ', '// ST ', '// NSS')}
+STATE = [n for n in _lay['ST'] if n != '(read']                # = gen_kernel.py's ST
+STATE = STATE[:STATE.index('by')] if 'by' in STATE else STATE
+VK = [int(w, 16) for w in _lay['VK'] if w.startswith('0x')]     # the coefficient table (voicing SIMD pairs, fixed biquads)
+NSSAVE = int(_lay['NSSAVE'][0])                                 # S registers, ASTATY, I5                                                     # S0-S3, S8-S10, ASTATY
 ORDER = ['drive1', 'drive2', 'tone', 'cut', 'presence', 'chvol', 'master', 'sag']     # = twofold.h TF_*
 SPEC = kr.Spec('twofold', os.path.join(HERE, 'twofold_kernel.asm'), 'TWOFOLD_ENTRY',
                knobs=dict(drive1=5, drive2=6, tone=7, cut=8, presence=9, chvol=10, master=11, sag=13),
-               int_knobs=set(), order=ORDER, state=STATE, constants={}, nslots=2, max_cycles=8500)
+               int_knobs=set(), order=ORDER, state=STATE, constants={}, nslots=2, max_cycles=8500,
+               tables=[('VK', VK), ('SSAVE', [0] * NSSAVE)])
+SPEC.extra_writes = [('SSAVE', NSSAVE)]
 SPEC.places['b2'] = (0xC4EF8, 0xC5A00, 0xE4850)        # a Twofold-only placement, for the check
 
 DEF = dict(drive1=0.42, drive2=0.65, tone=0.62, cut=0.70, presence=0.50, chvol=0.58, master=0.38, sag=0.0)

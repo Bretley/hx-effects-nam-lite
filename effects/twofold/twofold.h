@@ -26,7 +26,12 @@
 enum { TF_DRIVE1, TF_DRIVE2, TF_TONE, TF_CUT, TF_PRESENCE, TF_CHVOL, TF_MASTER, TF_SAG, TF_NPARAMS };
 
 typedef struct {
+#ifdef TF_FIT
+    float zl[2];                        /* the fit build's optional lowpass after the clip */
+#endif
     float z[13][2];                     /* biquads: c1 hp, c1 shelf, c1 peak, c1 bright, c2 bright, tone, pres, voicing x 6 */
+    float vd;                           /* the voicing's one-sample delay between its halves (the kernel runs them
+                                           side by side in SIMD) */
     float vlp;                          /* the voicing's first-order lowpass */
     float ct;                           /* Cut (first order) */
     float lx, ly;                       /* the soft stage's lowpass: last input, last output */

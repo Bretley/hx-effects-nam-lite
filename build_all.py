@@ -672,6 +672,16 @@ def main():
             o_region = (cursor, o_data_end, o_code48, o_code_n + (o_code_n & 1))
             ovl_stub_kernel.MEMBERS[:] = [(m.upper(), OVL_MODS[m].SPEC, 'b3', f'{m.upper()}_ENTRY', OVL_MODS[m]) for m in overlays]
             cursor = (b3_normal(o_code48 + o_region[3]) + 0xF) & ~0xF
+        b2_at = os.environ.get(f'{k.upper()}_DATA_B2')   # experiment: this kernel's data in Block 2's gap (from
+        if b2_at:                                        # 0xC6F00), its code alone in Block 3 (no fetch/data block conflict)
+            data0 = int(b2_at, 0)
+            data_end, n_code = ks[k].measure(data0)
+            assert 0xC6F00 <= data0 and data_end <= 0xC7200, f'{k}: data {data0:#x}..{data_end:#x} outside 0xC6F00..0xC7200 (0xC7200.. the timing patch)'
+            code48 = b3_code48(cursor)
+            ks[k].set_place(code48, code48_limit, data0)
+            print(f'[+] {k}: data in Block 2 at {data0:#x}..{data_end:#x}, code at {code48:#x} ({n_code} instructions)')
+            cursor = (b3_normal(code48 + n_code + (n_code & 1)) + 0xF) & ~0xF
+            continue
         data_end, n_code = ks[k].measure(cursor)
         code48 = b3_code48(data_end)
         ks[k].set_place(code48, code48_limit, cursor)
