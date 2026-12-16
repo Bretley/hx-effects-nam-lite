@@ -403,6 +403,9 @@ def block_value(t, v):
 
 
 IR_TYPE = 19                     # IR blocks: no field 12, and field 27 = the MD5 (hex) of the IR in their slot
+IR_TYPES = (19, 20)              # the 1024 and 2048 mono IRs (0x13, 0x14), stored alike (A Zash's 2048 IR, 2026-12-15)
+IR_DUAL_TYPE = 21                # the 1024 dual stereo IR (0x15): two slots; its stored form is not known, so not built
+IR_WEIGHT = {19: 1, 20: 2, 21: 2}  # the unit's IR count per block (2048 and dual = two 1024s); at most 2 in a preset
 AMP_TYPE = 17                    # amps and preamps (block type 0x11): at most three in a preset, together
 CAB_TYPE = 15                    # legacy single cabs: the Mic (0..15) after the five knobs, counted in 2 but not in 3
                                  # ({2: 6, 3: 5, 4: [Distance, LowCut, HighCut, EarlyReflections, Level, mic]}, 2026-11-27)
@@ -437,7 +440,7 @@ def make_block(model, values=None, on=True, ir_md5=None):
     if model['btype'] == CAB_TYPE:
         vals.append(max(0, min(15, int(round(float(values[len(ps_)] or 0))))) if values and len(values) > len(ps_) else 0)
     blk = {24: {23: False, 25: model['pid'], 26: -1}, 9: model['btype'], 10: bool(on), 11: {2: len(vals), 3: n3, 4: vals}}
-    if model['btype'] == IR_TYPE:
+    if model['btype'] in IR_TYPES:
         if not ir_md5:
             raise SystemExit(f"{model['name']}: an IR block needs the MD5 of the IR in its slot (ir_upload.py list)")
         blk[27] = ir_md5.encode() if isinstance(ir_md5, str) else ir_md5
@@ -671,6 +674,11 @@ def build_preset(base, spec, by_name, ir_md5s=None):
         raise SystemExit(f'{kinds.count(AMP_TYPE)} amps/preamps: at most 3 in a preset, together')
     if kinds.count(CAB_TYPE) > 2:
         raise SystemExit(f'{kinds.count(CAB_TYPE)} cab blocks: at most 2 in a preset')
+    irw = sum(IR_WEIGHT.get(k, 0) for k in kinds)
+    if irw > 2:
+        raise SystemExit(f'IR blocks weigh {irw}: at most 2 in a preset (a 1024 IR weighs 1, a 2048 or dual IR 2)')
+    if IR_DUAL_TYPE in kinds:
+        raise SystemExit('the dual stereo IR block is not supported here (its stored form is not known)')
     _, body = parse_blob(base)
     blob = base
     for pos, blk in enumerate(body[0][22]):
@@ -690,7 +698,7 @@ def build_preset(base, spec, by_name, ir_md5s=None):
                 raise SystemExit(f"{b['model']}: no knob {bad} (knobs: {names})")
             vals = [vals.get(p['name'], p['default']) for p in m['params']]
         md5 = None
-        if m['btype'] == IR_TYPE:
+        if m['btype'] in IR_TYPES:
             slot = int((vals or [m['params'][0]['default']])[0])
             md5 = (ir_md5s or {}).get(slot)
             if not md5:
@@ -815,7 +823,7 @@ def main():
                 if base is None:
                     raise flash.FlashError('no base preset to build on (try --base 1A)')
                 irs = {sl: md5 for sl, _, md5 in api.ir_list() if md5} if any(
-                    by_name.get(b['model'], {}).get('btype') == IR_TYPE for b in spec['blocks']) else {}
+                    by_name.get(b['model'], {}).get('btype') in IR_TYPES for b in spec['blocks']) else {}
                 blob = build_preset(base, spec, by_name, irs)
                 api.preset_write(n, blob, spec.get('name', 'New Preset'))
                 return blob, api.preset_read(n)

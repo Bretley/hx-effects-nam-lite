@@ -31,8 +31,8 @@ def fin(x, d):
 
 
 def rand_spec(rng, by_name, irs, nsnap):
-    names = [n for n, m in by_name.items() if m['btype'] != ps.IR_TYPE]
-    ir_models = [n for n, m in by_name.items() if m['btype'] == ps.IR_TYPE]
+    names = [n for n, m in by_name.items() if m['btype'] not in ps.IR_TYPES + (ps.IR_DUAL_TYPE,)]
+    ir_models = [n for n, m in by_name.items() if m['btype'] == ps.IR_TYPE]  # 1024 only: two always fit
     positions = rng.sample(list(ps.PATH_A) + list(ps.PATH_B), rng.randint(1, 6))
     blocks, fss = [], rng.sample(range(1, 7), 6)
     for pos in positions:
@@ -46,7 +46,7 @@ def rand_spec(rng, by_name, irs, nsnap):
             lo, hi = fin(p['min'], 0), fin(p['max'], 10)
             vals.append(rng.random() < 0.5 if p['type'] == 1 else rng.randint(int(lo), int(max(lo, hi))) if p['type'] == 2
                         else round(rng.uniform(lo, hi if hi > lo else lo + 1), 4))
-        if m['btype'] == ps.IR_TYPE:
+        if m['btype'] in ps.IR_TYPES:
             vals[0] = rng.choice(sorted(irs))
         b = {'pos': pos, 'model': nm, 'values': vals if rng.random() < 0.7 else
              {p['name']: v for p, v in zip(m['params'], vals) if rng.random() < 0.5}, 'on': rng.random() < 0.7}

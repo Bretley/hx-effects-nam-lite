@@ -19,6 +19,23 @@ import ssim  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 DLL = os.path.join(ROOT, 'build', 'ssimgo', 'ssimgo.dll')
+# SSIM_STALLS=1: add the block-conflict stalls (a data access to the instruction's own block, or a second one to the block
+# of the first) to cycles, as the HX Effects unit pays them (Twofold's data in Block 3 vs Block 2, 2026-12-16)
+# SSIM_HW=1: both, at the costs fitted to the unit (2026-12-16: Twofold with its data in Block 3 and in Block 2, Fried Egg
+# and Claudia timed on the unit; 4 cycles a non-delayed taken branch fits all four to within ~1 %; the DB costs assume
+# the two delay slots do useful work; loops are zero-overhead)
+# SSIM_HW=2: the block-conflict stalls, the pipeline hazards of the Programming Reference (multiplier operands, fixed
+# after a float multiply, address registers used just after a load, MODE1/2 writes, a conditional branch after a compute,
+# short counter loops) and its branch costs (3 a taken branch, 1 a delayed one)
+# SSIM_HAZARDS=1: the pipeline hazards alone
+HW2 = os.environ.get('SSIM_HW') == '2'
+HW = bool(os.environ.get('SSIM_HW'))
+STALLS = int(HW or bool(os.environ.get('SSIM_STALLS')))
+HAZARDS = int(HW2 or bool(os.environ.get('SSIM_HAZARDS')))
+# SSIM_BRANCH="jump,jump_db,rts,rts_db,loop": cycles added per taken branch of each kind (default all 0: cycles = instructions)
+BRANCH = [int(x) for x in os.environ.get('SSIM_BRANCH', '3,1,3,1,0' if HW2 else '4,2,4,2,0' if HW else '0,0,0,0,0').split(',')]
+STAT_NAMES = ('fetch', 'pair', 'b0', 'b1', 'b2', 'b3', 'ext', 'stalls', 'jump', 'jump_db', 'rts', 'rts_db', 'loop', 'branch_cycles',
+              'hz_mul_operands', 'hz_fixed_after_fmul', 'hz_dag_load', 'hz_mode', 'hz_cond_branch', 'hz_short_loop')
 GO = os.environ.get('SSIM_GO_TOOLCHAIN', 'E:/Tools/go/bin/go.exe')
 GCC_DIR = os.environ.get('SSIM_GO_GCC_DIR', 'C:/QMK_MSYS/mingw64/bin')
 NSTATE = 178
@@ -54,7 +71,8 @@ def lib():
                'ssim_get_stacks': ([i32, P(i64), i32, P(i64), i32, P(u32), i32, P(i32)], None),
                'ssim_set_stacks': ([i32, P(i64), i32, P(i64), i32, P(u32), i32], None),
                'ssim_take_writes': ([i32, P(u32), i32], i32), 'ssim_flag_log': ([i32, P(i64), i32], i32),
-               'ssim_step': ([i32], i32), 'ssim_call': ([i32, i64, i64], i64)}
+               'ssim_step': ([i32], i32), 'ssim_call': ([i32, i64, i64], i64),
+               'ssim_stats': ([i32, P(i64), i32], None), 'ssim_branch_cost': ([i32, P(i64)], None)}
         for name, (args, res) in sig.items():
             f = getattr(L, name)
             f.argtypes, f.restype = args, res
@@ -193,7 +211,14 @@ class Sim(ssim.Sim):
             _lib.ssim_free(self.h)
 
     def _opts(self):
-        lib().ssim_opts(self.h, int(self.strict_cbufen) | 2 * int(ssim.RECIPS_HW) | 4 * int(self._watch))
+        lib().ssim_opts(self.h, int(self.strict_cbufen) | 2 * int(ssim.RECIPS_HW) | 4 * int(self._watch) | 8 * STALLS | 16 * HAZARDS)
+        lib().ssim_branch_cost(self.h, (ctypes.c_int64 * 5)(*BRANCH))
+
+    def stats(self, clear=False):
+        """The block-conflict counts: {fetch, pair, b0..b3, ext, stalls} (stalls: added to cycles only with SSIM_STALLS=1)."""
+        out = (ctypes.c_int64 * len(STAT_NAMES))()
+        lib().ssim_stats(self.h, out, int(clear))
+        return dict(zip(STAT_NAMES, list(out)))
 
     def load(self, sections):
         for s in sections:

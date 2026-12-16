@@ -137,6 +137,73 @@ type Sim struct {
 	logWrites                        bool
 	writes                           []uint32
 	viewCode, viewBase, viewWords    int64 // pm view: normal words [base, base+words) mirror 48-bit code at viewCode
+	// the block-conflict model (ssim_opts bit 8: its stalls are added to cycles; the counts are kept either way):
+	// a data access to the internal block the instruction was fetched from costs a cycle, and so does a second data
+	// access to the block of the first in the same instruction (the HX Effects unit, 2026-12-16)
+	stallsOn  bool
+	pairNext  bool // the next data access is the second word of a SIMD pair
+	inStep    bool
+	fetchBlk  int8
+	firstBlk  int8   // the block of this instruction's first data access (-1: none yet)
+	nacc      int8
+	hazOn     bool
+	hzPrev    [2]hzInfo
+	hzCur     hzInfo
+	Stats     [20]int64 // fetch conflicts, pair conflicts, accesses to block 0..3, external, stalls added; then taken
+	//                     jumps/calls (not delayed, delayed), returns (not delayed, delayed), loop wraps, branch cycles added
+	// branch costs added to cycles (ssim_branch_cost): taken jump/call not delayed, delayed (DB), return not delayed,
+	// delayed, and a loop's wrap from its end back to its top
+	brCost [5]int64
+}
+
+func (s *Sim) branchCost(kind int) {
+	s.Stats[8+kind]++
+	if c := s.brCost[kind]; c != 0 {
+		s.cycles += c
+		s.Stats[13] += c
+	}
+}
+
+// memBlock: the SHARC's internal block (0..3) of an address in the normal, short, long or 48-bit window; 4 = external
+func memBlock(a int64) int8 {
+	switch {
+	case a >= 0x80000 && a < 0x100000: // normal / 48-bit: 0x80000 + 0x20000 a block
+		return int8((a - 0x80000) >> 17)
+	case a >= 0x100000 && a < 0x200000: // short words
+		return int8((a - 0x100000) >> 18)
+	case a >= 0x40000 && a < 0x80000: // long words
+		return int8((a - 0x40000) >> 16)
+	}
+	return 4
+}
+
+func (s *Sim) access(a uint32) {
+	if !s.inStep || s.pairNext {                   // a SIMD access's second word: the same (64-bit) access
+		s.pairNext = false
+		return
+	}
+	b := memBlock(int64(a))
+	s.Stats[2+b]++
+	if b == 4 {
+		return
+	}
+	stall := int64(0)
+	if b == s.fetchBlk {
+		s.Stats[0]++
+		stall++
+	}
+	if s.nacc > 0 && b == s.firstBlk {
+		s.Stats[1]++
+		stall++
+	}
+	if s.nacc == 0 {
+		s.firstBlk = b
+	}
+	s.nacc++
+	if stall > 0 && s.stallsOn {
+		s.cycles += stall
+		s.Stats[7] += stall
+	}
 }
 
 func NewSim(byteMode bool) *Sim {
@@ -183,6 +250,9 @@ func (s *Sim) dmSet(a uint32, v uint32) {
 }
 
 func (s *Sim) rd(a uint32) uint32 {
+	if s.inStep && !s.byteMode {
+		s.access(a)
+	}
 	if s.byteMode {
 		if a&3 == 0 {
 			return s.dmGet(a >> 2)
@@ -194,6 +264,9 @@ func (s *Sim) rd(a uint32) uint32 {
 
 // wr: every store the program makes (as ssim.py's wr, which callers may wrap)
 func (s *Sim) wr(a uint32, v uint32) {
+	if s.inStep && !s.byteMode {
+		s.access(a)
+	}
 	if s.logWrites {
 		s.writes = append(s.writes, a)
 	}
@@ -387,7 +460,9 @@ func (s *Sim) dload(a uint32, i uint32) dval {
 		v := s.rd(a)
 		return dval{2, v, v}
 	}
-	return dval{2, s.rd(a), s.rd(a + s.wstep())}
+	v := s.rd(a)
+	s.pairNext = s.inStep && !s.byteMode
+	return dval{2, v, s.rd(a + s.wstep())}
 }
 func (s *Sim) dset(r uint32, v dval) {
 	s.u[r] = v.a
@@ -398,12 +473,14 @@ func (s *Sim) dset(r uint32, v dval) {
 func (s *Sim) dstore(a uint32, v dval) {
 	s.wr(a, v.a)
 	if v.n > 1 {
+		s.pairNext = s.inStep && !s.byteMode
 		s.wr(a+s.wstep(), v.b)
 	}
 }
 func (s *Sim) ustore(a uint32, v uint32) {
 	s.wr(a, v)
 	if s.simd() {
+		s.pairNext = s.inStep && !s.byteMode
 		if s.byteMode || v == 0 {
 			s.wr(a+s.wstep(), v)
 		} else {
@@ -1123,7 +1200,9 @@ func (s *Sim) Step() bool {
 	s.peyEff, s.peyNext = s.peyNext, -1
 	before := s.u[uMODE1] & PEYEN
 	w := s.pm[s.pc]
+	pc0, loops0 := s.pc, s.Stats[12]
 	r := s.step1()
+	s.hzEnd(s.pc != pc0+1 && s.Stats[12] == loops0)
 	if w>>40 == 0x14 && s.u[uMODE1]&PEYEN != before {
 		s.peyNext = int8(bi(before != 0))
 	}
@@ -1152,6 +1231,9 @@ func (s *Sim) step1() bool {
 		fail("no code at %#x", pc)
 	}
 	s.cycles++
+	s.inStep, s.fetchBlk, s.firstBlk, s.nacc = true, memBlock(pc), -1, 0
+	defer func() { s.inStep = false }()
+	s.hazards(w, pc)
 	if s.u[uMODE2]&TIMEN != 0 {
 		s.u[uTCOUNT]--
 	}
@@ -1161,6 +1243,11 @@ func (s *Sim) step1() bool {
 
 	branch := func(target int64, call bool, db bool) {
 		branched = true
+		if db {
+			s.branchCost(1)
+		} else {
+			s.branchCost(0)
+		}
 		t := target & 0xFFFFFF
 		if call {
 			for _, lp := range s.loops {
@@ -1478,7 +1565,15 @@ func (s *Sim) step1() bool {
 				t = s.pcstk[len(s.pcstk)-1]
 				s.pcstk = s.pcstk[:len(s.pcstk)-1]
 			}
+			k := 0
+			if db {
+				k = 1
+			}
+			s.Stats[8+k]--
+			s.cycles -= s.brCost[k]
+			s.Stats[13] -= s.brCost[k]
 			branch(t, false, db)
+			s.branchCost(2 + k)
 		}
 	case op8 == 0x0C || op8 == 0x0D:
 		var n int64
@@ -1597,6 +1692,7 @@ func (s *Sim) step1() bool {
 		if lp.count > 1 {
 			lp.count--
 			nxt = lp.top
+			s.branchCost(4)
 			break
 		}
 		s.loops = s.loops[:len(s.loops)-1]
@@ -1624,6 +1720,7 @@ func (s *Sim) step1() bool {
 
 func (s *Sim) Call(entry int64, limit int64) int64 {
 	s.pc, s.pcstk, s.loops, s.pendLeft = entry, s.pcstk[:0], s.loops[:0], 0
+	s.hzPrev = [2]hzInfo{}
 	start := s.cycles
 	for s.Step() {
 		if s.cycles-start > limit {
