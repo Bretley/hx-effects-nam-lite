@@ -23,7 +23,7 @@ ASM = os.path.join(ROOT, 'src', 'sharc', 'piece_clk.asm')
 CALL_AT = 0x8cb3d
 CALL_WORD = 0x08bffc000000          # CALL (M15,I15) (DB): delayed; its two delay slots load the piece's I1 and I2
 PAGE_WORDS = 26
-DM_BASE = 0xC7000
+DM_BASE = int(os.environ.get("PIECECLK_DM", "0xC7200"), 0)   # Block 2 gap, above kernel data moved to 0xC6F00..
 INNER_AT, INNER_WORD, INNER_MARK = 0x8e26c, 0x08bfe4000000, 0x8cd46   # 0x800's call of its shaper helper: CALL (M12,I15) (DB)
 
 
@@ -124,6 +124,9 @@ def patch(arc, models, log=print):
     ents = l6ia.parse(arc)
     e2 = bytes(arc[ents[2]['payload_off']:ents[2]['payload_off'] + ents[2]['payload_len']])
     ent = model_entries(e2, models)
+    if os.environ.get('PIECECLK_ENTRIES'):       # time these code addresses instead: our kernels are called at their own
+        ent = collections.OrderedDict(              # address (the build's "instructions at"), not their record's entry
+            (int(x, 0), ['kernel']) for x in os.environ['PIECECLK_ENTRIES'].split(','))
     if os.environ.get('PIECECLK_ONLY'):          # time only these entries (fewer Probe pages)
         keep = {int(x, 0) for x in os.environ['PIECECLK_ONLY'].split(',')}
         ent = collections.OrderedDict((k, v) for k, v in ent.items() if k in keep)
