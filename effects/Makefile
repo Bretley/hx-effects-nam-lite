@@ -10,10 +10,11 @@ LDLIBS = -lm
 
 COMMON = common/fx.c common/wav.c common/signals.c
 EFFECTS = geiger/geiger.c metronome/metronome.c commander/commander.c corrupt/corrupt.c ottobit/ottobit.c stutter/stutter.c syntax/syntax.c grains/grains.c sequence/sequence.c warp/warp.c doomchug/doomchug.c bethblahem/bethblahem.c puggy/puggy.c greasy/greasy.c drumchapel/drumchapel.c purewhitey/purewhitey.c hostprobe/hostprobe.c cleanface/cleanface.c friedegg/friedegg.c twofold/twofold.c
-HEADERS = common/*.h geiger/*.h metronome/*.h commander/*.h corrupt/*.h ottobit/*.h stutter/*.h syntax/*.h grains/*.h sequence/*.h warp/*.h doomchug/*.h bethblahem/*.h puggy/*.h greasy/*.h drumchapel/*.h purewhitey/*.h hostprobe/*.h cleanface/*.h friedegg/*.h twofold/*.h
+LIGHTAMP = lightamp/lightamp.c lightamp/la_claudia.c lightamp/la_friedegg.c lightamp/la_twofold.c
+HEADERS = lightamp/*.h common/*.h geiger/*.h metronome/*.h commander/*.h corrupt/*.h ottobit/*.h stutter/*.h syntax/*.h grains/*.h sequence/*.h warp/*.h doomchug/*.h bethblahem/*.h puggy/*.h greasy/*.h drumchapel/*.h purewhitey/*.h hostprobe/*.h cleanface/*.h friedegg/*.h twofold/*.h
 OUT = out
 
-all: $(OUT)/fxrender $(OUT)/test_geiger $(OUT)/test_metronome $(OUT)/test_commander $(OUT)/test_corrupt $(OUT)/test_ottobit $(OUT)/test_stutter $(OUT)/test_syntax $(OUT)/test_grains $(OUT)/test_sequence $(OUT)/test_warp $(OUT)/test_doomchug $(OUT)/test_bethblahem $(OUT)/test_puggy $(OUT)/test_greasy $(OUT)/test_drumchapel $(OUT)/test_purewhitey $(OUT)/test_hostprobe $(OUT)/test_cleanface $(OUT)/test_friedegg $(OUT)/test_twofold
+all: $(OUT)/fxrender $(OUT)/test_geiger $(OUT)/test_metronome $(OUT)/test_commander $(OUT)/test_corrupt $(OUT)/test_ottobit $(OUT)/test_stutter $(OUT)/test_syntax $(OUT)/test_grains $(OUT)/test_sequence $(OUT)/test_warp $(OUT)/test_doomchug $(OUT)/test_bethblahem $(OUT)/test_puggy $(OUT)/test_greasy $(OUT)/test_drumchapel $(OUT)/test_purewhitey $(OUT)/test_hostprobe $(OUT)/test_cleanface $(OUT)/test_friedegg $(OUT)/test_twofold $(OUT)/test_lightamp
 
 $(OUT):
 	mkdir -p $(OUT)
@@ -69,6 +70,9 @@ $(OUT)/test_friedegg: friedegg/test_friedegg.c $(COMMON) $(EFFECTS) $(HEADERS) |
 $(OUT)/test_twofold: twofold/test_twofold.c $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -o $@ twofold/test_twofold.c $(COMMON) $(EFFECTS) $(LDLIBS)
 
+$(OUT)/test_lightamp: lightamp/test_lightamp.c $(LIGHTAMP) $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) -o $@ lightamp/test_lightamp.c $(LIGHTAMP) $(COMMON) $(EFFECTS) $(LDLIBS)
+
 $(OUT)/test_greasy: greasy/test_greasy.c $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -o $@ greasy/test_greasy.c $(COMMON) $(EFFECTS) $(LDLIBS)
 
@@ -90,8 +94,8 @@ kit-sounds: $(OUT)/render_kits
 	$(OUT)/render_kits ../tools/groove-editor/sounds
 
 # the reference as a shared library, for the SHARC kernels' checks (ctypes)
-$(OUT)/libfx.so: $(COMMON) $(EFFECTS) $(HEADERS) | $(OUT)
-	$(CC) $(CFLAGS) -shared -fPIC -o $@ $(COMMON) $(EFFECTS) $(LDLIBS)
+$(OUT)/libfx.so: $(COMMON) $(EFFECTS) $(LIGHTAMP) $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) -shared -fPIC -o $@ $(COMMON) $(EFFECTS) $(LIGHTAMP) $(LDLIBS)
 
 sharc-check: $(OUT)/libfx.so
 	../.venv/bin/python3 metronome/sharc/click_kernel.py --check
@@ -135,6 +139,7 @@ test: all
 	$(OUT)/test_cleanface
 	$(OUT)/test_friedegg
 	$(OUT)/test_twofold
+	$(OUT)/test_lightamp
 	$(OUT)/fxrender describe twofold | diff -u twofold/params.json - && echo "twofold params.json up to date"
 	$(OUT)/fxrender describe greasy | diff -u greasy/params.json - && echo "greasy params.json up to date"
 	$(OUT)/test_puggy
