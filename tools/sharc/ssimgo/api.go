@@ -47,12 +47,38 @@ func ssim_recips_table(t *C.uint32_t) {
 	recipsLoaded = true
 }
 
-// opts: bit0 strict_cbufen, bit1 recips_hw, bit2 log writes
+// opts: bit0 strict_cbufen, bit1 recips_hw, bit2 log writes, bit3 block-conflict stalls, bit4 pipeline hazard stalls
 //
 //export ssim_opts
 func ssim_opts(h C.int32_t, opts C.int32_t) {
 	s := sim(h)
-	s.strictCbufen, s.recipsHW, s.logWrites = opts&1 != 0, opts&2 != 0, opts&4 != 0
+	s.strictCbufen, s.recipsHW, s.logWrites, s.stallsOn, s.hazOn = opts&1 != 0, opts&2 != 0, opts&4 != 0, opts&8 != 0, opts&16 != 0
+}
+
+//export ssim_stats
+func ssim_stats(h C.int32_t, out *C.int64_t, clear C.int32_t) {
+	s := sim(h)
+	o := unsafe.Slice((*int64)(unsafe.Pointer(out)), len(s.Stats))
+	copy(o, s.Stats[:])
+	if clear != 0 {
+		s.Stats = [len(s.Stats)]int64{}
+	}
+}
+
+//export ssim_hz_log
+func ssim_hz_log() { hzLog = map[int64]*[7]int64{} }
+
+//export ssim_hz_dump
+func ssim_hz_dump(path *C.char) C.int32_t {
+	if hzDump(C.GoString(path)) != nil {
+		return 1
+	}
+	return 0
+}
+
+//export ssim_branch_cost
+func ssim_branch_cost(h C.int32_t, costs *C.int64_t) {
+	copy(sim(h).brCost[:], unsafe.Slice((*int64)(unsafe.Pointer(costs)), 5))
 }
 
 //export ssim_view
