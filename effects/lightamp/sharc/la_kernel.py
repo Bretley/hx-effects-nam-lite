@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """la_kernel.py - build and check the light amp engine kernel (lightamp_kernel.asm) with one model's table.
 
-usage: la_kernel.py MODEL [-o out.asm] [--check] [--seconds S] [--place b2]
+usage: la_kernel.py MODEL[,MODEL...] [-o out.asm] [--check] [--seconds S] [--place b2]
 
   MODEL     la_claudia (la_friedegg and la_twofold once the kernel has their stages)
   --check   run it in ssim against the C engine (effects/lightamp, fx_<MODEL>), every output word identical, with the
@@ -23,7 +23,7 @@ import kernel_rig as kr  # noqa: E402
 import sasm  # noqa: E402
 
 ASM = os.path.join(HERE, 'lightamp_kernel.asm')
-NBUF, TICK, HDR = 3, 16, 22
+NBUF, TICK, HDR = 3, 16, 29
 BSTRIDE = TICK + 1                 # each buffer has a guard word before it (stores that run a sample behind start there)
 OP_SIZE, ST_SIZE = 8, 12
 OPS = {1: 'H_MOV', 2: 'H_ADD', 3: 'H_SUB', 4: 'H_MUL', 5: 'H_EXP', 6: 'H_RCP', 7: 'H_RSQ', 8: 'H_CL01', 9: 'H_MINC',
@@ -105,10 +105,12 @@ def opv_inline(src):
 
 
 def knob_cmp(n):
-    """The knob cache's test, unrolled: on to k_calc unless KV is set and every knob word is as cached."""
-    e = ['    R13 = DM(ST_KV, I3);', '    R13 = PASS R13;', '    IF EQ JUMP k_calc;', '    R12 = 0;']
+    """The knob cache's test, unrolled: on to k_calc unless KV is set and every knob word is as cached. KV is at
+    m[nwords] (I4 = R4 + nwords: the model's, from its table), the cached words after it."""
+    e = ['    R12 = PM(1, I9);', '    R13 = R4 + R12;', '    I4 = R13;',
+         '    R13 = DM(0, I4);', '    R13 = PASS R13;', '    IF EQ JUMP k_calc;', '    R12 = 0;']
     for k in range(n):
-        e += [f'    R0 = DM({KNOB_WORDS[k]}, I0);', f'    R1 = DM(ST_K{k}, I3);', '    R14 = R0 XOR R1;',
+        e += [f'    R0 = DM({KNOB_WORDS[k]}, I0);', f'    R1 = DM({1 + k}, I4);', '    R14 = R0 XOR R1;',
               '    R12 = R12 OR R14;']
     e += ['    R12 = PASS R12;', '    IF EQ JUMP k_done;']
     return '\n'.join(e)
@@ -229,7 +231,7 @@ class Tables:
             out += [u32(w) for w in rec]
         return out + [syms['K_END']] + [0] * (ST_SIZE - 1)
 
-    def words(self, base, buf, syms):
+    def words(self, base, buf, syms, ext=(0, 0, 0), ddr=0):
         md = self.md
         self.pool, self.arrays = [md.pool[k] for k in range(md.npool)], {}
         self.consts, self.cidx = [], {}
@@ -243,9 +245,12 @@ class Tables:
         a_consts = a_pool + len(self.pool)
         kw = list(KNOB_WORDS[:md.nparams]) + [0] * (12 - md.nparams)
         hdr = [md.nparams, md.nwords] + kw + [a_reset, a_knobs, a_tick, a_chain, buf + BSTRIDE * md.out + 1, a_pool,
-                                              len(self.consts), a_consts]
-        assert len(hdr) == HDR
-        return hdr + reset + knobs + tick + chain + self.pool + self.consts
+                                              len(self.consts), a_consts] + list(ext) + [0]
+        body = reset + knobs + tick + chain + self.pool + self.consts
+        body += [0] * (len(body) & 1)                     # the load copies pairs (and at least 4 words)
+        hdr += [ddr, len(body), 0]
+        assert len(hdr) == HDR and len(body) >= 4         # (+22 slot table, +23 NSTATE, +24 C_BASE, +25 call count,
+        return hdr + body                                 #  +26 the body's DDR2 copy, +27 its words, +28 loaded)
 
 
 def _writes(ops):
@@ -327,42 +332,202 @@ class EngineSpec(kr.Spec):
         check_cache(md)
         self.places['b2'] = (0xC4EF8, 0xC5A00, 0xE4850)    # a check-only placement (as Cleanface's)
 
+
+
+# LA_DEBUG=1 (environment): a 26-word debug area LADBG at the start of the per-sample data (data0) that the Probe's
+# Mode Mem can read on the unit, and four hooks in the kernel filling it (otherwise the hooks are comments and the
+# image is as before). Words: 0 'LADB' (each call with a slot), 1 calls with a slot, 2 claim attempts, 3 of them with a
+# slot word set (a re-claim: the slot word or the slot's owner changed), 4 that slot word, 5 the owner found, 6 the
+# model's call count then, 7 slots taken (state reset), 8 the call count then, 9 pass-throughs, 10 the constants' XOR
+# (reference), 11 reference valid, 12 its slot, 13 constants changed (count), 14 the call count then, 15 the XOR then,
+# 16 the instance (I0) at the last re-claim.
+LA_DEBUG = bool(os.environ.get('LA_DEBUG'))
+DBG_HOOKS = {
+    '    // DBG_CLAIM': """    R15 = DM(LADBG + 2);
+    R15 = R15 + 1;
+    DM(LADBG + 2) = R15;
+    R11 = PASS R11;
+    IF EQ JUMP dbg_c1;
+    R15 = DM(LADBG + 3);
+    R15 = R15 + 1;
+    DM(LADBG + 3) = R15;
+    DM(LADBG + 4) = R11;
+    DM(LADBG + 5) = R13;
+    DM(LADBG + 6) = R9;
+    DM(LADBG + 16) = R10;
+dbg_c1:""",
+    '    // DBG_TAKE': """    R13 = DM(LADBG + 7);
+    R13 = R13 + 1;
+    DM(LADBG + 7) = R13;
+    DM(LADBG + 8) = R9;
+    R13 = 0;
+    DM(LADBG + 11) = R13;""",
+    '    // DBG_PASS': """    R7 = DM(LADBG + 9);
+    R7 = R7 + 1;
+    DM(LADBG + 9) = R7;""",
+    '    // DBG_HAVE': """    R12 = 0x4C414442;
+    DM(LADBG + 0) = R12;
+    R12 = DM(LADBG + 1);
+    R12 = R12 + 1;
+    DM(LADBG + 1) = R12;
+    R14 = PM(20, I9);
+    R14 = PASS R14;
+    IF EQ JUMP dbg_h9;
+    R13 = PM(24, I9);
+    R12 = I3;
+    R12 = R12 + R13;
+    I4 = R12;
+    R12 = 0;
+dbg_h1:
+    R15 = DM(I4, 1);
+    R12 = R12 XOR R15;
+    R14 = R14 - 1;
+    IF NE JUMP dbg_h1;
+    R13 = DM(LADBG + 11);
+    R13 = PASS R13;
+    IF EQ JUMP dbg_h2;
+    R13 = DM(LADBG + 12);
+    R15 = I3;
+    COMP(R13, R15);
+    IF NE JUMP dbg_h2;
+    R13 = DM(LADBG + 10);
+    COMP(R12, R13);
+    IF EQ JUMP dbg_h9;
+    R13 = DM(LADBG + 13);
+    R13 = R13 + 1;
+    DM(LADBG + 13) = R13;
+    DM(LADBG + 14) = R9;
+    DM(LADBG + 15) = R12;
+dbg_h2:
+    DM(LADBG + 10) = R12;
+    R15 = I3;
+    DM(LADBG + 12) = R15;
+    R15 = 1;
+    DM(LADBG + 11) = R15;
+dbg_h9:
+    I4 = MODIFY(I3, 2);""",
+}
+
+
+class SharedEngine:
+    """One copy of the kernel for several models: a stub per model (LA_ENTRY_<MODEL>) sets I9 to the model's table;
+    SAVE, XSAVE and the buffers are shared (one block runs at a time); each model has its table, slot table, slots."""
+    XS = 25
+
+    def __init__(self, names):
+        self.models = [EngineSpec(n) for n in names]
+        assert len({m.md.nparams for m in self.models}) == 1, 'the knob test is shared: one knob count'
+        self.name, self.asm = '+'.join(names), ASM
+        self.places = {'b2': (0xC4EF8, 0xC5A00, 0xE4850 - 0x1000)}   # check-only (room for three models' data)
+        self._cache, self.tables_at, self.sends = {}, {}, {}
+        for m in self.models:
+            m.places = self.places
+            m.entry = 'LA_ENTRY_' + m.name.upper()
+            m.assemble = (lambda place, m=m: self.assemble_for(m, place))
+
     def layout(self, place, syms):
+        """(code, data0, [(name, addr, words)] in sections, end of the first section). The per-sample data (saves,
+        buffers, slots) at data0; the tables after it, or at tables_at[place] (Block 3, by the code) if given."""
         code, _, data0 = self.places[place]
-        lay, a = [], data0
-        lay.append(('SAVE', a, [0] * 21)); a += 21
-        lay.append(('G_CALLS', a, [0])); a += 1
-        lay.append(('XSAVE', a, [0] * 24)); a += 24
-        base = a
-        n_model = len(self.tab.words(base, 0, syms))      # (its size does not depend on the addresses)
-        buf = base + n_model
-        lay.append(('LAMODEL', base, self.tab.words(base, buf, syms))); a = buf
-        lay.append(('LABUF', a, [0] * (NBUF * BSTRIDE))); a += NBUF * BSTRIDE
-        slots = a + self.nslots
-        lay.append(('T_SLOTBASE', a, [slots + self.slotw * k for k in range(self.nslots)])); a += self.nslots
-        lay.append(('SLOTS', a, [0] * (self.slotw * self.nslots))); a += self.slotw * self.nslots
-        self.extra_writes = [('XSAVE', 24), ('LABUF', NBUF * BSTRIDE)]
-        return code, data0, lay, a
+        hot, a = [], data0
+        if LA_DEBUG:
+            hot.append(('LADBG', a, [0] * 26)); a += 26
+        hot.append(('SAVE', a, [0] * 21)); a += 21
+        hot.append(('XSAVE', a, [0] * self.XS)); a += self.XS
+        buf = a
+        hot.append(('LABUF', a, [0] * (NBUF * BSTRIDE))); a += NBUF * BSTRIDE
+        ts = {}
+        for m in self.models:
+            u = m.name.upper()
+            ts[u] = a
+            slots = a + m.nslots
+            hot.append((f'T_SLOTBASE_{u}', a, [slots + m.slotw * k for k in range(m.nslots)]))
+            hot.append((f'SLOTS_{u}', slots, [0] * (m.slotw * m.nslots)))
+            a = slots + m.slotw * m.nslots
+        hot_end = a
+        t0 = self.tables_at.get(place)
+        if t0 is None and data0 < 0xD0000 <= code:       # data in Block 2, code in Block 3: the tables end where
+            n_tab = sum(len(m.tab.words(0, 0, _Lenient({}))) for m in self.models)    # the code starts
+            t0 = 0xE0000 + (code - 0xE0000) * 3 // 2 - n_tab
+        tabs, a = [], (hot_end if t0 is None else t0)
+        sends = []                                        # [(address, words)]: the bodies, sent by the ARM at start-up
+        for m in self.models:
+            u = m.name.upper()
+            base = a
+            w = m.tab.words(base, buf, syms, (ts[u], m.nstate, m.tab.cbase))
+            sends.append((base + HDR, w[HDR:]))
+            tabs.append((f'LAMODEL_{u}', base, w[:HDR] + [0] * (len(w) - HDR)))    # the body: zeros until loaded
+            m.extra_writes = [('XSAVE', self.XS), ('LABUF', NBUF * BSTRIDE), (base + 25, base + 26), (base + 28, base + 29),
+                              (base + HDR, base + len(w))]
+            if LA_DEBUG:
+                m.extra_writes.append(('LADBG', 26))
+            a += len(w)
+        self.sends[place] = sends + [(addr - 1, [1]) for addr, _ in sends]     # then each "loaded" word (+28)
+        self.tables_end = a
+        secs = [hot, tabs] if t0 is not None else [hot + tabs]
+        return code, data0, secs, (hot_end if t0 is not None else a)
 
     def text(self, place, syms):
-        code, data0, lay, a = self.layout(place, syms)
-        equ = [f'.equ {k}, {v}' for k, v in self.state.items()]
-        equ += ['.equ S_OWNER, 0', '.equ S_LAST, 1', f'.equ P_SLOT, {kr.P_SLOT}', f'.equ NSLOTS, {self.nslots}',
-                f'.equ NSTATE, {self.nstate}', f'.equ STALE, {kr.STALE}']
-        equ += [f'.equ {name}, {addr:#x}' for name, addr, _ in lay]
-        data = [f'.section dm {data0:#x}'] + ['.word ' + ', '.join(f'{w:#010x}' for w in words) for _, _, words in lay]
-        src = opv_inline(open(self.asm).read()).replace('    // KNOB_CMP', knob_cmp(self.md.nparams))
-        equ.append(f'.equ C_BASE, {self.tab.cbase}')
-        assert src.count('// EQUS') == 1 and src.count('.section pm 0x0c4ef8') == 1
+        code, data0, secs, end = self.layout(place, syms)
+        m0 = self.models[0]
+        equ = [f'.equ LA_HDR, {HDR}', '.equ S_OWNER, 0', '.equ S_LAST, 1', f'.equ P_SLOT, {kr.P_SLOT}', f'.equ NSLOTS, {m0.nslots}',
+               f'.equ STALE, {kr.STALE}']
+        equ += [f'.equ {name}, {addr:#x}' for sec in secs for name, addr, _ in sec]
+        data = []
+        for sec in secs:
+            data += [f'.section dm {sec[0][1]:#x}'] + ['.word ' + ', '.join(f'{w:#010x}' for w in words) for _, _, words in sec]
+        stubs = []
+        for m in self.models:
+            stubs += [f'{m.entry}:', '    DM(SAVE + 0) = MODE1;', '    BIT CLR MODE1 PEYEN | BDCST9;',
+                      '    JUMP la_go (DB);', f'    DM(XSAVE + {self.XS - 1}) = I9;', f'    I9 = LAMODEL_{m.name.upper()};']
+        src = opv_inline(open(self.asm).read()).replace('    // KNOB_CMP', knob_cmp(m0.md.nparams))
+        for hook, code_ in DBG_HOOKS.items():
+            assert src.count(hook) == 1, hook
+            if LA_DEBUG:
+                src = src.replace(hook, code_)
+        assert src.count('// ENTRIES') == 1 and src.count('// EQUS') == 1 and src.count('.section pm 0x0c4ef8') == 1
+        src = src.replace('// ENTRIES', '\n'.join(stubs) + '\n// ENTRIES')
         src = src.replace('.section pm 0x0c4ef8', f'.section pm {code:#08x}')
-        return src.replace('// EQUS', '\n'.join(equ + data)), (data0, a)
+        return src.replace('// EQUS', '\n'.join(equ + data)), (data0, end)
+
+    def sizes(self):
+        """(per-sample data words, table words, instructions): independent of the place."""
+        self.places['size'] = (0xE3000, 0xE3800, 0xC6F00)
+        self.tables_at['size'] = 0xC0000
+        _, _, _, end, data = self.assemble('size')
+        return data[1] - data[0], self.tables_end - 0xC0000, end - 0xE3000
 
     def source(self, place):
         names = set(OPS.values()) | set(STAGES.values()) | {'K_END', 'S_BQ2', 'S_BQG', 'S_GAIN2', 'G_END'}
-        dummy = {n: 0 for n in names}                      # pass 1: the code's addresses (the data's size is the same)
-        src, _ = self.text(place, _Lenient(dummy))
+        src, _ = self.text(place, _Lenient({n: 0 for n in names}))     # pass 1: the code's addresses
         _, syms = sasm.assemble(src, os.path.basename(self.asm))
         return self.text(place, syms)
+
+    def assemble(self, place):
+        key = (place, self.places[place], self.tables_at.get(place))
+        if key not in self._cache:
+            src, data = self.source(place)
+            secs, syms = sasm.assemble(src, os.path.basename(self.asm))
+            pm = [s for s in secs if s.kind == 'pm']
+            end = max(s.addr + len(s.words) for s in pm)
+            code, code_end, _ = self.places[place]
+            assert min(s.addr for s in pm) == code and end <= code_end, f'{self.name}: code {code:#x}..{end:#x}, past {code_end:#x}'
+            base = code & ~0xFFFF
+            if data[0] & ~0xFFFF == base:
+                assert data[1] <= base + (code - base) * 3 // 2, f'{self.name}: data to {data[1]:#x} runs into the code'
+            self._cache[key] = (src, secs, syms, end, data)
+        return self._cache[key]
+
+    def assemble_for(self, m, place):
+        """The shared image, with the symbols the check reads (SLOTS, G_CALLS) as this model's."""
+        src, secs, syms, end, data = self.assemble(place)
+        syms = dict(syms)
+        u = m.name.upper()
+        syms['SLOTS'] = syms[f'SLOTS_{u}']
+        syms['G_CALLS'] = syms[f'LAMODEL_{u}'] + 25
+        d_secs, _ = sasm.assemble(''.join(f'.section dm {a:#x}\n.word ' + ', '.join(f'{w:#010x}' for w in ws) + '\n'
+                                          for a, ws in self.sends[place]), 'sent')     # as the ARM's start-up send leaves them
+        return src, list(secs) + list(d_secs), syms, end, data
 
 
 class _Lenient(dict):
@@ -394,22 +559,20 @@ def main():
     a = sys.argv[1:]
     if not a or a[0].startswith('-'):
         sys.exit(__doc__)
-    name = a[0]
-    spec = EngineSpec(name)
+    names = a[0].split(',')
+    eng = SharedEngine(names)
     import ssim
     ssim.RECIPS_HW = True
-
-    def rnd_knobs(r):
-        return {k: r.uniform(0, 1) for k in spec.order}
     if '-o' in a:
-        src, *_ = spec.assemble('b2')
+        src, *_ = eng.assemble('b2')
         open(a[a.index('-o') + 1], 'w').write(src)
     if '--check' in a:
         secs = float(a[a.index('--seconds') + 1]) if '--seconds' in a else 1.0
-        try:
-            kr.check(spec, 'b2', cases(spec), rnd_knobs, secs)
-        except AssertionError as ex:
-            sys.exit(f'la_kernel.py: CHECK FAILED: {ex}')
+        for spec in eng.models:
+            try:
+                kr.check(spec, 'b2', cases(spec), lambda r, spec=spec: {k: r.uniform(0, 1) for k in spec.order}, secs)
+            except AssertionError as ex:
+                sys.exit(f'la_kernel.py: {spec.name}: CHECK FAILED: {ex}')
         print('CHECK OK')
 
 

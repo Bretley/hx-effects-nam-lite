@@ -223,6 +223,14 @@ for cid in range(0x6001c1, 0x6001c1 + len(order)):
         check(sdr == want_sdr, f'  {who}: its member asks for {sdr:#x} SDRAM words ({want_sdr:#x})')
 want = {0x6001c1 + j: man[k]['primitive'] for j, k in enumerate(order)}
 check(prims == want, f'Blob 0 host composites on primitives { {hex(k): hex(v) for k, v in prims.items()} }')
+LA = man.get('lightamp')                              # the light amp engine's table bodies: sent by the ARM at start-up
+if LA:
+    _lk = build_all.Kernel('lightamp')
+    _lk.set_place(*man[LA['amps'][0]]['place'])
+    _lk.assemble()
+    _ls = _lk.eng.sends['b3']
+    check([[a, ws] for a, ws in _ls] == LA['sends'], f'the light amp tables to send ({len(_ls)} blocks, '
+          f'{sum(len(ws) for _, ws in _ls)} words) as assembled')
 if OVL:
     base = pa.SHARC_BLOB0_BASE
     t = OVL['curves'] - base

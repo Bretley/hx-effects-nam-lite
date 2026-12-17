@@ -10,21 +10,21 @@
 #include "../twofold/twofold_consts.h"
 
 /* as twofold.c has them (its product build: no TF_FIT) */
-#define K_LC_B0  0.193154067f
-#define K_LC_B1  0.0426702164f
-#define K_LC_P   0.764175713f
-#define K_LC_IT  0.235474929f
-#define K_BS_T   0.137326613f
-#define K_BS_DLO -0.104169831f
-#define K_BS_DHI -1.14428484f
-#define K_BS_R1  0.879254878f
-#define K_BS_A1  -0.758509815f
-#define K_BS_T1P 1.1373266f
-#define K_BS_T1M -0.862673402f
-#define K_DH   0.5817498564720154f
-#define K_HA   0.00021766293502878398f
-#define K_HR   0.0446830615401268f
-#define K_GINF 1.0f
+#define K_LC_B0  0.2531352639198303f
+#define K_LC_B1  0.05567239597439766f
+#define K_LC_P   0.6911923289299011f
+#define K_LC_IT  0.1699923872947693f
+#define K_BS_T   0.12159401178359985f
+#define K_BS_DLO -0.13629284501075745f
+#define K_BS_DHI -1.0356723070144653f
+#define K_BS_R1  0.8915882110595703f
+#define K_BS_A1  -0.7831764221191406f
+#define K_BS_T1P 1.121593952178955f
+#define K_BS_T1M -0.8784059882164001f
+#define K_DH   0.3255058526992798f
+#define K_HA   0.00021738445502705872f
+#define K_HR   0.06449301540851593f
+#define K_GINF 1.0697839260101318f
 
 static const FxParamDesc PARAMS[] = {
     { "drive1",   "Drive 1",  FX_CONTINUOUS, 0.0f, 1.0f, 0.42f, "the darker channel", "immediate" },

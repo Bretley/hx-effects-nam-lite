@@ -20,15 +20,15 @@
 // M8 = 0 (handlers are called through (M8, I8)), I1/I2 a stage's input and output buffers, I4 scratch (g_opv).
 
 .equ PEYEN,    0x200000
+.equ IRPTEN,   0x1000                  // MODE1: interrupts enabled
 .equ BDCST9,   0x400000
 
 // EQUS
 
 .section pm 0x0c4ef8
 
-LIGHTAMP_ENTRY:
-    DM(SAVE + 0) = MODE1;
-    BIT CLR MODE1 PEYEN | BDCST9;
+// ENTRIES (la_kernel.py: one stub per model: MODE1 saved, SIMD off, I9 = the model's table, then la_go)
+la_go:
     DM(SAVE + 1) = R0;
     DM(SAVE + 2) = R1;
     DM(SAVE + 3) = R2;
@@ -78,15 +78,16 @@ LIGHTAMP_ENTRY:
     M8 = 0;
 
     // ---- this instance's slot (I3), as Corrupt
-    R9 = DM(G_CALLS);
+    R9 = PM(25, I9);                    // the model's call count
     R9 = R9 + 1;
-    DM(G_CALLS) = R9;
+    PM(25, I9) = R9;
     R10 = I0;
     R11 = DM(P_SLOT, I0);
     R11 = PASS R11;
     IF EQ JUMP c_claim;
-    R12 = T_SLOTBASE - 1;
+    R12 = PM(22, I9);                   // the model's slot table
     R12 = R12 + R11;
+    R12 = R12 - 1;
     I4 = R12;
     R12 = DM(0, I4);
     I3 = R12;
@@ -94,9 +95,10 @@ LIGHTAMP_ENTRY:
     COMP(R13, R10);
     IF EQ JUMP c_have;
 c_claim:                                // the first slot free or idle for STALE calls; else pass through
+    // DBG_CLAIM
     R11 = 1;
     R14 = NSLOTS;
-    I4 = T_SLOTBASE;
+    I4 = PM(22, I9);
     R15 = STALE;
 c_find:
     R12 = DM(I4, 1);
@@ -113,20 +115,27 @@ c_find:
     IF NE JUMP c_find;
     JUMP k_pass;
 c_take:
+    R14 = PM(28, I9);                   // the model's table body: sent by the ARM at start-up (tools/dspsend_patch.py),
+    R14 = PASS R14;                     // this word last; until then pass through
+    IF EQ JUMP k_pass;
     DM(P_SLOT, I0) = R11;
     DM(S_OWNER, I3) = R10;
+    // DBG_TAKE
     R13 = 0;
     I4 = MODIFY(I3, 2);
-    R14 = NSTATE;
+    R14 = PM(23, I9);
 c_zero:
     DM(I4, 1) = R13;
     R14 = R14 - 1;
     IF NE JUMP c_zero;
-    R14 = DM(LAMODEL + 20);             // the model's constants into the slot (the operands fetch them there)
+    R14 = PM(20, I9);             // the model's constants into the slot (the operands fetch them there)
     R14 = PASS R14;
     IF EQ JUMP c_noc;
-    I4 = MODIFY(I3, C_BASE);
-    R12 = DM(LAMODEL + 21);             // (I1 holds the input: the source goes by R12)
+    R13 = PM(24, I9);                   // C_BASE
+    R12 = I3;
+    R12 = R12 + R13;
+    I4 = R12;
+    R12 = PM(21, I9);             // (I1 holds the input: the source goes by R12)
 c_cpy:
     I5 = R12;
     R13 = DM(0, I5);
@@ -137,32 +146,35 @@ c_cpy:
 c_noc:
     I4 = MODIFY(I3, 2);                 // the reset program
     R4 = I4;
-    R5 = DM(LAMODEL + 19);
+    R5 = PM(19, I9);
     R5 = R5 - 1;
-    R0 = DM(LAMODEL + 14);
+    R0 = PM(14, I9);
     I5 = R0;
     CALL g_run;
 c_have:
-    R9 = DM(G_CALLS);                   // (the reset program may have used R9, R10)
+    R9 = PM(25, I9);                    // (the reset program may have used R9, R10)
     R10 = I0;
     DM(S_LAST, I3) = R9;
     I4 = MODIFY(I3, 2);
     R4 = I4;
-    R5 = DM(LAMODEL + 19);
+    R5 = PM(19, I9);
     R5 = R5 - 1;
+    // DBG_HAVE
 
     // ---- the knobs: when a knob word changed (or the slot is new), cache the words, clamp them to 0..1 into
     // m[0 ..] and run the knob program; otherwise its results from last time stand (nothing else writes them)
     // the cache test: la_kernel.py writes it out per model (each knob word XOR its cached copy, ORed)
     // KNOB_CMP
 k_calc:
-    R12 = DM(LAMODEL + 1);
+    R12 = PM(1, I9);
     R13 = R4 + R12;                     // KV's address
     R0 = 1;
     I4 = R13;
     DM(0, I4) = R0;
-    R6 = DM(LAMODEL + 0);
-    R7 = LAMODEL + 2;
+    R6 = PM(0, I9);
+    R7 = I9;
+    R0 = 2;
+    R7 = R7 + R0;
     R11 = R4;
 k_knob:
     R13 = R13 + 1;
@@ -180,7 +192,7 @@ k_knob:
     R11 = R11 + 1;
     R6 = R6 - 1;
     IF NE JUMP k_knob;
-    R0 = DM(LAMODEL + 15);
+    R0 = PM(15, I9);
     I5 = R0;
     CALL g_run;
 k_done:
@@ -191,7 +203,7 @@ k_done:
     R0 = DM(I1, 1);
 k_in:
     DM(I4, 1) = R0;
-    I5 = DM(LAMODEL + 17);
+    I5 = PM(17, I9);
     NOP;
     NOP;
     I8 = DM(0, I5);
@@ -206,18 +218,19 @@ k_end:
     POP PCSTK;
 k_out:
     I2 = DM(SAVE + 20);
-    R0 = DM(LAMODEL + 18);
+    R0 = PM(18, I9);
     I4 = R0;
     LCNTR = 16, DO k_o UNTIL LCE;
     R0 = DM(I4, 1);
 k_o:
     DM(I2, 1) = R0;
-    R0 = DM(LAMODEL + 16);              // the tick (16 samples a call: every call)
+    R0 = PM(16, I9);              // the tick (16 samples a call: every call)
     I5 = R0;
     CALL g_run;
     JUMP k_exit;
 
 k_pass:                                 // no slot free: pass the input through
+    // DBG_PASS
     R6 = 16;
 k_pw:
     R7 = DM(I1, 1);
@@ -254,6 +267,7 @@ k_exit:
     M0 = DM(XSAVE + 21);
     M2 = DM(XSAVE + 22);
     M3 = DM(XSAVE + 23);
+    I9 = DM(XSAVE + 24);
     S0 = DM(XSAVE + 3);
     S1 = DM(XSAVE + 4);
     S2 = DM(XSAVE + 5);
@@ -789,6 +803,8 @@ s_bq2:                                  // two biquads in place on one buffer: t
     DM(0, I1) = F3;
     F10 = F2 * F4, F11 = F9 - F13;
     F14 = F3 * F7, F8 = F11 + F15;
+    BIT CLR MODE1 IRPTEN;               // no interrupt while SIMD is on: on the unit one taken in the loop below
+                                        // (2026-12-17) corrupted PEy's registers now and then: an audible pop
     BIT SET MODE1 PEYEN;
     F15 = F10 - F14;                    // (still one PE: PEYEN takes an instruction)
     S4 = DM(I1, M1);                    // S4 = A's y at 0, R4 = x at 1
@@ -807,6 +823,11 @@ sb2_e:
     F15 = F11 - F14;
     BIT CLR MODE1 PEYEN;
     NOP;                                // (still SIMD)
+    R9 = DM(SAVE + 0);                  // interrupts back on if they were on at the call (the caller's MODE1)
+    BTST R9 BY 12;
+    IF SZ JUMP sb2_ion;
+    BIT SET MODE1 IRPTEN;
+sb2_ion:
     DM(0, I4) = F8;                     // A's state
     DM(1, I4) = F15;
     R0 = S0;                            // B alone on sample 15, in PEx's registers

@@ -22,20 +22,20 @@ static const FxParamDesc PARAMS[TF_NPARAMS] = {
 /* the soft stage before the clip (refit 2026-12-15, scored up to 7 kHz): the band below ~2.05 kHz of the clip's
    input is squashed as lo / sqrt(1 + (lo / T)^2), T +12.6 dB from the clip point; the rest passes. Its lowpass is
    first order, pole matched and gain at Nyquist matched to the analog one. */
-#define K_LC_B0  0.193154067f
-#define K_LC_B1  0.0426702164f
-#define K_LC_P   0.764175713f
-#define K_LC_IT  0.235474929f
+#define K_LC_B0  0.2531352639198303f
+#define K_LC_B1  0.05567239597439766f
+#define K_LC_P   0.6911923289299011f
+#define K_LC_IT  0.1699923872947693f
 /* the bass shelf around the clip: a first-order low shelf at ~2.09 kHz before it, its exact inverse after (small
    signals pass unchanged). Its gain follows Drive 2: -0.9 dB at 0, -9.9 dB at 1: the Divided Duo compresses its lows
    less as Drive 2 goes up. Gains in nepers (ln 10 / 20 x dB), for geiger_exp. */
-#define K_BS_T   0.137326613f                /* tan(pi fc / sr) */
-#define K_BS_DLO -0.104169831f
-#define K_BS_DHI -1.14428484f
-#define K_BS_R1  0.879254878f                 /* 1 / (t + 1) */
-#define K_BS_A1  -0.758509815f                /* (t - 1) / (t + 1) */
-#define K_BS_T1P 1.1373266f                  /* t + 1 */
-#define K_BS_T1M -0.862673402f                /* t - 1 */
+#define K_BS_T   0.12159401178359985f                /* tan(pi fc / sr) */
+#define K_BS_DLO -0.13629284501075745f
+#define K_BS_DHI -1.0356723070144653f
+#define K_BS_R1  0.8915882110595703f                 /* 1 / (t + 1) */
+#define K_BS_A1  -0.7831764221191406f                /* (t - 1) / (t + 1) */
+#define K_BS_T1P 1.121593952178955f                  /* t + 1 */
+#define K_BS_T1M -0.8784059882164001f                /* t - 1 */
 /* supply sag (fitted 2026-12-15 on noise captures and two guitar takes of the Duo, scored up to 7 kHz): the JRT 9/15
    is tube rectified (5AR4): under sustained playing its B+ droops and the power stage's ceiling with it; between
    notes the rectifier recharges it fast. Driven by the clip's mean |output| every 16 samples: droop ~1.5 s, recovery
@@ -71,8 +71,60 @@ static float f_lpb[3], f_lpa[2];
 #define K_BS_A1  f_bs[4]
 #define K_BS_T1P f_bs[5]
 #define K_BS_T1M f_bs[6]
+/* TF_FIT3 overrides the tone stage: Tone's notch biquad (b0,b1,b2,a1,a2), then K_TN_A, K_TN_R, K_CT_A, K_CT_R, K_CT_K, K_CT_KC, K_PR_C, K_PR_AL, K_PR_G0, K_PR_G1, K_PR_A, K_PR_R */
+static float f_t3[12] = { K_TN_A, K_TN_R, K_CT_A, K_CT_R, K_CT_K, K_CT_KC, K_PR_C, K_PR_AL, K_PR_G0, K_PR_G1, K_PR_A, K_PR_R };
+static float f_tnb[3], f_tna[2];
+#undef K_TN_A
+#define K_TN_A f_t3[0]
+#undef K_TN_R
+#define K_TN_R f_t3[1]
+#undef K_CT_A
+#define K_CT_A f_t3[2]
+#undef K_CT_R
+#define K_CT_R f_t3[3]
+#undef K_CT_K
+#define K_CT_K f_t3[4]
+#undef K_CT_KC
+#define K_CT_KC f_t3[5]
+#undef K_PR_C
+#define K_PR_C f_t3[6]
+#undef K_PR_AL
+#define K_PR_AL f_t3[7]
+#undef K_PR_G0
+#define K_PR_G0 f_t3[8]
+#undef K_PR_G1
+#define K_PR_G1 f_t3[9]
+#undef K_PR_A
+#define K_PR_A f_t3[10]
+#undef K_PR_R
+#define K_PR_R f_t3[11]
+#define TF_TONE_B f_tnb
+#define TF_TONE_A f_tna
+/* TF_FIT4 overrides the drive curves: K_D1_A, K_D1_R, K_D1_E, K_D2_A, K_D2_R, K_D2_E, K_S1_DB, K_S2_DB, then channel 2's gain (1 = as built) */
+static float f_t4[9] = { K_D1_A, K_D1_R, K_D1_E, K_D2_A, K_D2_R, K_D2_E, K_S1_DB, K_S2_DB, 1.0f };
+#undef K_D1_A
+#define K_D1_A f_t4[0]
+#undef K_D1_R
+#define K_D1_R f_t4[1]
+#undef K_D1_E
+#define K_D1_E f_t4[2]
+#undef K_D2_A
+#define K_D2_A f_t4[3]
+#undef K_D2_R
+#define K_D2_R f_t4[4]
+#undef K_D2_E
+#define K_D2_E f_t4[5]
+#undef K_S1_DB
+#define K_S1_DB f_t4[6]
+#undef K_S2_DB
+#define K_S2_DB f_t4[7]
+#define TF_G2 f_t4[8]
+/* TF_FIT5: an input stage per channel, before its Drive control: x / sqrt(1 + (x / T)^2), 1/T each (0 = off) */
+static float f_it1, f_it2;
 static void fit_load(void)
 {
+    memcpy(f_tnb, K_TONE_B, sizeof f_tnb);
+    memcpy(f_tna, K_TONE_A, sizeof f_tna);
     const char *e = getenv("TF_FIT");
     if (e) sscanf(e, "%f,%f,%f,%f", &K_DH, &K_HA, &K_HR, &K_GINF);
     e = getenv("TF_FIT2");
@@ -80,12 +132,25 @@ static void fit_load(void)
                   &f_bs[2], &f_bs[3], &f_bs[4], &f_bs[5], &f_bs[6]);
     e = getenv("TF_LP");
     if (e) f_lp = sscanf(e, "%f,%f,%f,%f,%f", &f_lpb[0], &f_lpb[1], &f_lpb[2], &f_lpa[0], &f_lpa[1]) == 5;
+    e = getenv("TF_FIT3");
+    if (e) sscanf(e, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &f_tnb[0], &f_tnb[1], &f_tnb[2], &f_tna[0],
+                  &f_tna[1], &f_t3[0], &f_t3[1], &f_t3[2], &f_t3[3], &f_t3[4], &f_t3[5], &f_t3[6], &f_t3[7], &f_t3[8],
+                  &f_t3[9], &f_t3[10], &f_t3[11]);
+    f_it1 = f_it2 = 0.0f;
+    e = getenv("TF_FIT5");
+    if (e) sscanf(e, "%f,%f", &f_it1, &f_it2);
+    e = getenv("TF_FIT4");
+    if (e) sscanf(e, "%f,%f,%f,%f,%f,%f,%f,%f,%f", &f_t4[0], &f_t4[1], &f_t4[2], &f_t4[3], &f_t4[4], &f_t4[5], &f_t4[6],
+                  &f_t4[7], &f_t4[8]);
 }
 #else
-#define K_DH   0.5817498564720154f
-#define K_HA   0.00021766293502878398f
-#define K_HR   0.0446830615401268f
-#define K_GINF 1.0f
+#define TF_TONE_B K_TONE_B
+#define TF_TONE_A K_TONE_A
+#define TF_G2 1.0f
+#define K_DH   0.3255058526992798f
+#define K_HA   0.00021738445502705872f
+#define K_HR   0.06449301540851593f
+#define K_GINF 1.0697839260101318f
 #endif
 #define K_EPS 1.0e-5f                         /* the clip's antiderivative step below this: the midpoint instead */
 
@@ -187,10 +252,17 @@ static void process(void *st, const FxParams *p, const float *in, float *out, si
         c1 = bq(K_C1HP_B, K_C1HP_A, s->z[0], x);                         /* channel 1 */
         c1 = bq(K_C1HS_B, K_C1HS_A, s->z[1], c1);
         c1 = bq(K_C1PK_B, K_C1PK_A, s->z[2], c1);
+#ifdef TF_FIT
+        if (f_it1 > 0.0f) { float q = c1 * f_it1; c1 = c1 * tf_rsqrt(1.0f + q * q); }
+        c2 = x;
+        if (f_it2 > 0.0f) { float q = x * f_it2; c2 = x * tf_rsqrt(1.0f + q * q); }
+#else
+        c2 = x;
+#endif
         c1 = bq(s1b, s1a, s->z[3], c1) * g1;
-        c2 = bq(s2b, s2a, s->z[4], x) * g2;                                /* channel 2 */
+        c2 = bq(s2b, s2a, s->z[4], c2) * (g2 * TF_G2);                               /* channel 2 */
         x = c1 + c2;
-        x = tt * x + (1.0f - tt) * bq(K_TONE_B, K_TONE_A, s->z[5], x);    /* Tone */
+        x = tt * x + (1.0f - tt) * bq(TF_TONE_B, TF_TONE_A, s->z[5], x);    /* Tone */
         y = cb0 * x + s->ct;                                              /* Cut */
         s->ct = cb1 * x - ca1 * y;
         u = y * gm * s->gs;

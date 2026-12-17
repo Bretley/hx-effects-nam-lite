@@ -50,6 +50,8 @@ PAGES = [
     (0xC765A, 1),                               # the gap's last 26 words, below NAM's code
     (0xC7FE6, 1),                               # Block 2's last 26 words (NAM's staging ends at 0xC7FF8)
 ]
+if os.environ.get('HOSTPROBE_PAGES'):          # another page list for a build: "start,stride;start,stride..."
+    PAGES = [tuple(int(v, 0) for v in p.split(',')) for p in os.environ['HOSTPROBE_PAGES'].split(';')]
 TEST_PAGES = [(0x500000, 1), (0x510000, 7), (0x520000, 1146)]   # the check's: patterned words in simulated DDR2
 MAGIC_W, WSTEP = 0x50524257, 0x9E3779B9         # Mode Write (hostprobe.h)
 WTEST = (0xAC000, 983)                          # Mode Write's words on the unit: across Block 1's bottom, as page 16

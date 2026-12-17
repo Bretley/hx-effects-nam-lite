@@ -313,6 +313,14 @@ EFFECTS = {
                     params=TWOFOLD_PARAMS, entry='TWOFOLD_ENTRY', module='twofold', amp=True),
 }
 AMP_KERNELS = ('claudia', 'friedegg', 'twofold')
+# LIGHTAMP=claudia,friedegg,twofold (environment): these amps run on the light amp engine (effects/lightamp), one
+# shared kernel with an entry per amp; its per-sample data in Block 2's gap (LIGHTAMP_B2, default 0xC6F00), its
+# model tables in Block 3 before its code (their bodies zero in the image: the ARM sends them at start-up,
+# tools/dspwrite_patch.py + tools/dspsend_patch.py --lightamp MANIFEST; until then the amps pass the input through)
+LIGHTAMP = [k for k in AMP_KERNELS if k in os.environ.get('LIGHTAMP', '').split(',')]
+assert set(os.environ.get('LIGHTAMP', '').split(',')) - {''} <= set(AMP_KERNELS), f'LIGHTAMP: one or more of {AMP_KERNELS}'
+for _k in LIGHTAMP:
+    EFFECTS[_k]['entry'] = f'LA_ENTRY_LA_{_k.upper()}'
 BLOB0_WORDS_5 = 0x7B000                # five host graphs
 BLOB0_WORDS_OVL = 0x7E000              # six host graphs and the overlay payload (Ottobit alone)
 # The overlays (one shared internal region, swapped in by ovl_stub_kernel); those with a DDR2 ring take RING_N x NSLOTS words
@@ -358,6 +366,23 @@ class Kernel:
             self.places = m.SPEC.places
             self._asm = m.SPEC.assemble
             self._check = lambda sec, pl: m.check(sec, pl)
+        elif key == 'lightamp':                         # the light amp engine: one kernel, an entry per amp
+            sys.path.insert(0, os.path.join(HERE, 'effects', 'lightamp', 'sharc'))
+            import la_kernel
+            import kernel_rig as kr
+            self.eng = la_kernel.SharedEngine(['la_' + k for k in LIGHTAMP])
+            self.places = self.eng.places
+            self._asm = self.eng.assemble
+
+            def _chk(sec, pl):
+                import ssim
+                saved, ssim.RECIPS_HW = ssim.RECIPS_HW, True
+                try:
+                    for spec in self.eng.models:
+                        kr.check(spec, pl, la_kernel.cases(spec), lambda r, sp=spec: {k: r.uniform(0, 1) for k in sp.order}, sec)
+                finally:
+                    ssim.RECIPS_HW = saved
+            self._check = _chk
         else:
             m = __import__(f"{EFFECTS.get(key, {}).get('module', key)}_kernel")
             self.places = m.SPEC.places
@@ -367,9 +392,9 @@ class Kernel:
 
     def measure(self, data0):
         """(data end, instructions) with the data at data0."""
-        self.places['probe'] = (0xC4EF8, 0xC5554, data0)
+        self.places['probe'] = (0xE3000, 0xE3700, data0) if data0 < 0xD0000 else (0xC4EF8, 0xC5554, data0)   # (data in Block 2: code elsewhere)
         _, secs, _, end, data = self._asm('probe')
-        return data[1], end - 0xC4EF8
+        return data[1], end - self.places['probe'][0]
 
     def set_place(self, code48, code48_end, data0):
         self.place = f'b3{self.key[0]}' if self.key == 'geiger' else 'b3'
@@ -595,12 +620,16 @@ def main():
     # the Block 3 kernels after NAM, in packing order: Commander and Corrupt together share one kernel
     blocks = [first] + (['commander_corrupt'] if 'corrupt' in extras and 'corrupt' not in overlays else
                         [k for k in extras[:1] if k not in overlays and k not in AMP_KERNELS])
-    blocks += [k for k in AMP_KERNELS if k in extras]    # the amps: resident, after the others
+    blocks += [k for k in AMP_KERNELS if k in extras and k not in LIGHTAMP]    # the amps: resident, after the others
+    if [k for k in LIGHTAMP if k in extras]:
+        assert all(k in extras for k in LIGHTAMP), 'LIGHTAMP: amps not in --with'
+        blocks += ['lightamp']
     if overlay:
         blocks += ['ovl_stub']                           # the overlays' shared region, then their resident stub
     entries_of = {k: [k] for k in blocks}
     entries_of['commander_corrupt'] = ['commander', 'corrupt']
     entries_of['ovl_stub'] = overlays
+    entries_of['lightamp'] = LIGHTAMP
     stock = os.path.abspath(argv.pop(0)) if argv and not argv[0].startswith('-') else \
         os.path.join(HERE, 'firmware', 'HX_Effects_v3.80.0_0xd97239907.hxf')
     if not os.path.isfile(stock) or hashlib.md5(open(stock, 'rb').read()).hexdigest() != STOCK_MD5:
@@ -623,13 +652,14 @@ def main():
     manifest_path = os.path.join(build, f'all{suffix.lower()}_manifest.json')
     OVL_MODS = {k: __import__(f'{k}_kernel') for k in overlays}
     ring_words = sum(OVL_MODS[k].RING_N * OVL_MODS[k].NSLOTS for k in overlays if k in RING_OVERLAYS)
-    if overlays and overlays != ['ottobit'] and overlays != ['ottobit', 'syntax']:
-        blob0_words = (DDR2_LIMIT - ring_words - NAM_SLOTS * 0x5000 - bnc.BLOB0_BASE) & ~0xFFF
+    nam_ddr = 0 if no_nam else NAM_SLOTS                 # without NAM its DDR2 slots go to Blob 0's buffer
+    if (overlays and overlays != ['ottobit'] and overlays != ['ottobit', 'syntax']) or LIGHTAMP:   # (the light amp tables)
+        blob0_words = (DDR2_LIMIT - ring_words - nam_ddr * 0x5000 - bnc.BLOB0_BASE) & ~0xFFF
     else:
         blob0_words = BLOB0_WORDS_OVL if overlay else BLOB0_WORDS_5 if extras else bnc.BLOB0_WORDS_ALL
     sdr_base = bnc.BLOB0_BASE + blob0_words            # NAM's DDR2 slots just above the Blob 0 buffer
     env = dict(os.environ, NAM_DEVICE='effects', NAM_SDR_BASE=hex(sdr_base))
-    ring0 = sdr_base + NAM_SLOTS * 0x5000                # the overlays' rings, above NAM's slots
+    ring0 = sdr_base + nam_ddr * 0x5000                  # the overlays' rings, above NAM's slots
     rings = {}
     if overlay:
         import geiger_kernel
@@ -672,11 +702,23 @@ def main():
             o_region = (cursor, o_data_end, o_code48, o_code_n + (o_code_n & 1))
             ovl_stub_kernel.MEMBERS[:] = [(m.upper(), OVL_MODS[m].SPEC, 'b3', f'{m.upper()}_ENTRY', OVL_MODS[m]) for m in overlays]
             cursor = (b3_normal(o_code48 + o_region[3]) + 0xF) & ~0xF
+        if k == 'lightamp':                              # per-sample data in Block 2, tables then code in Block 3
+            data0 = int(os.environ.get('LIGHTAMP_B2', '0xC6F00'), 0)
+            n_hot, n_tab, n_code = ks[k].eng.sizes()
+            b2_end = int(os.environ.get('B2_DATA_END', '0xC7B00'), 0)
+            assert 0xC6F00 <= data0 and data0 + n_hot <= b2_end, f'lightamp: data {data0:#x}+{n_hot} past {b2_end:#x}'
+            code48 = b3_code48(cursor + n_tab)
+            ks[k].set_place(code48, code48_limit, data0)
+            print(f'[+] lightamp ({", ".join(LIGHTAMP)}): data in Block 2 at {data0:#x}..{data0 + n_hot:#x}, tables '
+                  f'({n_tab} words) then code at {code48:#x} ({n_code} instructions)')
+            cursor = (b3_normal(code48 + n_code + (n_code & 1)) + 0xF) & ~0xF
+            continue
         b2_at = os.environ.get(f'{k.upper()}_DATA_B2')   # experiment: this kernel's data in Block 2's gap (from
         if b2_at:                                        # 0xC6F00), its code alone in Block 3 (no fetch/data block conflict)
             data0 = int(b2_at, 0)
             data_end, n_code = ks[k].measure(data0)
-            assert 0xC6F00 <= data0 and data_end <= 0xC7200, f'{k}: data {data0:#x}..{data_end:#x} outside 0xC6F00..0xC7200 (0xC7200.. the timing patch)'
+            b2_end = int(os.environ.get('B2_DATA_END', '0xC7200'), 0)   # (0xC7200.. the timing patch's pages by default)
+            assert 0xC6F00 <= data0 and data_end <= b2_end, f'{k}: data {data0:#x}..{data_end:#x} outside 0xC6F00..{b2_end:#x}'
             code48 = b3_code48(cursor)
             ks[k].set_place(code48, code48_limit, data0)
             print(f'[+] {k}: data in Block 2 at {data0:#x}..{data_end:#x}, code at {code48:#x} ({n_code} instructions)')
@@ -714,7 +756,7 @@ def main():
     assert pa.select_device(l6ia_bytes) is pa.EFFECTS_DSP
     D = pa.EFFECTS_DSP
     assert D.HEAP6[0] - D.BLOB0_WORDS == bnc.BLOB0_BASE
-    assert sdr_base + NAM_SLOTS * 0x5000 <= D.HEAP6[1]
+    assert sdr_base + nam_ddr * 0x5000 <= D.HEAP6[1]
     D.BLOB0_MAX_WORDS = blob0_words
     e0 = pa.get_entry_swapped(l6ia_bytes, 0)
     e3 = pa.get_entry_swapped(l6ia_bytes, 3)
@@ -938,6 +980,12 @@ def main():
                                        'samples': dict(addr=dc_samp_at, words=len(dc_samp), sampled=OVL_MODS['drumchapel'].sampled())}
                                       if 'drumchapel' in overlays else {}),
                                    place=list(ovk[overlays[0]].places['b3']), names=overlays)
+    if 'lightamp' in ks:
+        ks['lightamp'].assemble()                    # the tables' bodies: tools/dspsend_patch.py --lightamp sends them
+        la_sends = ks['lightamp'].eng.sends[ks['lightamp'].place]
+        manifest['lightamp'] = dict(amps=LIGHTAMP, sends=[[a, ws] for a, ws in la_sends])
+        print(f'[+] lightamp: {sum(len(ws) for _, ws in la_sends)} table words for the ARM to send at start-up '
+              f'({len(la_sends)} blocks; tools/dspsend_patch.py --lightamp)')
     manifest.update(blob0_words=blob0_words, checked=check)
     json.dump(manifest, open(manifest_path, 'w'), indent=1)
     print(f'[+] manifest {os.path.relpath(manifest_path, HERE)}')
