@@ -121,9 +121,10 @@ def words_of(bits):
     return w
 
 
-def decode(x, rate, sym48=SYM48, npilot=NPILOT, nwords=NWORDS):
+def decode(x, rate, sym48=SYM48, npilot=NPILOT, nwords=NWORDS, where=None):
     """Every frame found in mono signal x: a list of word lists, in order. The default geometry is the Report frame
-    (34 words, 2.5 ms symbols); dsp_load.py passes Mode Load's (6 words, 10 ms)."""
+    (34 words, 2.5 ms symbols); dsp_load.py passes Mode Load's (6 words, 10 ms). where: a list that gets each frame's
+    sample position."""
     nbits = 32 * nwords
     x = np.asarray(x, dtype=np.float64)
     x = x - x.mean()
@@ -169,6 +170,8 @@ def decode(x, rate, sym48=SYM48, npilot=NPILOT, nwords=NWORDS):
             w = words_of(bits)
             if len(w) == nwords and w[0] == SYNC and w[-1] == sum(w[1:-1]) & 0xFFFFFFFF:
                 frames.append(w)
+                if where is not None:                            # each frame's sample position
+                    where.append(int(best[1]))
         i = j + int(nbits * sps / hop)
     return frames
 

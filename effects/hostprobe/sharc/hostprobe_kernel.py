@@ -52,6 +52,15 @@ PAGES = [
 ]
 if os.environ.get('HOSTPROBE_PAGES'):          # another page list for a build: "start,stride;start,stride..."
     PAGES = [tuple(int(v, 0) for v in p.split(',')) for p in os.environ['HOSTPROBE_PAGES'].split(';')]
+# HOSTPROBE_PCS=1: PC sampling (hostprobe_pcs.asm): the bucket table at PCS_TAB (magic, N, N sorted starts) and the
+# diagnostic words and N + 1 counters from PCS_D, in DDR2 below heap 3 (0x328000) and above the NAM table's place
+# (0x324CE5), sent at start-up (tools/pcs_blob.py, tools/dspsend_patch.py --blob); Mode Mem's pages are PCS_D's.
+PCS = os.environ.get('HOSTPROBE_PCS') == '1'
+PCS_TAB, PCS_D, PCS_NPAGES = 0x325000, 0x325800, 31
+PCS_CNT, PCS_MAXN = PCS_D + 26, 26 * (PCS_NPAGES - 1) - 1
+PCS_MAGIC, PCS_PERIOD, PCS_SEED = 0x50435354, 45_000_000 // 64, 0x9E3779B9
+if PCS:
+    PAGES = [(PCS_D + 26 * k, 1) for k in range(PCS_NPAGES)]
 TEST_PAGES = [(0x500000, 1), (0x510000, 7), (0x520000, 1146)]   # the check's: patterned words in simulated DDR2
 MAGIC_W, WSTEP = 0x50524257, 0x9E3779B9         # Mode Write (hostprobe.h)
 WTEST = (0xAC000, 983)                          # Mode Write's words on the unit: across Block 1's bottom, as page 16
@@ -87,6 +96,14 @@ LNSYM = LPILOT + LNBITS + LNGAP
 FRAME_SAMPLES = NSYM * SYM
 NSLOTS = 2
 MAX_CODE, MAX_DATA = 600, 452                  # build_all.py sizes the overlay region to the largest overlay
+# HOSTPROBE_MBOX=1: the USB memory read (hostprobe_mbox.asm): requests and replies in the SPI frames' unused tails.
+MBOX = os.environ.get('HOSTPROBE_MBOX') == '1'
+MB = dict(MB_RXA=0xC45A7, MB_RXB=0xC45AB, MB_RXLEN=0xC45BA, MB_TXA=0xC45B3, MB_TXB=0xC45B7, MB_TXLEN=0xC45BB,
+          MB_FRAME=256, MB_RQ=200, MB_RP=128, MB_MAXN=120, MB_RP_SUM=123, MB_KEY=0x4D424F58)
+HB = os.environ.get('HOSTPROBE_HB') == '1'          # needs MBOX (its frame addresses, MB_POLLS); not with PCS
+assert not (HB and (PCS or not MBOX)), 'HOSTPROBE_HB=1 needs HOSTPROBE_MBOX=1 and not HOSTPROBE_PCS=1'
+if PCS or MBOX:
+    MAX_CODE = 760                              # resident only (build_all.py --dsprig): its vector points into it
 
 STATE = ['PEAK', 'SQ', 'SUM', 'WCALLS', 'WIN', 'LPEAK', 'LSQ', 'LSUM', 'LWIN', 'SPOS', 'SIDX', 'PH', 'STEP', 'FRAMES',
          'CALLS', 'MSTAT', 'MBAD', 'MODE', 'IDLEMIN', 'FSYM', 'FPIL', 'FPB', 'FNSYM', 'RND', 'PAGE', 'WGEN', 'WKEY',
@@ -137,6 +154,30 @@ def make_spec(block=True, pages=PAGES, wtest=WTEST):
     lib.hostprobe_set_mem.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
     lib.hostprobe_set_wtest.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
     spec.block = block
+    if PCS:
+        spec.tables = tuple(spec.tables) + (('PCS_S', [0] * 7), ('PCS_ON', [0]), ('PCS_X', [PCS_SEED]))
+        spec.extra_equ += [f'.equ {k}, {v:#x}' for k, v in dict(
+            PCS_TAB=PCS_TAB, PCS_STARTS=PCS_TAB + 2, PCS_D=PCS_D, PCS_CNT=PCS_CNT, PCS_MAGIC=PCS_MAGIC,
+            PCS_PERIOD=PCS_PERIOD).items()]
+        asm = open(spec.asm).read()
+        hook = '    L1 = 0; L2 = 0; L3 = 0; L4 = 0;\n'
+        assert asm.count(hook) == 1
+        asm = asm.replace(hook, hook + '    R0 = DM(PCS_ON);\n    R0 = PASS R0;\n    IF EQ CALL pcs_install;\n', 1)
+        spec.asm_text = asm.rstrip() + '\n\n' + open(os.path.join(HERE, 'hostprobe_pcs.asm')).read()
+    if MBOX:
+        spec.tables = tuple(spec.tables) + (('MB_S', [0] * 9), ('MB_LAST', [0]), ('MB_POLLS', [0]), ('MB_DONE', [0]))
+        spec.extra_equ += [f'.equ {k}, {v:#x}' for k, v in MB.items()]
+        asm = getattr(spec, 'asm_text', None) or open(spec.asm).read()
+        hook = '    L1 = 0; L2 = 0; L3 = 0; L4 = 0;\n'
+        assert asm.count(hook) == 1
+        asm = asm.replace(hook, hook + '    CALL mbox_poll;\n', 1)
+        spec.asm_text = asm.rstrip() + '\n\n' + open(os.path.join(HERE, 'hostprobe_mbox.asm')).read()
+    if HB:
+        spec.tables = tuple(spec.tables) + (('HB_S', [0] * 4), ('HB_ON', [0]), ('HB_CNT', [0]), ('HB_PC', [0]))
+        spec.extra_equ += ['.equ HB_PERIOD, 0xaba95', '.equ HB_W, 0xfc']
+        hook = '    CALL mbox_poll;\n'
+        spec.asm_text = spec.asm_text.replace(hook, hook + '    R0 = DM(HB_ON);\n    R0 = PASS R0;\n    IF EQ CALL hb_install;\n', 1)
+        spec.asm_text = spec.asm_text.rstrip() + '\n\n' + open(os.path.join(HERE, 'hostprobe_hb.asm')).read()
     spec.extra_writes = ([(SDR_A, SDR_A + 1), (SDR_A + SDR_REQ - 1, SDR_A + SDR_REQ)] if block else []) + \
         [(a, a + 1) for a in waddrs]
 

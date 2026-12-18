@@ -82,7 +82,7 @@ class Spec:
                 f'.equ NSTATE, {self.nstate}', f'.equ STALE, {STALE}']
         equ += [f'.equ {name}, {addr:#x}' for name, addr, _ in lay]
         data = [f'.section dm {data0:#x}'] + ['.word ' + ', '.join(f'{w:#010x}' for w in words) for _, _, words in lay]
-        asm = open(self.asm).read()
+        asm = getattr(self, 'asm_text', None) or open(self.asm).read()   # a kernel may add code (hostprobe PCS)
         assert asm.count('// EQUS') == 1 and asm.count('.section pm 0x0c4ef8') == 1
         asm = asm.replace('.section pm 0x0c4ef8', f'.section pm {code:#08x}')
         return asm.replace('// EQUS', '\n'.join(equ + data)), (data0, a)
