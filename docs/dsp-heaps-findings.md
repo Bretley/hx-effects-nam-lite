@@ -540,3 +540,28 @@ run about a billion times). The snapshot's I0 pointed at the voice state holding
 | Write the good Key only | Recovers once the running loop finishes (about 37 s) |
 | End the loop only | The next audio block freezes again: the bad value is still there |
 | Write the good Key, then end the loop | Audio back at once, heard on the unit; the ARM answers again; no reboot |
+
+## Register dump, full reset over USB
+
+`tools/dsp_cmd.py regs` (heartbeat command 3): every register of the interrupted DSP code (R, I, M, L, B, modes,
+interrupt and loop registers; MODE1/ASTATX captured at interrupt entry) and its whole PC stack, walked by popping and
+pushing it back. On the Twin Harmony freeze it showed the stuck interval multiplier (R2 = R3 = 2^-1/12), the pointer
+to the bad voice state (I0) and the loop end (LADDR) at once. ssim now models PCSTK/PCSTKP reads for the check.
+
+`tools/hx_reset.py` reboots the unit through the memory window, as the firmware's own clean reboot (0x1000cf44)
+does: the boot pins' pin configuration (P1_1, P1_2, P2_8, P2_9) back to 0, then RGU RESET_CTRL0 = 1. Without the
+pin step the boot stalls on a blank screen. The ARM boot pulses the DSP's reset (GPIO7[1], 10 ms; 0x10005370) and
+reloads it, so one reset recovers both chips, in about 10 s, also from a frozen DSP or a stuck main core. DSP memory
+after a USB reset matches a power-up apart from timing values and never-written words.
+
+## When the "setup-only" functions run, and moving code to DDR2
+
+Tripwires re-armed over USB between events (preset loaded, Probe in Pass mode): steady audio, bypass toggles, tap
+tempo and snapshot changes fire none of the 46; preset loads fire 3 to 8; two of them (0x17a89f, 0x17ab36) also run
+on knob turns, footswitches and the tuner. None runs at audio rate.
+
+`tools/ddrmove_patch.py` moves a VISA function into DDR2: its parcels go verbatim into a new tag-10 record (relative
+branches keep working because the whole body moves), its entry becomes a 3-parcel JUMP and the rest of the old body
+JUMP-to-itself traps. Proof on the unit: 0x177e2a..0x177e5a to DDR2 word 0x3230CA (free: never written in the
+memory dumps of no-NAM builds); a marker at the copy's start read 0x646194 after a preset load, so the copy ran from
+DDR2, with the DSP healthy throughout.

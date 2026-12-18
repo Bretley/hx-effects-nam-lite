@@ -49,14 +49,15 @@ def main():
     sim.dm[TGT] = 5
     own = set(range(syms['HB_S'], syms['HB_S'] + 4)) | {syms['HB_CNT'], syms['HB_PC'], syms['CMD_LAST'], syms['MB_LAST']} | \
         set(range(syms['HB_SNAP'], syms['HB_SNAP'] + 8)) | set(range(syms['CMD_S'], syms['CMD_S'] + 6)) | \
-        set(range(syms['MB_S'], syms['MB_S'] + 9)) | {syms['MB_DONE']}
+        set(range(syms['MB_S'], syms['MB_S'] + 9)) | {syms['MB_DONE']} | \
+        set(range(syms['HB_E'], syms['HB_E'] + 6)) | {syms['CMD_T']} | set(range(syms['REG_DUMP'], syms['REG_DUMP'] + 121))
     tails = {tx + k for tx in (TXA, TXB) for k in range(M['MB_RP'], 255)}
 
     def isr(pc, note=''):
         for k in range(16):
             sim.u[k] = 0x7000 + k
             sim.u[0x10 + k] = 0x9000 + k
-        sim.u[0x24] = 0x10                              # L4 as found: the ISR must zero it for its own use
+        sim.u[0x34] = 0x10                              # L4 as found: the ISR must zero it for its own use
         sim.u[U_PCSTK] = pc
         before = dict(sim.dm)
         regs = list(sim.u[:0x30]) + [sim.u[U_MODE1]]
@@ -113,6 +114,38 @@ def main():
     sim.dm[TGT] = 5
     isr(0x172996, note='old tag')
     say(sim.dm[TGT] == 5 and ack()[0] == 0x73, 'a lower tag (stale command): not run')
+
+    # op 3: a real interrupt entry: callers on the PC stack, the interrupted PC on top; run to the RTI
+    for simd in (False, True):
+        note = 'op 3' + (' (SIMD)' if simd else '')
+        cmd(RXA, 0x80 + simd, 3, 0, 0)
+        mregs = [0x2000 + k for k in range(16)]
+        for k in range(16):
+            sim.u[k] = 0x7100 + k                       # R
+            sim.u[0x10 + k] = 0x91000 + k               # I
+            sim.u[0x20 + k] = mregs[k]                  # M
+            sim.u[0x30 + k] = 0x10 if k == 4 else 0     # L (L4 non-zero: the dump takes the saved copy)
+            sim.u[0x40 + k] = 0x92000 + k               # B
+        mode1 = 0x1000 | (0x200000 if simd else 0)       # PEYEN is bit 21
+        sim.u[U_MODE1] = mode1
+        sim.pcstk = [0x111111, 0x222222, 0x8DAEF]
+        sim.pc, sim.loops, sim.pending_branch = syms['HB_ISR'], [], None
+        n = 0
+        while sim.pc != 0x8DAEF and n < 200000:
+            sim.step()
+            n += 1
+        rd = syms['REG_DUMP']
+        dump = [sim.dm.get(rd + k, 0) for k in range(121)]
+        regs_ok = dump[1:17] == [0x7100 + k for k in range(16)] and dump[17:33] == [0x91000 + k for k in range(16)]
+        say(regs_ok, f'{note}: R0-R15, I0-I15 as interrupted')
+        say(dump[33:49] == mregs, f'{note}: M0-M15')
+        say(dump[49:65] == [0x10 if k == 4 else 0 for k in range(16)], f'{note}: L0-L15 (L4 from the saved copy)')
+        say(dump[65:81] == [0x92000 + k for k in range(16)], f'{note}: B0-B15')
+        say(dump[81] == mode1, f'{note}: MODE1 as interrupted ({dump[81]:#x})')
+        say(dump[90] == 6 and dump[94:97] == [0x8DAEF, 0x222222, 0x111111], f'{note}: PC stack depth 6, interrupted PC and callers ({[hex(x) for x in dump[90:97]]})')
+        say(sim.pcstk == [0x111111, 0x222222] and sim.pc == 0x8DAEF, f'{note}: PC stack intact, returned to the interrupted PC')
+        say(ack()[:2] == [0x80 + simd, 3] and ack()[2] == rd, f'{note}: acknowledged with the dump address')
+        say([sim.u[k] for k in range(16)] == [0x7100 + k for k in range(16)] and sim.u[U_MODE1] == mode1, f'{note}: R0-R15, MODE1 kept')
 
     sim.dm[M['MB_TXLEN']] = 0
     before = {a: sim.dm.get(a) for a in tails}

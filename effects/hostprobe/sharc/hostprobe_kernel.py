@@ -175,7 +175,8 @@ def make_spec(block=True, pages=PAGES, wtest=WTEST):
         spec.asm_text = asm.rstrip() + '\n\n' + open(os.path.join(HERE, 'hostprobe_mbox.asm')).read()
     if HB:
         spec.tables = tuple(spec.tables) + (('HB_S', [0] * 4), ('HB_ON', [0]), ('HB_CNT', [0]), ('HB_PC', [0]),
-                                            ('HB_SNAP', [0] * 8), ('CMD_S', [0] * 6), ('CMD_LAST', [0]))
+                                            ('HB_SNAP', [0] * 8), ('CMD_S', [0] * 6), ('CMD_LAST', [0]),
+                                            ('HB_E', [0] * 6), ('CMD_T', [0]), ('REG_DUMP', [0] * 121))
         spec.extra_equ += [f'.equ {k}, {v:#x}' for k, v in HBC.items()]
         hook = '    CALL mbox_poll;\n'                # the interrupt serves requests; the Probe only counts its calls
         spec.asm_text = spec.asm_text.replace(hook, '    R0 = DM(MB_POLLS);\n    R0 = R0 + 1;\n    DM(MB_POLLS) = R0;\n'

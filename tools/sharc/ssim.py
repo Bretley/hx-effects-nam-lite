@@ -26,6 +26,7 @@ import struct
 
 M32 = 0xFFFFFFFF
 U_PC, U_PCSTK, U_CURLCNTR, U_LCNTR, U_TCOUNT = 0x63, 0x64, 0x67, 0x68, 0x6F
+U_PCSTKP = 0x65
 U_USTAT1, U_USTAT2, U_MODE1, U_MODE2, U_FLAGS, U_ASTATX, U_ASTATY = 0x70, 0x71, 0x72, 0x74, 0x75, 0x76, 0x77
 U_USTAT3, U_USTAT4 = 0x7E, 0x7F
 PEYEN, BDCST9, BDCST1 = 1 << 21, 1 << 22, 1 << 23
@@ -204,6 +205,10 @@ class Sim:
             return self.cycles & M32
         if code == U_CURLCNTR:
             return self.loops[-1][2] if self.loops else self.u[U_LCNTR]
+        if code == U_PCSTK and self.pcstk:   # the top of the PC stack (empty: the register as set, for tests)
+            return self.pcstk[-1]
+        if code == U_PCSTKP:                # the PC stack's depth
+            return len(self.pcstk)
         if code == U_ASTATX:
             return (self.u[U_ASTATX] & ~ASTAT_MASK) | self._pack_flags()
         return self.u[code]
@@ -211,6 +216,8 @@ class Sim:
     def set(self, code, v):
         v &= M32
         self.u[code] = v
+        if code == U_PCSTK and self.pcstk:   # writes the top entry (PUSH PCSTK; PCSTK = x)
+            self.pcstk[-1] = v & 0xFFFFFF
         if 0x40 <= code < 0x50:             # loading Bn loads In
             self.u[code - 0x30] = v
         elif code == U_ASTATX:

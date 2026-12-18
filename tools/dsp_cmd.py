@@ -4,6 +4,7 @@ memory window. Works while DSP code is stuck, as long as the SPI runs. Close HX 
 usage: dsp_cmd.py snap [N]               heartbeat (counter, PC, Probe calls) and the interrupted code's registers, N times
        dsp_cmd.py write ADDR VALUE       DSP DM(ADDR) = VALUE (careful)
        dsp_cmd.py endloop LO HI          if the interrupted PC is in LO..HI: end its hardware loop (CURLCNTR = 1)
+       dsp_cmd.py regs [-o FILE]         every register of the interrupted code, and its PC stack (FILE: the raw words)
 """
 import os
 import struct
@@ -12,6 +13,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import memwin as mw  # noqa: E402
+import usb_read as ur  # noqa: E402
 
 TX = (0x10088858, 0x10088C58)               # ARM -> DSP frames
 RX = (0x10088058, 0x10088458)               # DSP -> ARM frames
@@ -50,6 +52,27 @@ def command(u, op, a, b, timeout=1.0):
     return None
 
 
+SYS = ('MODE1', 'ASTATX', 'MODE2', 'IMASK', 'IRPTL', 'STKYX', 'LADDR', 'CURLCNTR', 'LCNTR')
+
+
+def regs(u):
+    """Op 3, then the dump read back: the lines to print and the raw words."""
+    addr = command(u, 3, 0, 0)
+    if addr is None:
+        return ['no acknowledgement'], []
+    w = ur.Reader(u=u).read(addr, 121)
+    out = [f'dump at {addr:#x}, heartbeat {w[0]}']
+    for g, b in (('R', 1), ('I', 17), ('M', 33), ('L', 49), ('B', 65)):
+        for h in (0, 8):
+            out.append('  '.join(f'{g}{k:<2} {w[b + k]:08x}' for k in range(h, h + 8)))
+    out.append('  '.join(f'{n} {w[81 + k]:#x}' for k, n in enumerate(SYS)))
+    depth = w[90]
+    stack = w[91:91 + min(depth, 30)]
+    out.append(f'PC stack depth {depth} (the top 3 belong to the dump code): interrupted PC {stack[3] if depth > 3 else 0:#08x}; '
+               f'then {" ".join(f"{x:#08x}" for x in stack[4:])}')
+    return out, w
+
+
 def main():
     a = sys.argv[1:]
     if not a or a[0] in ('-h', '--help'):
@@ -66,6 +89,11 @@ def main():
         elif a[0] == 'endloop' and len(a) == 3:
             r = command(u, 2, int(a[1], 16), int(a[2], 16))
             print('no acknowledgement' if r is None else ('loop ended' if r == 1 else 'PC not in range: nothing done'))
+        elif a[0] == 'regs':
+            out, w = regs(u)
+            print('\n'.join(out))
+            if '-o' in a and w:
+                open(a[a.index('-o') + 1], 'wb').write(struct.pack(f'<{len(w)}I', *w))
         else:
             sys.exit(__doc__)
     finally:

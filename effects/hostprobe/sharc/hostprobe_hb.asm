@@ -14,6 +14,10 @@
 //     op 1  DM(a) = b                                          result 1
 //     op 2  if a <= interrupted PC (24 bits) <= b: CURLCNTR = 1  result 1, else 0 (ends the interrupted
 //           hardware loop on its next pass)
+//     op 3  the interrupted code's registers into REG_DUMP      result: REG_DUMP's address (read it with usb_read)
+//           0 heartbeat count, 1..16 R0-R15, 17..32 I0-I15, 33..48 M0-M15, 49..64 L0-L15, 65..80 B0-B15,
+//           81 MODE1, 82 ASTATX, 83 MODE2, 84 IMASK, 85 IRPTL, 86 STKYX, 87 LADDR, 88 CURLCNTR, 89 LCNTR,
+//           90 PC stack depth, 91.. the PC stack top first (the first 3 are this code's own returns)
 //     other ops: result 0xffffffff
 // Keeps status (PUSH/POP STS), R0, R1, I4, L4 here; mbox_serve and cmd_poll keep what they use.
 
@@ -44,6 +48,12 @@ hb_vec:
 
 hb_isr:
     PUSH STS;
+    DM(HB_E + 0) = R0;                  // the interrupted MODE1 and ASTATX, before this code changes them; in SIMD
+    R0 = MODE1;                         // mode each store also writes the next word (S0), hence the 2-word slots,
+    DM(HB_E + 2) = R0;                  // and the reload below brings S0 back too
+    R0 = ASTATX;
+    DM(HB_E + 4) = R0;
+    R0 = DM(HB_E + 0);
     BIT CLR MODE1 PEYEN | BDCST9;
     NOP;
     DM(HB_S + 0) = R0;
@@ -190,7 +200,7 @@ c_try:                                  // R0 = an RX frame
 c_op2:
     R4 = 2;
     COMP(R1, R4);
-    IF NE JUMP c_bad;
+    IF NE JUMP c_op3;
     R5 = 0;                             // op 2: a <= PC <= b: end the interrupted loop
     R4 = DM(HB_PC);
     R1 = 0xFFFFFF;
@@ -204,6 +214,16 @@ c_op2:
     R5 = 1;
 c_ack2:
     R1 = 2;
+    JUMP c_ack;
+c_op3:
+    R4 = 3;
+    COMP(R1, R4);
+    IF NE JUMP c_bad;
+    DM(CMD_T) = R0;
+    CALL rd_run;
+    R0 = DM(CMD_T);
+    R1 = 3;
+    R5 = REG_DUMP;                      // result: where the dump is
     JUMP c_ack;
 c_bad:
     R5 = 0xFFFFFFFF;
@@ -222,3 +242,206 @@ c_ack:                                  // R0 tag, R1 op, R5 result, into both T
     DM(2, I4) = R5;
     DM(0, I4) = R0;
     RTS;
+
+rd_run:                               // op 3: the interrupted code's registers into REG_DUMP (layout above)
+    R2 = DM(HB_CNT);
+    DM(REG_DUMP + 0) = R2;
+    R2 = DM(HB_S + 0);
+    DM(REG_DUMP + 1) = R2;
+    R2 = DM(HB_S + 1);
+    DM(REG_DUMP + 2) = R2;
+    R2 = DM(CMD_S + 2);
+    DM(REG_DUMP + 3) = R2;
+    R2 = DM(CMD_S + 3);
+    DM(REG_DUMP + 4) = R2;
+    R2 = DM(CMD_S + 4);
+    DM(REG_DUMP + 5) = R2;
+    R2 = DM(CMD_S + 5);
+    DM(REG_DUMP + 6) = R2;
+    DM(REG_DUMP + 7) = R6;
+    DM(REG_DUMP + 8) = R7;
+    DM(REG_DUMP + 9) = R8;
+    DM(REG_DUMP + 10) = R9;
+    DM(REG_DUMP + 11) = R10;
+    DM(REG_DUMP + 12) = R11;
+    DM(REG_DUMP + 13) = R12;
+    DM(REG_DUMP + 14) = R13;
+    DM(REG_DUMP + 15) = R14;
+    DM(REG_DUMP + 16) = R15;
+    R2 = I0;
+    DM(REG_DUMP + 17) = R2;
+    R2 = I1;
+    DM(REG_DUMP + 18) = R2;
+    R2 = I2;
+    DM(REG_DUMP + 19) = R2;
+    R2 = I3;
+    DM(REG_DUMP + 20) = R2;
+    R2 = DM(HB_S + 2);
+    DM(REG_DUMP + 21) = R2;
+    R2 = I5;
+    DM(REG_DUMP + 22) = R2;
+    R2 = I6;
+    DM(REG_DUMP + 23) = R2;
+    R2 = I7;
+    DM(REG_DUMP + 24) = R2;
+    R2 = I8;
+    DM(REG_DUMP + 25) = R2;
+    R2 = I9;
+    DM(REG_DUMP + 26) = R2;
+    R2 = I10;
+    DM(REG_DUMP + 27) = R2;
+    R2 = I11;
+    DM(REG_DUMP + 28) = R2;
+    R2 = I12;
+    DM(REG_DUMP + 29) = R2;
+    R2 = I13;
+    DM(REG_DUMP + 30) = R2;
+    R2 = I14;
+    DM(REG_DUMP + 31) = R2;
+    R2 = I15;
+    DM(REG_DUMP + 32) = R2;
+    R2 = M0;
+    DM(REG_DUMP + 33) = R2;
+    R2 = M1;
+    DM(REG_DUMP + 34) = R2;
+    R2 = M2;
+    DM(REG_DUMP + 35) = R2;
+    R2 = M3;
+    DM(REG_DUMP + 36) = R2;
+    R2 = M4;
+    DM(REG_DUMP + 37) = R2;
+    R2 = M5;
+    DM(REG_DUMP + 38) = R2;
+    R2 = M6;
+    DM(REG_DUMP + 39) = R2;
+    R2 = M7;
+    DM(REG_DUMP + 40) = R2;
+    R2 = M8;
+    DM(REG_DUMP + 41) = R2;
+    R2 = M9;
+    DM(REG_DUMP + 42) = R2;
+    R2 = M10;
+    DM(REG_DUMP + 43) = R2;
+    R2 = M11;
+    DM(REG_DUMP + 44) = R2;
+    R2 = M12;
+    DM(REG_DUMP + 45) = R2;
+    R2 = M13;
+    DM(REG_DUMP + 46) = R2;
+    R2 = M14;
+    DM(REG_DUMP + 47) = R2;
+    R2 = M15;
+    DM(REG_DUMP + 48) = R2;
+    R2 = L0;
+    DM(REG_DUMP + 49) = R2;
+    R2 = L1;
+    DM(REG_DUMP + 50) = R2;
+    R2 = L2;
+    DM(REG_DUMP + 51) = R2;
+    R2 = L3;
+    DM(REG_DUMP + 52) = R2;
+    R2 = DM(HB_S + 3);
+    DM(REG_DUMP + 53) = R2;
+    R2 = L5;
+    DM(REG_DUMP + 54) = R2;
+    R2 = L6;
+    DM(REG_DUMP + 55) = R2;
+    R2 = L7;
+    DM(REG_DUMP + 56) = R2;
+    R2 = L8;
+    DM(REG_DUMP + 57) = R2;
+    R2 = L9;
+    DM(REG_DUMP + 58) = R2;
+    R2 = L10;
+    DM(REG_DUMP + 59) = R2;
+    R2 = L11;
+    DM(REG_DUMP + 60) = R2;
+    R2 = L12;
+    DM(REG_DUMP + 61) = R2;
+    R2 = L13;
+    DM(REG_DUMP + 62) = R2;
+    R2 = L14;
+    DM(REG_DUMP + 63) = R2;
+    R2 = L15;
+    DM(REG_DUMP + 64) = R2;
+    R2 = B0;
+    DM(REG_DUMP + 65) = R2;
+    R2 = B1;
+    DM(REG_DUMP + 66) = R2;
+    R2 = B2;
+    DM(REG_DUMP + 67) = R2;
+    R2 = B3;
+    DM(REG_DUMP + 68) = R2;
+    R2 = B4;
+    DM(REG_DUMP + 69) = R2;
+    R2 = B5;
+    DM(REG_DUMP + 70) = R2;
+    R2 = B6;
+    DM(REG_DUMP + 71) = R2;
+    R2 = B7;
+    DM(REG_DUMP + 72) = R2;
+    R2 = B8;
+    DM(REG_DUMP + 73) = R2;
+    R2 = B9;
+    DM(REG_DUMP + 74) = R2;
+    R2 = B10;
+    DM(REG_DUMP + 75) = R2;
+    R2 = B11;
+    DM(REG_DUMP + 76) = R2;
+    R2 = B12;
+    DM(REG_DUMP + 77) = R2;
+    R2 = B13;
+    DM(REG_DUMP + 78) = R2;
+    R2 = B14;
+    DM(REG_DUMP + 79) = R2;
+    R2 = B15;
+    DM(REG_DUMP + 80) = R2;
+    R2 = DM(HB_E + 2);
+    DM(REG_DUMP + 81) = R2;
+    R2 = DM(HB_E + 4);
+    DM(REG_DUMP + 82) = R2;
+    R2 = MODE2;
+    DM(REG_DUMP + 83) = R2;
+    R2 = IMASK;
+    DM(REG_DUMP + 84) = R2;
+    R2 = IRPTL;
+    DM(REG_DUMP + 85) = R2;
+    R2 = STKYX;
+    DM(REG_DUMP + 86) = R2;
+    R2 = LADDR;
+    DM(REG_DUMP + 87) = R2;
+    R2 = CURLCNTR;
+    DM(REG_DUMP + 88) = R2;
+    R2 = LCNTR;
+    DM(REG_DUMP + 89) = R2;
+    R3 = PCSTKP;                        // the PC stack, top first: this code's own 3 return addresses, the
+    DM(REG_DUMP + 90) = R3;             // interrupted PC, then its callers (and active loops' top addresses)
+    R2 = REG_DUMP + 91;
+    I4 = R2;
+    R4 = R3;
+    R5 = 1;
+rd_pop:
+    R4 = PASS R4;
+    IF EQ JUMP rd_push;
+    R2 = PCSTK;
+    DM(0, I4) = R2;
+    POP PCSTK;
+    NOP;
+    R2 = I4;
+    R2 = R2 + R5;
+    I4 = R2;
+    R4 = R4 - R5;
+    JUMP rd_pop;
+rd_push:                                // back in the same order: the stack is as it was
+    R3 = PASS R3;
+    IF EQ RTS;
+    R2 = I4;
+    R2 = R2 - R5;
+    I4 = R2;
+    R2 = DM(0, I4);
+    PUSH PCSTK;
+    NOP;
+    PCSTK = R2;
+    NOP;
+    R3 = R3 - R5;
+    JUMP rd_push;
