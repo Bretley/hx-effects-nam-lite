@@ -19,7 +19,13 @@
 //           81 MODE1, 82 ASTATX, 83 MODE2, 84 IMASK, 85 IRPTL, 86 STKYX, 87 LADDR, 88 CURLCNTR, 89 LCNTR,
 //           90 PC stack depth, 91.. the PC stack top first (the first 3 are this code's own returns)
 //     other ops: result 0xffffffff
-// Keeps status (PUSH/POP STS), R0, R1, I4, L4 here; mbox_serve and cmd_poll keep what they use.
+// PC sampling (silent, read over USB): when DDR2 holds a bucket table at HB_PTAB (tools/pcs_blob.py's layout: magic,
+// N, N sorted starts; sent at start-up by dspsend_patch.py --blob), every run counts the interrupted PC (bit 25, the
+// ISA flag, cleared) in the bucket with the highest start at or below it (below the first: counter N), at HB_PD + 26 +
+// bucket; HB_PD + 7 counts samples, + 22 the last PC below the first start, + 23 N, + 25 the highest bucket counted.
+// The timer then restarts with a jittered count (period +-0x10000, xorshift) so samples do not lock to the audio
+// block. tools/pcs_usb.py reads the counters.
+// Keeps status (PUSH/POP STS), R0, R1, I4, L4 here; mbox_serve, cmd_poll and hb_pcs keep what they use.
 
 hb_install:
     R0 = 1;
@@ -94,6 +100,7 @@ h_go:
     R0 = DM(HB_CNT);
     R0 = R0 + 1;
     DM(HB_CNT) = R0;
+    CALL hb_pcs;
     R0 = DM(MB_TXLEN);
     R1 = 256;
     COMP(R0, R1);
@@ -117,6 +124,78 @@ h_out:
     R1 = DM(HB_S + 1);
     POP STS;
     RTI;
+
+hb_pcs:                                 // count the interrupted PC (HB_PC) in its bucket; uses R0-R4, I4 (L4 = 0)
+    R0 = DM(HB_PTAB);
+    R1 = HB_PMAGIC;
+    COMP(R0, R1);
+    IF NE RTS;
+    DM(HB_PS + 0) = R2;
+    DM(HB_PS + 1) = R3;
+    DM(HB_PS + 2) = R4;
+    R2 = DM(HB_PX);                     // the next period, jittered (xorshift32)
+    R3 = LSHIFT R2 BY 13;
+    R2 = R2 XOR R3;
+    R3 = LSHIFT R2 BY -17;
+    R2 = R2 XOR R3;
+    R3 = LSHIFT R2 BY 5;
+    R2 = R2 XOR R3;
+    DM(HB_PX) = R2;
+    R3 = 0x1FFFF;
+    R2 = R2 AND R3;
+    R3 = HB_PERIOD - 0x10000;
+    R2 = R2 + R3;
+    TCOUNT = R2;
+    R2 = DM(HB_PD + 7);
+    R2 = R2 + 1;
+    DM(HB_PD + 7) = R2;
+    R0 = DM(HB_PC);
+    R0 = BCLR R0 BY 25;
+    R3 = DM(HB_PTAB + 1);               // hi = N
+    R1 = DM(HB_PTAB + 2);
+    COMP(R1, R0);
+    IF LE JUMP hp_in;
+    DM(HB_PD + 22) = R0;
+    R2 = PASS R3;
+    JUMP hp_count;
+hp_in:
+    R2 = 0;                             // lo
+hp_step:
+    R4 = R3 - R2;
+    R1 = 1;
+    COMP(R4, R1);
+    IF LE JUMP hp_count;
+    R4 = R2 + R3;
+    R4 = LSHIFT R4 BY -1;
+    R1 = HB_PTAB + 2;
+    R1 = R1 + R4;
+    I4 = R1;
+    R1 = DM(0, I4);
+    COMP(R1, R0);
+    IF GT JUMP hp_hi;
+    R2 = PASS R4;
+    JUMP hp_step;
+hp_hi:
+    R3 = PASS R4;
+    JUMP hp_step;
+hp_count:
+    R1 = DM(HB_PD + 25);
+    COMP(R2, R1);
+    IF LE JUMP hp_inc;
+    DM(HB_PD + 25) = R2;
+hp_inc:
+    R1 = HB_PD + 26;
+    R1 = R1 + R2;
+    I4 = R1;
+    R1 = DM(0, I4);
+    R1 = R1 + 1;
+    DM(0, I4) = R1;
+    R3 = DM(HB_PTAB + 1);
+    DM(HB_PD + 23) = R3;
+    R2 = DM(HB_PS + 0);
+    R3 = DM(HB_PS + 1);
+    R4 = DM(HB_PS + 2);
+    RTS;
 
 h_put:                                  // R0 = a TX frame: heartbeat and snapshot words
     R1 = HB_W;

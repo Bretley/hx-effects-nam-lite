@@ -151,6 +151,29 @@ def main():
     before = {a: sim.dm.get(a) for a in tails}
     isr(0x172996, note='no frames')
     say(all(sim.dm.get(a) == before[a] for a in tails), 'frames not set up: tails untouched')
+
+    # PC sampling: a table in DDR2, then PCs that land in known buckets
+    tab, pd = H['HB_PTAB'], H['HB_PD']
+    starts = [0x8C000, 0x8D000, 0x172000, 0x600000]
+    for k, v in enumerate([H['HB_PMAGIC'], len(starts)] + starts):
+        sim.dm[tab + k] = v
+    for k in range(26 + len(starts) + 1):
+        sim.dm[pd + k] = 0
+    for pc, b in ((0x208DAEE, 1), (0x172996, 2), (0x172996, 2), (0x8C000, 0), (0x646194, 3), (0x1000, 4)):
+        ch = isr(pc, note=f'sample {pc:#x}')
+        cnt = sim.dm[pd + 26 + b]
+        say(cnt >= 1, f'sample {pc:#x}: bucket {b} counted ({cnt})')
+        t = sim.u[0x6F]
+        say(H['HB_PERIOD'] - 0x10000 <= t < H['HB_PERIOD'] + 0x10000, f'sample {pc:#x}: timer restarted jittered ({t})')
+        own_p = own | {syms['HB_PX']} | set(range(syms['HB_PS'], syms['HB_PS'] + 3)) | set(range(pd, pd + 26 + len(starts) + 1))
+        say(ch <= own_p | tails, f'sample {pc:#x}: nothing else written ({[hex(a) for a in sorted(ch - own_p - tails)][:4]})')
+    say([sim.dm[pd + 26 + b] for b in range(5)] == [1, 1, 2, 1, 1], 'sampling: counts per bucket 1,1,2,1,1')
+    say(sim.dm[pd + 7] == 6 and sim.dm[pd + 22] == 0x1000 and sim.dm[pd + 23] == 4 and sim.dm[pd + 25] == 4,
+        'sampling: samples 6, below-first PC, N, highest bucket')
+    sim.dm[tab] = 0
+    n7 = sim.dm[pd + 7]
+    isr(0x172996, note='no table')
+    say(sim.dm[pd + 7] == n7, 'no table: nothing counted')
     print('ALL OK' if not bad else f'{len(bad)} FAILED')
 
 

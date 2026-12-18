@@ -565,3 +565,20 @@ branches keep working because the whole body moves), its entry becomes a 3-parce
 JUMP-to-itself traps. Proof on the unit: 0x177e2a..0x177e5a to DDR2 word 0x3230CA (free: never written in the
 memory dumps of no-NAM builds); a marker at the copy's start read 0x646194 after a preset load, so the copy ran from
 DDR2, with the DSP healthy throughout.
+
+## Silent PC sampling over USB, and what an amp costs
+
+The heartbeat interrupt also counts the interrupted PC in a bucket table when one is in DDR2 at 0x325000
+(tools/pcs_blob.py's layout, sent with dspsend_patch.py --blob), with the timer restarted at a jittered count; the
+counters (0x325800 + 26 + bucket) are read over USB by `tools/pcs_usb.py run / report`. No Probe noise: the Probe
+only installs the interrupt (Pass mode). 640 samples a second, one bucket per stock function.
+
+First result, Brit Plexi Nrm against the Probe alone (60 s each): the idle loop (0x172769) falls from 82% to 60%, so
+the amp costs about 22% of the DSP, spread over shared ISA primitives rather than one amp routine: two division-based
+tube curves (0x8E241, 7.1%; 0x8DD6E, 2.5%), a SIMD biquad-type filter (0x8CE8F), 2x half-band up- and downsampling
+around the nonlinearity (0x8CD4E, 0x8CD7E), and the audio-graph dispatcher 0x8CB37 (+2.1%; not idle code, as counted
+before). Findings per function are in docs/dsp-map.json (tools/dsp_map.py).
+
+ddrmove_patch.py now moves many functions per image and relocates return-address immediates (calls store the return
+PC as `DM(I7,M7) = ret`); it refuses functions whose body the primitive registry (DM 0x2006xx) points into. 18
+functions (2,252 parcels) run from DDR2 on the unit, booting and loading presets normally.

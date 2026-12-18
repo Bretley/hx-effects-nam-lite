@@ -1,6 +1,9 @@
 """ddrmove_patch.py - move a VISA function out of internal memory into DDR2, to free its internal words.
 
-usage: python tools/ddrmove_patch.py BASE.hxf OUT.hxf --func START:END --at WORD [--mark WORD]
+usage: python tools/ddrmove_patch.py BASE.hxf OUT.hxf (--func START:END ... | --funcs LIST.json) --at WORD [--mark WORD]
+
+Several functions go one after another into one DDR2 record; with --mark, function i's copy writes DM(MARK + i).
+A function that fails a check is left in place and reported (the others still move).
 
 START..END (short-word addresses, END inclusive) is the function's whole body: nothing outside it may branch into it
 but to START (tools: an xref scan), and its PC-relative branches must stay inside it (checked here). The body is copied
@@ -14,6 +17,7 @@ dspsend_patch.py --blob).
 Checks: every instruction of the copy disassembles to the original's text with PC-relative targets moved by the same
 distance; the read-back image holds exactly the wanted parcels and nothing else changed; l6ia_verify.
 """
+import json
 import os
 import re
 import struct
@@ -51,47 +55,96 @@ def as_visa(src, at):
     return ps
 
 
-def main():
-    a = sys.argv[1:]
-    if len(a) < 4 or '--func' not in a or '--at' not in a:
-        sys.exit(__doc__)
-    base, out = a[0], a[1]
-    lo, hi = (int(x, 16) for x in a[a.index('--func') + 1].split(':'))
-    word = int(a[a.index('--at') + 1], 16)
-    mark = int(a[a.index('--mark') + 1], 16) if '--mark' in a else None
-    dst = 2 * word                                       # the copy's short-word address
-    old = vd.load(base)
-    body = [old.sw[x] for x in range(lo, hi + 1)]
-    assert all(x in old.sw for x in range(lo, hi + 1)), 'body not all loaded VISA'
-    assert not any(dst <= x < dst + 2 * (hi - lo + 8) for x in old.sw), 'DDR2 target already holds code'
+TGT = re.compile(r'(?:JUMP|CALL|DO|CJUMP)\s*\(?(?:PC,\s*)?(0x[0-9a-f]+)', re.I)
+EXIT = re.compile(r'^(JUMP \(M14,I12\)|RTS|RTI|JUMP 0x[0-9a-f]+|JUMP \(PC, 0x[0-9a-f]+\))', re.I)
 
-    # the copy: [marker] + body, decoded and compared instruction by instruction
+
+def move_one(old, lo, hi, dst, mark):
+    """One function: (copy parcels, {old short-word: new parcel}) or AssertionError naming the problem."""
+    assert all(x in old.sw for x in range(lo, hi + 1)), 'body not all loaded VISA'
+    assert hi - lo + 1 >= 3, 'too short for the entry JUMP'
+    mid = [k for k, v in old.dm.items() if lo < v <= hi]
+    assert not mid, f'loaded data points into the body: DM({mid[0]:#x}) = {old.dm[mid[0]]:#x}'
     pre = as_visa(f'DM({mark:#x}) = PC', dst) if mark is not None else []
+    body = [old.sw[x] for x in range(lo, hi + 1)]
+    delta = dst + len(pre) - lo
+    # constants that are addresses in the body (calls store the return PC as an immediate: DM(I7,M7) = ret):
+    # re-encode them with the moved address; refuse what cannot be re-encoded
+    x = lo
+    while x <= hi:
+        io = vd.decode(old.sw, x)
+        L = len(io.parcels)
+        t = io.text or ''
+        rest = TGT.sub('T', t)
+        hits = [int(v, 16) for v in re.findall(r'0x[0-9a-f]+', rest, re.I) if lo <= int(v, 16) <= hi + 1]
+        if hits:
+            assert len(hits) == 1 and L == 3, f'{x:#x} address constant: {t}'
+            v = hits[0]
+            src = re.sub(f'{v:#x}', f'{v + delta:#x}', t, flags=re.I)
+            ps = as_visa(src, x + delta)
+            body[x - lo:x - lo + 3] = ps
+        x += L
     copy = pre + body
     cmap = {dst + i: p for i, p in enumerate(copy)}
-    x, y, n = lo, dst + len(pre), 0
+    x, y, seq = lo, dst + len(pre), []
     while x <= hi:
         io, ic = vd.decode(old.sw, x), vd.decode(cmap, y)
-        assert len(io.parcels) == len(ic.parcels), hex(x)
-        to = REL.findall(io.text or '')
-        for t in to:
-            assert lo <= int(t, 16) <= hi, f'{x:#x}: PC-relative branch out of the body: {io.text}'
-        want = REL.sub(lambda m: f'(PC, {int(m.group(1), 16) - lo + dst + len(pre):#x})', io.text)
-        assert norm(ic.text) == norm(want), (hex(x), io.text, ic.text)
+        assert len(io.parcels) == len(ic.parcels), f'{x:#x} length'
+        to, tc = TGT.findall(io.text or ''), TGT.findall(ic.text or '')
+        assert len(to) == len(tc), f'{x:#x} text'
+        for a_, b_ in zip(to, tc):
+            a_, b_ = int(a_, 16), int(b_, 16)
+            exp = a_ + delta if lo <= a_ <= hi else a_
+            assert b_ == exp, f'{x:#x} target {a_:#x} -> {b_:#x}: {io.text}'
+        ref = re.sub(r'0x[0-9a-f]+', lambda m: f'{int(m.group(0), 16) + delta:#x}' if lo <= int(m.group(0), 16) <= hi + 1
+                     else m.group(0), TGT.sub('T', io.text), flags=re.I)
+        assert norm(ref) == norm(TGT.sub('T', ic.text)), f'{x:#x} text: {io.text} / {ic.text}'
+        seq.append((x, io.text or ''))
         x += len(io.parcels)
         y += len(ic.parcels)
-        n += 1
-    assert x == hi + 1, 'body does not end on an instruction boundary'
-
-    # the old body: entry JUMP, then traps
-    want_sw = {}
+    assert x == hi + 1, 'no instruction boundary at the end'
+    # must not fall through: the last instruction, or one of the two before it with (DB), is an unconditional exit
+    tail = seq[-3:]
+    ok = any(EXIT.match(t.strip()) and (j == len(tail) - 1 or '(DB)' in t.upper()) for j, (_, t) in enumerate(tail))
+    assert ok, f'falls through at {hi:#x}'
+    want = {}
     for i, p in enumerate(as_visa(f'JUMP {dst:#x}', lo)):
-        want_sw[lo + i] = p
+        want[lo + i] = p
     t = lo + 3
     while t + 3 <= hi + 1:
         for i, p in enumerate(as_visa(f'JUMP {t:#x}', t)):
-            want_sw[t + i] = p
+            want[t + i] = p
         t += 3
+    return copy, want
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) < 4 or not ('--func' in a or '--funcs' in a) or '--at' not in a:
+        sys.exit(__doc__)
+    base, out = a[0], a[1]
+    funcs = [tuple(int(x, 16) for x in a[i + 1].split(':')) for i in range(len(a)) if a[i] == '--func']
+    if '--funcs' in a:
+        funcs += [tuple(f) for f in json.load(open(a[a.index('--funcs') + 1]))]
+    word = int(a[a.index('--at') + 1], 16)
+    mark = int(a[a.index('--mark') + 1], 16) if '--mark' in a else None
+    old = vd.load(base)
+    dst0 = 2 * word
+    copy, want_sw, moved, skipped = [], {}, [], []
+    for fi, (lo, hi) in enumerate(funcs):
+        copy += [0] * (len(copy) & 1)              # each copy starts on a DDR2 word (even short-word address)
+        try:
+            c, w_sw = move_one(old, lo, hi, dst0 + len(copy), None if mark is None else mark + len(moved))
+        except AssertionError as e:
+            skipped.append((lo, str(e)[:60]))
+            continue
+        copy += c
+        want_sw.update(w_sw)
+        moved.append((lo, hi, dst0 + len(copy) - len(c)))
+    assert moved, 'nothing to move'
+    assert not any(dst0 <= x < dst0 + len(copy) + 16 for x in old.sw), 'DDR2 target already holds code'
+    copy += [0] * (len(copy) & 1)
+    cmap = {dst0 + i: p for i, p in enumerate(copy)}
 
     # Entry 2: patch the short-word records in place; add the tag-10 record before FINAL_INIT
     d, _ = pa.load_l6ia_from_any(base)
@@ -136,8 +189,10 @@ def main():
     r = subprocess.run([sys.executable, R + '/tools/l6ia_verify.py', image], capture_output=True, text=True)
     if 'ALL OK' not in r.stdout:
         bad.append('l6ia_verify')
-    print(f'moved {lo:#x}..{hi:#x} ({hi - lo + 1} parcels, {n} instructions) to DDR2 word {word:#x} (short {dst:#x})'
-          f'{f", marker DM({mark:#x})" if mark is not None else ""}; old body: entry JUMP + {(t - lo - 3) // 3} traps')
+    print(f'moved {len(moved)} functions ({sum(h - l + 1 for l, h, _ in moved)} parcels) to DDR2 from word {word:#x}'
+          f' ({len(copy)} parcels){f", markers DM({mark:#x}..)" if mark is not None else ""}; skipped {len(skipped)}: '
+          + ', '.join(f'{l:#x} {why}' for l, why in skipped))
+    json.dump([dict(lo=l, hi=h, dst=d_) for l, h, d_ in moved], open(out[:-4] + '_moved.json', 'w'))
     print('read back: ' + ('OK' if not bad else f'{len(bad)} problems: {bad[:5]}'))
 
 
