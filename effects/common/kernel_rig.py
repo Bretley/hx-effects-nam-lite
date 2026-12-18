@@ -82,7 +82,7 @@ class Spec:
                 f'.equ NSTATE, {self.nstate}', f'.equ STALE, {STALE}']
         equ += [f'.equ {name}, {addr:#x}' for name, addr, _ in lay]
         data = [f'.section dm {data0:#x}'] + ['.word ' + ', '.join(f'{w:#010x}' for w in words) for _, _, words in lay]
-        asm = open(self.asm).read()
+        asm = getattr(self, 'asm_text', None) or open(self.asm).read()   # a kernel may add code (hostprobe PCS)
         assert asm.count('// EQUS') == 1 and asm.count('.section pm 0x0c4ef8') == 1
         asm = asm.replace('.section pm 0x0c4ef8', f'.section pm {code:#08x}')
         return asm.replace('// EQUS', '\n'.join(equ + data)), (data0, a)
@@ -206,6 +206,8 @@ class Rig:
         for r in range(16):
             sim.setR(r, rnd.getrandbits(32))
             sim.alt[r] = rnd.getrandbits(32)
+        for r in range(16):                              # PEy's S0-S15 come back unchanged too (SIMD kernels)
+            sim.set(0x50 + r, rnd.getrandbits(32))
         for c in self.KEEP + [0x1F]:
             if 0x30 <= c < 0x40:
                 sim.set(c, rnd.getrandbits(8) or 1)
@@ -220,7 +222,8 @@ class Rig:
             sim.set(0x13, sp.i3)
         sim.u[ssim.U_MODE1] |= 0x1000000
         mode1 = sim.u[ssim.U_MODE1]
-        before = ([sim.R(r) for r in range(16)], list(sim.alt[:16]), {c: sim.get(c) for c in self.KEEP})
+        before = ([sim.R(r) for r in range(16)], list(sim.alt[:16]), {c: sim.get(c) for c in self.KEEP},
+                  [sim.get(0x50 + r) for r in range(16)])
         writes = []
         wr = sim.wr
 
@@ -241,7 +244,8 @@ class Rig:
                 sim.wr = wr
         self.cycles.append(cyc)
         bad = [f'R{r}' for r in range(16) if sim.R(r) != before[0][r]]
-        bad += [f'S{r}' for r in range(16) if sim.alt[r] != before[1][r]]
+        bad += [f'alt R{r}' for r in range(16) if sim.alt[r] != before[1][r]]
+        bad += [f'S{r}' for r in range(16) if sim.get(0x50 + r) != before[3][r]]
         bad += [f'{c:#x}' for c in self.KEEP
                 if sim.get(c) != before[2][c] and not (0x30 <= c < 0x40 and c != 0x37 and sim.get(c) == 0)]
         if sim.u[ssim.U_MODE1] != mode1:

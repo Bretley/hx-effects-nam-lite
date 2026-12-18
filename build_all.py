@@ -553,6 +553,8 @@ def main():
     if probe and extras:
         sys.exit('build_all.py: --probe goes alone')
     rig = '--dsprig' in argv                             # the Probe resident in Geiger's place
+    if os.environ.get('HOSTPROBE_PCS') == '1' and not rig:   # its interrupt vector points into the Probe's code
+        sys.exit('build_all.py: HOSTPROBE_PCS=1 needs --dsprig (the Probe resident, not an overlay)')
     if rig and (probe or '--hostprobe' in argv):
         sys.exit('build_all.py: --dsprig goes without --probe and --hostprobe')
     first = 'probe' if probe else 'rigprobe' if rig else 'geiger'

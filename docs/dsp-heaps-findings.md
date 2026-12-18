@@ -517,3 +517,26 @@ their 16-bit halves swapped.
   the timer interrupt and the SPI keep going. The same input froze stock 3.80. HX Edit never sends such a value.
 - Writing 1 to the LPC43xx reset unit (0x40053100, as the firmware does at 0x280e83c8) through the memory window
   dropped the USB connection but left the screen blank after such a freeze; a power cycle was still needed.
+
+## Rescuing a stuck DSP over USB
+
+With `HOSTPROBE_HB=1` the heartbeat interrupt (core timer, high priority) also serves the USB memory reads and two
+commands, so all of it works while other DSP code is stuck. Tool: `tools/dsp_cmd.py`.
+
+- `snap`: counter, interrupted PC, the Probe's call count, and the interrupted code's I0-I3, I8, R0, CURLCNTR, LCNTR.
+- `write ADDR VALUE`: DM(ADDR) = VALUE.
+- `endloop LO HI`: if the interrupted PC is in LO..HI, sets CURLCNTR = 1, which ends that hardware loop on its next pass.
+
+Command and read tags must rise; a lower tag is ignored, so a stale request left in the other SPI frame never runs again.
+Replies now hold at most 100 words (frame words 128-231); the snapshot sits at 236-243, the command acknowledgement at
+248-250 and the heartbeat at 252-254. The Probe only installs the interrupt; after that it stays on until a reboot,
+whatever the preset.
+
+Tested on the unit with the Twin Harmony freeze (a float written into the integer Key parameter makes its interval loop
+run about a billion times). The snapshot's I0 pointed at the voice state holding the bad Key.
+
+| Rescue | Result |
+|---|---|
+| Write the good Key only | Recovers once the running loop finishes (about 37 s) |
+| End the loop only | The next audio block freezes again: the bad value is still there |
+| Write the good Key, then end the loop | Audio back at once, heard on the unit; the ARM answers again; no reboot |
