@@ -320,3 +320,28 @@ as outline), +6/+7 marker columns (0xff = none), +8 width. The setters above wri
 strip framebuffer is 1 bit per pixel (128 x 32, page = y >> 3), so there is no colour. A bar at y 26 or more
 spills into the next strip's framebuffer. v10 draws one centred bar, 100 wide at y 24: solid up to width - 1 -
 reduction, the reduction as outline at the right end, 24 dB = full scale.
+
+## The DSP's command dispatcher (2026-12-16, with nocaseguy's visa_dis.py)
+
+Disassembled with `hx-stomp-nam-lite/tools/sharc/visa_dis.py` on the Effects firmware (76,358 VISA instructions,
+72 unknown; the control code is VISA, in DDR2 at short-word 0x600000.. and in internal memory).
+- Dispatcher at VISA 0x175a26: `R12 = word >> 24` (cmd), `R7 = FEXT word BY 0:24` (length); `cmd - 1 < 0x28` jumps
+  through the table at **DM 0xc53f5** (40 words, cmd 1..0x28). Unused commands point at 0x175a62 (the default):
+  **0x14-0x17, 0x1a-0x1f, 0x24-0x26 are free**. Pointing one at our own handler is one data word in Entry 2.
+- Handlers read their header words from the message stream with 0x1758d7 (stream object 0xc64d0; buffer R12, count
+  on the stack). Object handles are < 1024 (`handle >> 10 == 0`), looked up in tables at 0x12de214 / 0x12de614.
+- **cmd 3** (0x175c10): 1 header word (handle); the rest of the message goes to 0x179535 for that object (a
+  description the DSP parses, as seen on preset loads). Not a memory write.
+- **cmd 0x18** (0x17630b): 2 header words (a, handle); calls 0x17556c / 0x175564 first, then 0x178e19 with a, the
+  rest of the message, and stores the result as the handle's object: it creates an object. Not a memory write.
+- So a "write N words at address A" command would be a new handler on a free command number (read A with
+  0x1758d7, then read the rest straight to A), plus an ARM patch that sends it.
+- **The ARM side** (`tools/dspsend_patch.py`): DSP-manager sends are serialized by the mutex at 0x28115670
+  (0x100876ec lock / 0x1008770c unlock; the parameter-batch sender 0x10009648 and the other dspManager entry points
+  take it). The client is 0x28115688 ({vtable 0x1000b774, port 0x28115694}); 0x1000aa54 writes a command's header
+  and arguments to the port (`cmd << 24 | words`, target, args); the payload goes to the port's write method (its
+  vtable 0x280e37f0, word 1: 0x280e22f4, which takes the port's own lock per call and returns the bytes taken).
+  Hook: main.c's "Load DSP Root" (`bl 0x28115188` at 0x280e8998, dspManager's asset load 0x1000a5c8 with asset 0)
+  -> a stub that makes that call, then sends a table of {DSP address, words} blocks with command 0x14.
+  On the unit (2026-12-16, rig image c9eaade2): STATUS 1 block sent, no error; the Probe read the 104-word
+  pattern back at 0xC7A00, all 104 words right.

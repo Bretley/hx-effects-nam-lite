@@ -14,7 +14,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import memwin as mw  # noqa: E402
 
-KEY, RQ, RP, MAXN, SUM = 0x4D424F58, 200, 128, 120, 123
+KEY, RQ, RP, MAXN, SUM = 0x4D424F58, 200, 128, 100, 103       # hostprobe_kernel.py MB
 TX = (0x10088858, 0x10088C58)               # ARM -> DSP frames (word 0 = 0xfacef00d)
 RX = (0x10088058, 0x10088458)               # DSP -> ARM frames
 M32 = 0xFFFFFFFF
@@ -27,11 +27,11 @@ def hs(w):
 class Reader:
     def __init__(self, swap_rq=True, swap_rp=True, u=None):
         self.u = u or mw.Usb()
-        self.tag = int(time.time() * 1000) & 0xFFFFFF | 0x1000000
+        self.tag = int(time.time() * 1000) & 0x3FFFFFFF        # tags must rise (the DSP ignores lower ones); wraps after 12 days
         self.swap_rq, self.swap_rp = swap_rq, swap_rp
 
     def poke_req(self, addr, n):
-        self.tag = (self.tag + 1) & M32 or 1
+        self.tag += 1
         w = [self.tag, addr, n, self.tag ^ addr ^ n ^ KEY]
         if self.swap_rq:
             w = [hs(x) for x in w]

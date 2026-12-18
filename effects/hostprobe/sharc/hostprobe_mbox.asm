@@ -7,7 +7,7 @@
 // ~70 words; the rest of each frame is carried every time and read by nobody. The ARM's USB memory window
 // (tools/memwin_patch.py) can poke the ARM's TX frames and peek its RX frames, so the tails make a mailbox:
 //
-//   request, RX frame words MB_RQ..+3:  tag (non-zero, new), address, count (1..MB_MAXN), tag ^ address ^ count ^ MB_KEY
+//   request, RX frame words MB_RQ..+3:  tag (above the last one, signed), address, count (1..MB_MAXN, 100), tag ^ address ^ count ^ MB_KEY
 //   reply,   TX frame words MB_RP..:    tag, address, count, then the words, and at MB_RP + 3 + MB_MAXN the sum
 //                                       of tag, address, count and the words. Written into both TX frames; the
 //                                       tag last.
@@ -15,7 +15,13 @@
 // Called once per Probe call (each audio block): reads both RX frames, answers a request whose tag is new and
 // whose check holds. Keeps R0-R7 and I4 in MB_S; uses no loop hardware.
 
-mbox_poll:
+mbox_poll:                              // the Probe's call: count it, then serve
+    DM(MB_S + 0) = R0;
+    R0 = DM(MB_POLLS);
+    R0 = R0 + 1;
+    DM(MB_POLLS) = R0;
+    R0 = DM(MB_S + 0);
+mbox_serve:                             // also called from the heartbeat interrupt (HOSTPROBE_HB=1)
     DM(MB_S + 0) = R0;
     DM(MB_S + 1) = R1;
     DM(MB_S + 2) = R2;
@@ -25,9 +31,6 @@ mbox_poll:
     DM(MB_S + 6) = R6;
     DM(MB_S + 7) = R7;
     DM(MB_S + 8) = I4;
-    R0 = DM(MB_POLLS);
-    R0 = R0 + 1;
-    DM(MB_POLLS) = R0;
     R0 = DM(MB_RXA);
     CALL mb_try;
     R0 = DM(MB_RXB);
@@ -59,7 +62,7 @@ mb_try:                                 // R0 = an RX frame
     IF EQ RTS;
     R4 = DM(MB_LAST);
     COMP(R0, R4);
-    IF EQ RTS;                          // answered already
+    IF LE RTS;                          // answered already, or older (tags only go up, as signed numbers)
     R4 = R0 XOR R1;
     R4 = R4 XOR R2;
     R5 = MB_KEY;

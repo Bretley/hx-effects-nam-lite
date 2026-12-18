@@ -70,7 +70,48 @@ Glitch Delay mono/stereo (`ShufflingDelay*_Victoria` → `VIC_DelayGlitch*`); Sh
 0x16). Layout: `+0` type, `+4` old name index, `+8` `0xffffffff`, `+0x0c` old preset id, `+0x0e` display name,
 `+0x30`/`+0x31` two bytes returned to the caller, `+0x34` a word, `+0x38` new type, `+0x3c` new name index.
 
-## What this leaves open
+## Result on the unit (2026-12-17): a brand-new block works
+
+`tools/newblock_patch.py` added "ID Test", a copy of Kinky Boost, as a model that is new on both sides. It went on
+top of the everyday image, with nothing stock replaced:
+- **Entry 3 (models):**
+  - model 829, with a new name string (index 4320) and displayName;
+  - Kinky Boost's own parameter, state and DSP-graph records;
+  - the new id added to the one container list that accepts Kinky Boost (`HD2_AppFxHarnessMono`'s `modelSlot`);
+  - written as a pure append, and every existing model reads back unchanged.
+- **Entry 0 (app):** a new segment at `0x29070000`, holding:
+  - Table 1 plus one row (preset id 832);
+  - Table 2 plus a copy of the source's row;
+  - Distortion > Mono with the new item appended.
+
+On the unit (image MD5 17eb9cd8), every step passed:
+- it boots;
+- the block is listed;
+- it places and sounds like Kinky Boost;
+- its knobs work;
+- a saved preset with it reloads.
+
+**So a new block needs no takeover. The ARM side and the DSP side both accept it.**
+
+Table 2 details found on the way:
+- Its only real count is the search loop's `movw ip, #0x309` at `0x280bd85c`. Its only base literal is `0x280bd8f8`.
+- `patch_amp.EFFECTS_E0.TAB2_CNT_INSNS` also lists `0x2807b2be` and `0x280ed796`. Both are error-log line numbers that
+  happen to be 0x309, so they are left alone.
+- Six literals elsewhere point into the old table's short-name strings, so the old table stays in place.
+
+`patch_amp.add_model_entry3` is not usable on a built image: it rebuilds Entry 3's tail and drops what other patches
+put there, such as the FX gate's extra Return parameters and `build_all`'s takeover descriptors.
+
+An amp works under its own identity too (2026-12-17, image MD5 4638f845):
+- `newblock_patch.py --own HD2_AmpTwofold` lists the model `build_all` already gives every custom block. Twofold is
+  model 828, and it is already in the amp containers' lists.
+- The tool adds only the app side: preset id 831, Table 1 and Table 2 rows copied from the host's, and the last item
+  of Distortion > Amps.
+
+On the unit it boots, places in an amp slot, sounds and responds like the takeover, and reloads from a saved
+preset. The host (Tweed Blues Nrm) still carries Twofold, so presets that store its preset id keep loading.
+
+## What this leaves open (before the 2026-12-17 test)
 
 A brand-new effect under its own identity would also need:
 - **an Entry 3 model** (the DSP-side registry: name, parameters, graph), as E1–E16 appended, and

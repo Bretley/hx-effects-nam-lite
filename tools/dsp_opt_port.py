@@ -106,6 +106,14 @@ class Image:
                         for k in range(2):
                             self.parcel[p + k] = (32, a, v, k)
                         self.data[a] = v
+        try:                                    # Blob 0 (Entry 4), as the ARM loads it into DDR2 at boot
+            e4 = pa.get_entry_swapped(data, 4)
+            w4 = struct.unpack('<%dI' % (len(e4) // 4), e4)
+            d = w4[3]
+            for k, v in enumerate(w4[w4[d + 1]: w4[d + 1] + w4[d]]):
+                self.ext.setdefault(pa.SHARC_BLOB0_BASE + k, v)
+        except Exception:
+            pass
 
 
 # ---- address fields -----------------------------------------------------------------------------------------------

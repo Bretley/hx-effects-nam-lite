@@ -56,14 +56,14 @@ def main():
     def reply(sim, tx):
         b = tx + M['MB_RP']
         tag, addr, n = (sim.dm.get(b + k) for k in range(3))
-        return tag, addr, n, [sim.dm.get(b + 3 + k) for k in range(n if n and n <= 120 else 0)], sim.dm.get(b + M['MB_RP_SUM'])
+        return tag, addr, n, [sim.dm.get(b + 3 + k) for k in range(n if n and n <= M['MB_MAXN'] else 0)], sim.dm.get(b + M['MB_RP_SUM'])
 
     def snap(sim):
         return dict(sim.dm)
 
     allowed = set(range(syms['MB_S'], syms['MB_S'] + 9)) | {syms['MB_LAST'], syms['MB_POLLS'], syms['MB_DONE']}
     for frame, name in ((RXA, 'RX A'), (RXB, 'RX B')):
-        for n in (1, 17, 120):
+        for n in (1, 17, M['MB_MAXN']):
             sim = fresh()
             req(sim, frame, 0x1234 + n, SRC + 5, n)
             before = snap(sim)
@@ -82,7 +82,7 @@ def main():
             sim.call(syms['MBOX_POLL'])
             say(sim.dm[syms['MB_DONE']] == 1, f'{name}, n={n}: same tag again: not answered twice')
     for what, kw in (('bad check', dict(chk=0xBAD)), ('zero tag', dict(tag=0)), ('count 0', dict(n=0)),
-                     ('count 121', dict(n=121)), ('count -1', dict(n=M32))):
+                     ('count MAXN+1', dict(n=M['MB_MAXN'] + 1)), ('count -1', dict(n=M32))):
         sim = fresh()
         a = dict(tag=0x55, addr=SRC, n=4)
         a.update({k: v for k, v in kw.items() if k != 'chk'})
@@ -99,10 +99,10 @@ def main():
         changed = [x for x in set(before) | set(sim.dm) if sim.dm.get(x) != before.get(x) and x not in allowed]
         say(not changed, f'{what}: nothing written to the frames')
     sim = fresh()
-    req(sim, RXA, 0x99, SRC, 120)
+    req(sim, RXA, 0x99, SRC, M['MB_MAXN'])
     c0 = sim.cycles if hasattr(sim, 'cycles') else None
     sim.call(syms['MBOX_POLL'])
-    print(f'  cycles, a 120-word reply: {sim.cycles - c0 if c0 is not None else "?"}; code words {end - syms["MBOX_POLL"]}')
+    print(f'  cycles, a full reply: {sim.cycles - c0 if c0 is not None else "?"}; code words {end - syms["MBOX_POLL"]}')
     print('ALL OK' if not bad else f'{len(bad)} FAILED')
 
 
