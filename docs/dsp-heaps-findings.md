@@ -393,3 +393,127 @@ Heap 3, from the members' word 15: each of the 16 effect harnesses reserves 405,
 build: **2,027,520 words (~8 MB) of runtime-only DDR2**, with the same rule as their DM (set up when the DSP builds
 the program; written later, it should stay; fx.6's DM was proven, the SDRAM not yet). Use: NAM's slots and the
 overlays' rings (runtime buffers) could move there, which frees 0x29B400..0x2A8DF6 for a bigger Blob 0 buffer.
+
+## What is resident, and what could load on demand (2026-12-17, offline, stock 3.80 Entry 2)
+
+The aim was to find on-chip memory that could be filled on demand, or emptied, from DDR2 or the ARM. The method:
+- disassemble all internal code (the ISA with upstream's `visa_dis.py --pm`; VISA from the full listing);
+- build a call graph from direct `CALL`/`JUMP` targets plus code addresses used as immediates;
+- class every function by what reaches it: the primitives' process routines (record word 5, run every block of audio),
+  their set-up and control routines (words 1..4, run when a block loads or a knob moves), or neither.
+
+Scripts are in `E:\Scratch\hx-effects-nam-lite-claude\menu` (prims.py, callgraph.py, reach.py, unreached.py,
+ptrs.py).
+
+**Internal code is about 50k of the 131k real on-chip words.** In detail:
+- **ISA code:** 11,632 instructions = 17.4k words.
+- **VISA code:** 65,163 parcels = 32.6k words. Of this, 3.2k is in Block 0; the rest sits at 0x16D820..0x17BE12,
+  most of Block 1's real memory.
+
+Corrected 2026-12-17: the first scan missed `CJUMP`, the compiler's call. With it, and with code addresses stored as
+data counted as roots of their own:
+
+| Class | ISA words | VISA words | Notes |
+|---|---|---|---|
+| Audio: reached from a process routine | 13,858 | 12,783 | |
+| Control only: reached from set-up/knob routines | 1,839 | 6,171 | |
+| Reached from neither | 1,803 | 13,614 | framework: dispatch tables, the RTOS, boot set-up |
+| Movable (control only, and not reached from any data-stored pointer) | - | 2,078 | 42 functions; largest run 0x17A69E..0x17B331 (1,609 words) |
+
+**Audio code by who uses it:**
+- 7.5k words serve effects only;
+- 3.6k are shared by amps and effects;
+- 2.0k serve amps and preamps only (0x0803 / 0x0808 / 0x0809 at 540 words each, 0x0800, 0x0801);
+- 0.9k are used by no model.
+
+So unloading the stock audio code for blocks not in the preset saves little: about 10k words at the very best. It
+would also have to reload at the same fixed addresses, since the code has absolute addresses inside.
+
+**What runs, measured (PC sampling on the unit, 2026-12-17).** A Probe variant (`HOSTPROBE_PCS=1`, on the
+`custom-amps` branch: `effects/hostprobe/sharc/hostprobe_pcs.asm`, `pcs_check.py`, `tools/pcs_blob.py`,
+`tools/pcs_read.py`) takes the core timer's high-priority interrupt, TMZHI. Stock leaves it unused: its vector at
+0x8c010 is a self-jump. The handler samples the interrupted PC 640 times a second into 753 buckets (every stock function
+start, our code runs, gaps) held in DDR2 at 0x325000. The Probe's Mode Mem pages read the counters back.
+- **The timer:** stock runs it as a 10 Hz tick (TPERIOD 45,000,000; callback 0x1731de posts an RTOS object) on the
+  low-priority vector TMZLI (0x8c080). Its IMASK bit is never set, confirmed on the unit (IMASK 0x8045F80F), so the
+  tick never fires. The probe sets TPERIOD to 1/64 of that, with zero-mean jitter of up to +-65,536 cycles. No hang
+  and no audible change; 640.0 samples/s.
+- **Interrupt facts from stock code:** IRPTL bits 0..23 sit at vectors 4 x bit (P0..P11 = bits 11..22). Bit 31 is the
+  RTOS's context-switch software interrupt, set by `BIT SET IRPTL 0x80000000` at 0x8ebed, at vector 0x8c0a4. Stock's
+  dispatcher (0x8ea50) switches to the secondary register set.
+- **PC stack format:** PCs of ISA code come back with bit 25 set (0x208D7F5 = ISA 0x8D7F5), though not always. VISA
+  PCs come back plain. The table carries both forms.
+- **Results** (share of DSP time):
+
+  | Scenario | Idle loop (0x172769 + 0x8CB37) | Audio-reached code | Our kernels | Control only | Movable set |
+  |---|---|---|---|---|---|
+  | Probe alone | 88% | 10% | 0.9% | 0.1% | 0.00% |
+  | Heavy (comp, Twofold, cab, chorus, tape echo, plate, Probe), no input | 65% | 30% | 3.7% | 0.4% | 0.2% |
+  | Same, 400 s of scripted knob turns, bypasses and preset switches | 67% | 29% | 3.5% | 0.4% | 0.2% |
+
+- **Over all runs** (about 580k samples), code that never got a sample:
+  - audio-reached: 10.5k ISA + 12.6k VISA words. That is model code for blocks not in these presets: the
+    load-on-demand candidates, by preset.
+  - control only: 1.8k ISA + 3.4k VISA words;
+  - "reached from neither": 1.2k ISA + 9.1k VISA words.
+- **The movable set is not cold.** 13 of its 42 functions (1,018 words) run in steady state at about 0.2% of the
+  DSP; 0x17AEF2, 0x17B161 and 0x17A70E are the biggest. Knob turns add nothing visible. Moving it to DDR2 would cost
+  that 0.2% times DDR2's slowdown, to free about 2k words.
+- **Unchanged:** sampling can't prove code never runs. A block's code runs only while the block is in the preset.
+
+**Ways to load our own things on demand, cheapest first:**
+1. **Idle slots' model areas** (fx.6..8, fx.11, fx.12 in a 9-block build): 4,710 DM words in Block 0 and 2,430 PM
+   words in Block 3.
+   - Proven for fx.6's DM: written at run time, it stays; the boot stream's data there is overwritten when the program
+     is built.
+   - The right home for per-claim copies, such as the light-amp tables.
+2. **DDR2:** about 2M words in idle slots' SDRAM (0x57AC00..0x6A3C00, 0x769C00..0x82FC00), plus Blob 0's buffer.
+   - Control code can run there directly. Stock does it for 178 primitives' set-up routines, so our kernels' knob
+     programs could stay in DDR2 with no copy.
+   - Per-sample loops and their data must be internal.
+3. **Overlays** (`effects/common/ovl_stub_kernel.py`): code and data in Blob 0, copied into one shared internal region
+   on a swap. This is proven, but there is one region: two overlay effects in one preset swap on every call.
+4. **The ARM:** `dspwrite`/`dspsend` (cmd 0x14) write any DSP address, and the app has about 28 MB of SDRAM unused.
+   It suits tables sent at boot or at preset load; its throughput hasn't been measured.
+
+## Which "cold" code really runs: tripwires (2026-12-17, on the unit)
+
+PC sampling cannot see code that runs rarely, so 46 of the 54 functions that were never sampled and are
+reached only from control code got a tripwire: the first instruction jumps to a stub that writes a mark in
+DDR2 (0x325800 + k), runs the displaced instruction and jumps back (tools/tw_patch.py on the custom-amps branch).
+The hit words were read over USB (below) after every 10 test presets.
+
+- Exercised: every model in the image (amps, preamps, cabs and IRs 2 per preset, the rest 4 per preset) with
+  one knob move and a bypass toggle each, every user preset loaded, and the pitch blocks one at a time. Only the
+  Probe's host block and the dual stereo IR block (not buildable by preset_send) were left out.
+- **40 of the 46 ran.** 17 of them are reached only through per-object method tables (function pointers in DM
+  0x20013c..0x2008ba), which the static reach analysis could not follow; the rest are called from a few setup
+  dispatchers (VISA 0x171ce3..0x171e7a, ISA 0x8c53e..0x8c560, 0x16f231..0x16f445). One (VISA 0x172717) contains
+  the idle loop.
+- Never ran: VISA 0x13bb60, 0x13bbf5, 0x13bce6, 0x16e82e, 0x17ad2e, 0x17b09a, about 750 words (plus 8 short
+  functions that could not take a tripwire, 146 words). Removing them would free under 1k words.
+- Combined with PC sampling: 36 of the functions that ran are setup-only (about 3.4k VISA + 1.7k ISA words, no
+  samples in idle, heavy or knob-turning runs). They are candidates to move to DDR2, where the stock firmware
+  already keeps about 107k words of its own VISA code; internal memory would gain those words.
+
+## Reading DSP memory over USB, and a heartbeat (2026-12-17, on the unit)
+
+The DSP and the ARM exchange fixed 256-word SPI frames all the time (DSP driver VISA 0x175096 / 0x1750ae: TX
+frames at DM(0xc45b3) / DM(0xc45b7), RX frames at DM(0xc45a7) / DM(0xc45ab); header 0xfacef00d, trailer
+0xd00fecaf in the last word). Real packets fill only the first ~70 words; the rest of each frame is carried every
+time and read by nobody. The ARM's memory window (tools/memwin.py, already in the images) pokes the ARM's TX
+frames (0x10088858 / 0x10088c58) and peeks its RX frames (0x10088058 / 0x10088458); both directions arrive with
+their 16-bit halves swapped.
+
+- A request in the RX tail (tag, address, count, check) is answered by DSP code in the TX tail (up to 120 words
+  and a sum). Measured on the unit: about 415 KB/s, against about 40 bytes/s through the Probe's audio; contents
+  checked against the image. (custom-amps branch: hostprobe_mbox.asm, tools/usb_read.py; answered from the Probe's
+  call, so the Probe must be in the preset.)
+- A heartbeat from the unused high-priority timer interrupt (TMZHI) writes a counter, the interrupted PC and the
+  Probe's call count into the TX tails about 660 times a second (hostprobe_hb.asm, tools/hb_watch.py). It stays
+  readable while the DSP is stuck, because the SPI keeps running.
+- What it showed: a decimal value written over USB into Twin Harmony's whole-number Key parameter makes its
+  2^(n/12) loop (ISA 0x8daed, a hardware loop of n multiplies by 1.05946) run about a billion times; audio stops,
+  the timer interrupt and the SPI keep going. The same input froze stock 3.80. HX Edit never sends such a value.
+- Writing 1 to the LPC43xx reset unit (0x40053100, as the firmware does at 0x280e83c8) through the memory window
+  dropped the USB connection but left the screen blank after such a freeze; a power cycle was still needed.
