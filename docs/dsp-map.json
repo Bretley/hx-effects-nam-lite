@@ -1,0 +1,2283 @@
+{
+ "about": "HX Effects DSP functions: our findings (tools/dsp_map.py export). Addresses are VISA short-word or ISA PM; profiles are % of PC samples (tools/pcs_usb.py).",
+ "profiles": {
+  "probe_only": {
+   "samples": 38403,
+   "seconds": 60.02068376541138,
+   "base": null
+  },
+  "brit_plexi_nrm": {
+   "samples": 38410,
+   "seconds": 60.022507667541504,
+   "base": "probe_only"
+  }
+ },
+ "functions": {
+  "0x8c341": {
+   "hex": "0x8c341",
+   "words": 102,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw0"
+   ],
+   "tripwire": {
+    "k": 0,
+    "fired_on": []
+   }
+  },
+  "0x8c3ea": {
+   "hex": "0x8c3ea",
+   "words": 21,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.005
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8c46b": {
+   "hex": "0x8c46b",
+   "words": 1,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw1"
+   ],
+   "tripwire": {
+    "k": 1,
+    "fired_on": []
+   }
+  },
+  "0x8c46c": {
+   "hex": "0x8c46c",
+   "words": 101,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw2"
+   ],
+   "tripwire": {
+    "k": 2,
+    "fired_on": []
+   }
+  },
+  "0x8c4d1": {
+   "hex": "0x8c4d1",
+   "words": 74,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw3"
+   ],
+   "tripwire": {
+    "k": 3,
+    "fired_on": []
+   }
+  },
+  "0x8c51b": {
+   "hex": "0x8c51b",
+   "words": 107,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw4"
+   ],
+   "tripwire": {
+    "k": 4,
+    "fired_on": []
+   }
+  },
+  "0x8c586": {
+   "hex": "0x8c586",
+   "words": 24,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw5"
+   ],
+   "tripwire": {
+    "k": 5,
+    "fired_on": []
+   }
+  },
+  "0x8c59e": {
+   "hex": "0x8c59e",
+   "words": 20,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw6"
+   ],
+   "tripwire": {
+    "k": 6,
+    "fired_on": []
+   }
+  },
+  "0x8c6a4": {
+   "hex": "0x8c6a4",
+   "words": 43,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x8c6d4": {
+   "hex": "0x8c6d4",
+   "words": 37,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.174
+    },
+    "brit_plexi_nrm": {
+     "share": 0.219,
+     "delta": 0.045
+    }
+   },
+   "tags": []
+  },
+  "0x8c6f9": {
+   "hex": "0x8c6f9",
+   "words": 82,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.07
+    },
+    "brit_plexi_nrm": {
+     "share": 0.062,
+     "delta": -0.008
+    }
+   },
+   "tags": []
+  },
+  "0x8c74b": {
+   "hex": "0x8c74b",
+   "words": 84,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.091
+    },
+    "brit_plexi_nrm": {
+     "share": 0.083,
+     "delta": -0.008
+    }
+   },
+   "tags": []
+  },
+  "0x8c7c3": {
+   "hex": "0x8c7c3",
+   "words": 372,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw7"
+   ],
+   "tripwire": {
+    "k": 7,
+    "fired_on": []
+   }
+  },
+  "0x8c937": {
+   "hex": "0x8c937",
+   "words": 330,
+   "kind": "isa",
+   "notes": [
+    "DDR move scan: not movable (ISA)"
+   ],
+   "tags": [
+    "tw8"
+   ],
+   "tripwire": {
+    "k": 8,
+    "fired_on": []
+   }
+  },
+  "0x8cb20": {
+   "hex": "0x8cb20",
+   "words": 23,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.031
+    },
+    "brit_plexi_nrm": {
+     "share": 0.023,
+     "delta": -0.008
+    }
+   },
+   "tags": []
+  },
+  "0x8cb37": {
+   "hex": "0x8cb37",
+   "words": 129,
+   "kind": "isa",
+   "role": "audio-graph dispatcher",
+   "notes": [
+    "Runs the blocks of the preset each audio block; grows with every block (was counted as idle before 2026-12-18)."
+   ],
+   "profiles": {
+    "probe_only": {
+     "share": 5.809
+    },
+    "brit_plexi_nrm": {
+     "share": 7.879,
+     "delta": 2.07
+    }
+   },
+   "tags": [
+    "audio"
+   ]
+  },
+  "0x8cc38": {
+   "hex": "0x8cc38",
+   "words": 27,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.021,
+     "delta": 0.021
+    }
+   },
+   "tags": []
+  },
+  "0x8cc53": {
+   "hex": "0x8cc53",
+   "words": 19,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.031,
+     "delta": 0.031
+    }
+   },
+   "tags": []
+  },
+  "0x8ccb1": {
+   "hex": "0x8ccb1",
+   "words": 30,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": -0.0
+    }
+   },
+   "tags": []
+  },
+  "0x8cccf": {
+   "hex": "0x8cccf",
+   "words": 48,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.323,
+     "delta": 0.323
+    }
+   },
+   "tags": []
+  },
+  "0x8cd4e": {
+   "hex": "0x8cd4e",
+   "words": 23,
+   "kind": "isa",
+   "role": "2x upsampler (half-band)",
+   "notes": [
+    "Same half-band filter, 1 sample in, 2 out."
+   ],
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 1.182,
+     "delta": 1.182
+    }
+   },
+   "tags": [
+    "audio",
+    "resample"
+   ]
+  },
+  "0x8cd65": {
+   "hex": "0x8cd65",
+   "words": 25,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.586,
+     "delta": 0.586
+    }
+   },
+   "tags": []
+  },
+  "0x8cd7e": {
+   "hex": "0x8cd7e",
+   "words": 25,
+   "kind": "isa",
+   "role": "2x downsampler (half-band)",
+   "notes": [
+    "Polyphase allpass half-band (3 allpass coefficients); 2 samples in, 1 out."
+   ],
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 1.297,
+     "delta": 1.297
+    }
+   },
+   "tags": [
+    "audio",
+    "resample"
+   ]
+  },
+  "0x8cd97": {
+   "hex": "0x8cd97",
+   "words": 36,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.909,
+     "delta": 0.909
+    }
+   },
+   "tags": []
+  },
+  "0x8cdbb": {
+   "hex": "0x8cdbb",
+   "words": 15,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.047
+    },
+    "brit_plexi_nrm": {
+     "share": 0.034,
+     "delta": -0.013
+    }
+   },
+   "tags": []
+  },
+  "0x8cdca": {
+   "hex": "0x8cdca",
+   "words": 8,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.008
+    },
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": 0.002
+    }
+   },
+   "tags": []
+  },
+  "0x8cdd2": {
+   "hex": "0x8cdd2",
+   "words": 63,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.945
+    },
+    "brit_plexi_nrm": {
+     "share": 0.851,
+     "delta": -0.094
+    }
+   },
+   "tags": []
+  },
+  "0x8ce30": {
+   "hex": "0x8ce30",
+   "words": 3,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.013
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.013
+    }
+   },
+   "tags": []
+  },
+  "0x8ce33": {
+   "hex": "0x8ce33",
+   "words": 31,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.234
+    },
+    "brit_plexi_nrm": {
+     "share": 0.182,
+     "delta": -0.052
+    }
+   },
+   "tags": []
+  },
+  "0x8ce87": {
+   "hex": "0x8ce87",
+   "words": 1,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.034
+    },
+    "brit_plexi_nrm": {
+     "share": 0.065,
+     "delta": 0.031
+    }
+   },
+   "tags": []
+  },
+  "0x8ce88": {
+   "hex": "0x8ce88",
+   "words": 7,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.081
+    },
+    "brit_plexi_nrm": {
+     "share": 0.19,
+     "delta": 0.109
+    }
+   },
+   "tags": []
+  },
+  "0x8ce8f": {
+   "hex": "0x8ce8f",
+   "words": 34,
+   "kind": "isa",
+   "role": "SIMD 5-coefficient recursive filter",
+   "notes": [
+    "Biquad family on both processing elements (MODE1 PEYEN); tone stack / EQ shaping likely."
+   ],
+   "profiles": {
+    "probe_only": {
+     "share": 0.604
+    },
+    "brit_plexi_nrm": {
+     "share": 2.028,
+     "delta": 1.424
+    }
+   },
+   "tags": [
+    "audio",
+    "filter"
+   ]
+  },
+  "0x8ceb1": {
+   "hex": "0x8ceb1",
+   "words": 82,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.297,
+     "delta": 0.297
+    }
+   },
+   "tags": []
+  },
+  "0x8d2f5": {
+   "hex": "0x8d2f5",
+   "words": 21,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.263
+    },
+    "brit_plexi_nrm": {
+     "share": 0.32,
+     "delta": 0.057
+    }
+   },
+   "tags": []
+  },
+  "0x8d4a5": {
+   "hex": "0x8d4a5",
+   "words": 39,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.044,
+     "delta": 0.044
+    }
+   },
+   "tags": []
+  },
+  "0x8d4cc": {
+   "hex": "0x8d4cc",
+   "words": 16,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.016,
+     "delta": 0.016
+    }
+   },
+   "tags": []
+  },
+  "0x8d4dc": {
+   "hex": "0x8d4dc",
+   "words": 210,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.661,
+     "delta": 0.661
+    }
+   },
+   "tags": []
+  },
+  "0x8d7c8": {
+   "hex": "0x8d7c8",
+   "words": 29,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.948
+    },
+    "brit_plexi_nrm": {
+     "share": 0.953,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8d7e5": {
+   "hex": "0x8d7e5",
+   "words": 3,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.052
+    },
+    "brit_plexi_nrm": {
+     "share": 0.052,
+     "delta": 0.0
+    }
+   },
+   "tags": []
+  },
+  "0x8d7f2": {
+   "hex": "0x8d7f2",
+   "words": 12,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 1.346
+    },
+    "brit_plexi_nrm": {
+     "share": 1.992,
+     "delta": 0.646
+    }
+   },
+   "tags": []
+  },
+  "0x8d86f": {
+   "hex": "0x8d86f",
+   "words": 24,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.047
+    },
+    "brit_plexi_nrm": {
+     "share": 0.081,
+     "delta": 0.034
+    }
+   },
+   "tags": []
+  },
+  "0x8d887": {
+   "hex": "0x8d887",
+   "words": 24,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.042
+    },
+    "brit_plexi_nrm": {
+     "share": 0.039,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x8da25": {
+   "hex": "0x8da25",
+   "words": 3,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.01
+    },
+    "brit_plexi_nrm": {
+     "share": 0.016,
+     "delta": 0.006
+    }
+   },
+   "tags": []
+  },
+  "0x8da28": {
+   "hex": "0x8da28",
+   "words": 16,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.141
+    },
+    "brit_plexi_nrm": {
+     "share": 0.333,
+     "delta": 0.192
+    }
+   },
+   "tags": []
+  },
+  "0x8da67": {
+   "hex": "0x8da67",
+   "words": 27,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.258
+    },
+    "brit_plexi_nrm": {
+     "share": 0.18,
+     "delta": -0.078
+    }
+   },
+   "tags": []
+  },
+  "0x8db27": {
+   "hex": "0x8db27",
+   "words": 24,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.052
+    },
+    "brit_plexi_nrm": {
+     "share": 0.06,
+     "delta": 0.008
+    }
+   },
+   "tags": []
+  },
+  "0x8db3f": {
+   "hex": "0x8db3f",
+   "words": 24,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.026
+    },
+    "brit_plexi_nrm": {
+     "share": 0.052,
+     "delta": 0.026
+    }
+   },
+   "tags": []
+  },
+  "0x8dbd9": {
+   "hex": "0x8dbd9",
+   "words": 30,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.201
+    },
+    "brit_plexi_nrm": {
+     "share": 0.365,
+     "delta": 0.164
+    }
+   },
+   "tags": []
+  },
+  "0x8dbf7": {
+   "hex": "0x8dbf7",
+   "words": 26,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.203
+    },
+    "brit_plexi_nrm": {
+     "share": 0.362,
+     "delta": 0.159
+    }
+   },
+   "tags": []
+  },
+  "0x8dc11": {
+   "hex": "0x8dc11",
+   "words": 37,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.151,
+     "delta": 0.151
+    }
+   },
+   "tags": []
+  },
+  "0x8dca6": {
+   "hex": "0x8dca6",
+   "words": 18,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.474
+    },
+    "brit_plexi_nrm": {
+     "share": 0.682,
+     "delta": 0.208
+    }
+   },
+   "tags": []
+  },
+  "0x8dcec": {
+   "hex": "0x8dcec",
+   "words": 31,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.138,
+     "delta": 0.138
+    }
+   },
+   "tags": []
+  },
+  "0x8dd0b": {
+   "hex": "0x8dd0b",
+   "words": 24,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.122,
+     "delta": 0.122
+    }
+   },
+   "tags": []
+  },
+  "0x8dd37": {
+   "hex": "0x8dd37",
+   "words": 25,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.531,
+     "delta": 0.531
+    }
+   },
+   "tags": []
+  },
+  "0x8dd50": {
+   "hex": "0x8dd50",
+   "words": 30,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.203,
+     "delta": 0.203
+    }
+   },
+   "tags": []
+  },
+  "0x8dd6e": {
+   "hex": "0x8dd6e",
+   "words": 194,
+   "kind": "isa",
+   "role": "tube stage, smaller sibling",
+   "notes": [
+    "Same division curve and structure as 0x8E241; 2.5% for Brit Plexi Nrm."
+   ],
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 2.479,
+     "delta": 2.479
+    }
+   },
+   "tags": [
+    "amp",
+    "audio"
+   ]
+  },
+  "0x8de30": {
+   "hex": "0x8de30",
+   "words": 45,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.117,
+     "delta": 0.117
+    }
+   },
+   "tags": []
+  },
+  "0x8de8e": {
+   "hex": "0x8de8e",
+   "words": 8,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.049,
+     "delta": 0.049
+    }
+   },
+   "tags": []
+  },
+  "0x8df22": {
+   "hex": "0x8df22",
+   "words": 24,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.008,
+     "delta": 0.008
+    }
+   },
+   "tags": []
+  },
+  "0x8df4e": {
+   "hex": "0x8df4e",
+   "words": 13,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.018,
+     "delta": 0.018
+    }
+   },
+   "tags": []
+  },
+  "0x8df64": {
+   "hex": "0x8df64",
+   "words": 81,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.38,
+     "delta": 0.38
+    }
+   },
+   "tags": []
+  },
+  "0x8e0d9": {
+   "hex": "0x8e0d9",
+   "words": 19,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.018,
+     "delta": 0.018
+    }
+   },
+   "tags": []
+  },
+  "0x8e0ec": {
+   "hex": "0x8e0ec",
+   "words": 89,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.393,
+     "delta": 0.393
+    }
+   },
+   "tags": []
+  },
+  "0x8e145": {
+   "hex": "0x8e145",
+   "words": 28,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.039,
+     "delta": 0.039
+    }
+   },
+   "tags": []
+  },
+  "0x8e175": {
+   "hex": "0x8e175",
+   "words": 10,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": 0.01
+    }
+   },
+   "tags": []
+  },
+  "0x8e17f": {
+   "hex": "0x8e17f",
+   "words": 13,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.005,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8e1e4": {
+   "hex": "0x8e1e4",
+   "words": 93,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.255,
+     "delta": 0.255
+    }
+   },
+   "tags": []
+  },
+  "0x8e241": {
+   "hex": "0x8e241",
+   "words": 298,
+   "kind": "isa",
+   "role": "tube stage (amp nonlinearity)",
+   "notes": [
+    "Per sample y = c / (1 - k x) by RECIPS and two Newton steps, plus filtering passes; 7.1% of the DSP for Brit Plexi Nrm."
+   ],
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 7.147,
+     "delta": 7.147
+    }
+   },
+   "tags": [
+    "amp",
+    "audio"
+   ]
+  },
+  "0x8e464": {
+   "hex": "0x8e464",
+   "words": 117,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 3.258
+    },
+    "brit_plexi_nrm": {
+     "share": 3.007,
+     "delta": -0.251
+    }
+   },
+   "tags": []
+  },
+  "0x8e8ef": {
+   "hex": "0x8e8ef",
+   "words": 31,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.273
+    },
+    "brit_plexi_nrm": {
+     "share": 0.25,
+     "delta": -0.023
+    }
+   },
+   "tags": []
+  },
+  "0x8e9d0": {
+   "hex": "0x8e9d0",
+   "words": 10,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.018
+    },
+    "brit_plexi_nrm": {
+     "share": 0.023,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8ea46": {
+   "hex": "0x8ea46",
+   "words": 67,
+   "kind": "isa",
+   "role": "RTOS dispatcher",
+   "notes": [
+    "Interrupt dispatcher; switches to the secondary register set."
+   ],
+   "tags": [
+    "rtos"
+   ]
+  },
+  "0x8ea94": {
+   "hex": "0x8ea94",
+   "words": 46,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.06
+    },
+    "brit_plexi_nrm": {
+     "share": 0.055,
+     "delta": -0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8eac2": {
+   "hex": "0x8eac2",
+   "words": 35,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.102
+    },
+    "brit_plexi_nrm": {
+     "share": 0.062,
+     "delta": -0.04
+    }
+   },
+   "tags": []
+  },
+  "0x8eaf1": {
+   "hex": "0x8eaf1",
+   "words": 33,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.065
+    },
+    "brit_plexi_nrm": {
+     "share": 0.089,
+     "delta": 0.024
+    }
+   },
+   "tags": []
+  },
+  "0x8eb12": {
+   "hex": "0x8eb12",
+   "words": 31,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.01
+    },
+    "brit_plexi_nrm": {
+     "share": 0.008,
+     "delta": -0.002
+    }
+   },
+   "tags": []
+  },
+  "0x8ebed": {
+   "hex": "0x8ebed",
+   "words": 28,
+   "kind": "isa",
+   "notes": [
+    "0x8ebed: BIT SET IRPTL 0x80000000: the RTOS context-switch software interrupt (vector 0x8c0a4)"
+   ],
+   "profiles": {
+    "probe_only": {
+     "share": 0.471
+    },
+    "brit_plexi_nrm": {
+     "share": 0.458,
+     "delta": -0.013
+    }
+   },
+   "tags": []
+  },
+  "0x8eccd": {
+   "hex": "0x8eccd",
+   "words": 4,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.013
+    },
+    "brit_plexi_nrm": {
+     "share": 0.018,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8ed1c": {
+   "hex": "0x8ed1c",
+   "words": 8,
+   "kind": "isa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x8ed24": {
+   "hex": "0x8ed24",
+   "words": 33,
+   "kind": "isa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.018
+    },
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": -0.008
+    }
+   },
+   "tags": []
+  },
+  "0xe3140": {
+   "hex": "0xe3140",
+   "words": 266,
+   "kind": "ours",
+   "profiles": {
+    "probe_only": {
+     "share": 0.888
+    },
+    "brit_plexi_nrm": {
+     "share": 0.914,
+     "delta": 0.026
+    }
+   },
+   "tags": []
+  },
+  "0x13bb60": {
+   "hex": "0x13bb60",
+   "words": 149,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x13bba4)"
+   ],
+   "tags": [
+    "tw9"
+   ],
+   "tripwire": {
+    "k": 9,
+    "fired_on": []
+   }
+  },
+  "0x13bbf5": {
+   "hex": "0x13bbf5",
+   "words": 241,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x13bcb2)"
+   ],
+   "tags": [
+    "tw10"
+   ],
+   "tripwire": {
+    "k": 10,
+    "fired_on": []
+   }
+  },
+  "0x13bce6": {
+   "hex": "0x13bce6",
+   "words": 680,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x13bf6b)"
+   ],
+   "tags": [
+    "tw11"
+   ],
+   "tripwire": {
+    "k": 11,
+    "fired_on": []
+   }
+  },
+  "0x16d820": {
+   "hex": "0x16d820",
+   "words": 353,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646194 by ddrmove_patch.py (image mvG, 0x16d820..0x16d980)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw12"
+   ],
+   "tripwire": {
+    "k": 12,
+    "fired_on": []
+   }
+  },
+  "0x16d981": {
+   "hex": "0x16d981",
+   "words": 452,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6462f8 by ddrmove_patch.py (image mvG, 0x16d981..0x16db44)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw13"
+   ],
+   "tripwire": {
+    "k": 13,
+    "fired_on": []
+   }
+  },
+  "0x16db45": {
+   "hex": "0x16db45",
+   "words": 36,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6464c0 by ddrmove_patch.py (image mvG, 0x16db45..0x16db68)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw14"
+   ],
+   "tripwire": {
+    "k": 14,
+    "fired_on": []
+   }
+  },
+  "0x16db69": {
+   "hex": "0x16db69",
+   "words": 356,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6464e8 by ddrmove_patch.py (image mvG, 0x16db69..0x16dccc)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw15"
+   ],
+   "tripwire": {
+    "k": 15,
+    "fired_on": []
+   }
+  },
+  "0x16dccd": {
+   "hex": "0x16dccd",
+   "words": 36,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646650 by ddrmove_patch.py (image mvG, 0x16dccd..0x16dcf0)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw16"
+   ],
+   "tripwire": {
+    "k": 16,
+    "fired_on": []
+   }
+  },
+  "0x16e82e": {
+   "hex": "0x16e82e",
+   "words": 47,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646678 by ddrmove_patch.py (image mvG, 0x16e82e..0x16e85c)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw17"
+   ],
+   "tripwire": {
+    "k": 17,
+    "fired_on": []
+   }
+  },
+  "0x16ea2f": {
+   "hex": "0x16ea2f",
+   "words": 418,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6466aa by ddrmove_patch.py (image mvG, 0x16ea2f..0x16ebd0)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw18"
+   ],
+   "tripwire": {
+    "k": 18,
+    "fired_on": []
+   }
+  },
+  "0x16ebd1": {
+   "hex": "0x16ebd1",
+   "words": 2558,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x16ed63)"
+   ],
+   "tags": [
+    "tw19"
+   ],
+   "tripwire": {
+    "k": 19,
+    "fired_on": []
+   }
+  },
+  "0x171be4": {
+   "hex": "0x171be4",
+   "words": 718,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x171cf7)"
+   ],
+   "tags": [
+    "tw20"
+   ],
+   "tripwire": {
+    "k": 20,
+    "fired_on": []
+   }
+  },
+  "0x172717": {
+   "hex": "0x172717",
+   "words": 82,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646850 by ddrmove_patch.py (image mvG, 0x172717..0x172768)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw21"
+   ],
+   "tripwire": {
+    "k": 21,
+    "fired_on": []
+   }
+  },
+  "0x172769": {
+   "hex": "0x172769",
+   "words": 581,
+   "kind": "visa",
+   "role": "idle loop",
+   "notes": [
+    "Where the DSP waits for the next audio block; its share is the free DSP time.",
+    "0x1728d2: rewrites the RSTI vector (the pattern our installs copy)"
+   ],
+   "profiles": {
+    "probe_only": {
+     "share": 81.97
+    },
+    "brit_plexi_nrm": {
+     "share": 59.912,
+     "delta": -22.058
+    }
+   },
+   "tags": [
+    "idle"
+   ]
+  },
+  "0x172a28": {
+   "hex": "0x172a28",
+   "words": 95,
+   "kind": "visa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x172b34": {
+   "hex": "0x172b34",
+   "words": 346,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x172b73)"
+   ],
+   "tags": [
+    "tw22"
+   ],
+   "tripwire": {
+    "k": 22,
+    "fired_on": []
+   }
+  },
+  "0x1731ce": {
+   "hex": "0x1731ce",
+   "words": 78,
+   "kind": "visa",
+   "role": "stock 10 Hz tick callback",
+   "notes": [
+    "Posts an RTOS object; its vector TMZLI is masked, so it never fires."
+   ],
+   "tags": [
+    "rtos",
+    "timer"
+   ]
+  },
+  "0x173357": {
+   "hex": "0x173357",
+   "words": 17,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.008
+    },
+    "brit_plexi_nrm": {
+     "share": 0.013,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x173368": {
+   "hex": "0x173368",
+   "words": 14,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.013
+    },
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x17338c": {
+   "hex": "0x17338c",
+   "words": 13,
+   "kind": "visa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x1733d6": {
+   "hex": "0x1733d6",
+   "words": 114,
+   "kind": "visa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x1734bd": {
+   "hex": "0x1734bd",
+   "words": 38,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.008,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x17353a": {
+   "hex": "0x17353a",
+   "words": 30,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x173d34": {
+   "hex": "0x173d34",
+   "words": 49,
+   "kind": "visa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x173e52": {
+   "hex": "0x173e52",
+   "words": 874,
+   "kind": "visa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x174a98": {
+   "hex": "0x174a98",
+   "words": 184,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x174b66": {
+   "hex": "0x174b66",
+   "words": 344,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.005
+    },
+    "brit_plexi_nrm": {
+     "share": 0.016,
+     "delta": 0.011
+    }
+   },
+   "tags": []
+  },
+  "0x174db2": {
+   "hex": "0x174db2",
+   "words": 262,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.016
+    },
+    "brit_plexi_nrm": {
+     "share": 0.034,
+     "delta": 0.018
+    }
+   },
+   "tags": []
+  },
+  "0x174f03": {
+   "hex": "0x174f03",
+   "words": 63,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x1752f2": {
+   "hex": "0x1752f2",
+   "words": 109,
+   "kind": "visa",
+   "role": "SPORT shut-down / reset",
+   "notes": [
+    "Writes SPCTL0/1, SPMCTL and the four DMA chain pointers."
+   ],
+   "tags": [
+    "audio-io"
+   ]
+  },
+  "0x17541f": {
+   "hex": "0x17541f",
+   "words": 25,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.062
+    },
+    "brit_plexi_nrm": {
+     "share": 0.068,
+     "delta": 0.006
+    }
+   },
+   "tags": []
+  },
+  "0x175438": {
+   "hex": "0x175438",
+   "words": 72,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.174
+    },
+    "brit_plexi_nrm": {
+     "share": 0.187,
+     "delta": 0.013
+    }
+   },
+   "tags": []
+  },
+  "0x175480": {
+   "hex": "0x175480",
+   "words": 6,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.01
+    },
+    "brit_plexi_nrm": {
+     "share": 0.008,
+     "delta": -0.002
+    }
+   },
+   "tags": []
+  },
+  "0x175486": {
+   "hex": "0x175486",
+   "words": 6,
+   "kind": "visa",
+   "role": "reads SPORT DMA index registers",
+   "notes": [
+    "Which half of the ping-pong buffer is live."
+   ],
+   "profiles": {
+    "probe_only": {
+     "share": 0.008
+    },
+    "brit_plexi_nrm": {
+     "share": 0.008,
+     "delta": -0.0
+    }
+   },
+   "tags": [
+    "audio-io"
+   ]
+  },
+  "0x17548c": {
+   "hex": "0x17548c",
+   "words": 6,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.023
+    },
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": -0.02
+    }
+   },
+   "tags": []
+  },
+  "0x175492": {
+   "hex": "0x175492",
+   "words": 6,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.008
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.008
+    }
+   },
+   "tags": []
+  },
+  "0x175498": {
+   "hex": "0x175498",
+   "words": 6,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.005
+    },
+    "brit_plexi_nrm": {
+     "share": 0.008,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x17549e": {
+   "hex": "0x17549e",
+   "words": 6,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.01
+    },
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": -0.007
+    }
+   },
+   "tags": []
+  },
+  "0x1754e8": {
+   "hex": "0x1754e8",
+   "words": 24,
+   "kind": "visa",
+   "notes": [
+    "0x1754e8: TPERIOD = 45,000,000 (the 10 Hz tick)"
+   ],
+   "tags": []
+  },
+  "0x17555c": {
+   "hex": "0x17555c",
+   "words": 8,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.005
+    },
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": -0.002
+    }
+   },
+   "tags": []
+  },
+  "0x17556c": {
+   "hex": "0x17556c",
+   "words": 225,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.089
+    },
+    "brit_plexi_nrm": {
+     "share": 0.099,
+     "delta": 0.01
+    }
+   },
+   "tags": []
+  },
+  "0x177640": {
+   "hex": "0x177640",
+   "words": 167,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.026
+    },
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": -0.016
+    }
+   },
+   "tags": []
+  },
+  "0x177e2a": {
+   "hex": "0x177e2a",
+   "words": 49,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6468a6 by ddrmove_patch.py (image mvG, 0x177e2a..0x177e5a)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "setup-only",
+    "tw23"
+   ],
+   "tripwire": {
+    "k": 23,
+    "fired_on": [
+     "reload",
+     "user_mode_15b",
+     "user_snap_tap"
+    ]
+   }
+  },
+  "0x177e62": {
+   "hex": "0x177e62",
+   "words": 17,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6468da by ddrmove_patch.py (image mvG, 0x177e62..0x177e72)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "setup-only",
+    "tw24"
+   ],
+   "tripwire": {
+    "k": 24,
+    "fired_on": [
+     "user_snap_tap"
+    ]
+   }
+  },
+  "0x177ec5": {
+   "hex": "0x177ec5",
+   "words": 47,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6468ee by ddrmove_patch.py (image mvG, 0x177ec5..0x177ef3)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "setup-only",
+    "tw25"
+   ],
+   "tripwire": {
+    "k": 25,
+    "fired_on": [
+     "user_snap_tap"
+    ]
+   }
+  },
+  "0x1780d9": {
+   "hex": "0x1780d9",
+   "words": 165,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.068
+    },
+    "brit_plexi_nrm": {
+     "share": 0.055,
+     "delta": -0.013
+    }
+   },
+   "tags": []
+  },
+  "0x179535": {
+   "hex": "0x179535",
+   "words": 905,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.005,
+     "delta": 0.002
+    }
+   },
+   "tags": []
+  },
+  "0x179b4b": {
+   "hex": "0x179b4b",
+   "words": 62,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x179ba9)"
+   ],
+   "tags": [
+    "tw26"
+   ],
+   "tripwire": {
+    "k": 26,
+    "fired_on": []
+   }
+  },
+  "0x17a69e": {
+   "hex": "0x17a69e",
+   "words": 54,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646920 by ddrmove_patch.py (image mvG, 0x17a69e..0x17a6d3)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw27"
+   ],
+   "tripwire": {
+    "k": 27,
+    "fired_on": []
+   }
+  },
+  "0x17a6d4": {
+   "hex": "0x17a6d4",
+   "words": 58,
+   "kind": "visa",
+   "tags": [
+    "setup-only",
+    "tw28"
+   ],
+   "tripwire": {
+    "k": 28,
+    "fired_on": [
+     "user_snap_tap"
+    ]
+   }
+  },
+  "0x17a70e": {
+   "hex": "0x17a70e",
+   "words": 54,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.005
+    },
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": -0.002
+    }
+   },
+   "tags": []
+  },
+  "0x17a77e": {
+   "hex": "0x17a77e",
+   "words": 54,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x64695a by ddrmove_patch.py (image mvG, 0x17a77e..0x17a7b3)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw29"
+   ],
+   "tripwire": {
+    "k": 29,
+    "fired_on": []
+   }
+  },
+  "0x17a7b4": {
+   "hex": "0x17a7b4",
+   "words": 58,
+   "kind": "visa",
+   "tags": [
+    "tw30"
+   ],
+   "tripwire": {
+    "k": 30,
+    "fired_on": []
+   }
+  },
+  "0x17a85e": {
+   "hex": "0x17a85e",
+   "words": 65,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x17a884)"
+   ],
+   "tags": [
+    "tw31"
+   ],
+   "tripwire": {
+    "k": 31,
+    "fired_on": []
+   }
+  },
+  "0x17a89f": {
+   "hex": "0x17a89f",
+   "words": 88,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x17a8da)"
+   ],
+   "tags": [
+    "setup-only",
+    "tw32"
+   ],
+   "tripwire": {
+    "k": 32,
+    "fired_on": [
+     "knobs",
+     "reload",
+     "user_mode_15b",
+     "user_snap_tap"
+    ]
+   }
+  },
+  "0x17a8f7": {
+   "hex": "0x17a8f7",
+   "words": 71,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646994 by ddrmove_patch.py (image mvG, 0x17a8f7..0x17a93d)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw33"
+   ],
+   "tripwire": {
+    "k": 33,
+    "fired_on": []
+   }
+  },
+  "0x17a93e": {
+   "hex": "0x17a93e",
+   "words": 95,
+   "kind": "visa",
+   "tags": [
+    "tw34"
+   ],
+   "tripwire": {
+    "k": 34,
+    "fired_on": []
+   }
+  },
+  "0x17a9d8": {
+   "hex": "0x17a9d8",
+   "words": 59,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.003
+    },
+    "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x17aa13": {
+   "hex": "0x17aa13",
+   "words": 57,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x6469de by ddrmove_patch.py (image mvG, 0x17aa13..0x17aa4b)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw35"
+   ],
+   "tripwire": {
+    "k": 35,
+    "fired_on": []
+   }
+  },
+  "0x17aa4c": {
+   "hex": "0x17aa4c",
+   "words": 60,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646a1a by ddrmove_patch.py (image mvG, 0x17aa4c..0x17aa87)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw36"
+   ],
+   "tripwire": {
+    "k": 36,
+    "fired_on": []
+   }
+  },
+  "0x17aa88": {
+   "hex": "0x17aa88",
+   "words": 57,
+   "kind": "visa",
+   "tags": [
+    "tw37"
+   ],
+   "tripwire": {
+    "k": 37,
+    "fired_on": []
+   }
+  },
+  "0x17aafd": {
+   "hex": "0x17aafd",
+   "words": 57,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646a5a by ddrmove_patch.py (image mvG, 0x17aafd..0x17ab35)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "tw38"
+   ],
+   "tripwire": {
+    "k": 38,
+    "fired_on": []
+   }
+  },
+  "0x17ab36": {
+   "hex": "0x17ab36",
+   "words": 60,
+   "kind": "visa",
+   "notes": [
+    "moved to DDR2 short-word 0x646a96 by ddrmove_patch.py (image mvG, 0x17ab36..0x17ab71)"
+   ],
+   "tags": [
+    "moved-ddr",
+    "setup-only",
+    "tw39"
+   ],
+   "tripwire": {
+    "k": 39,
+    "fired_on": [
+     "reload",
+     "user_fs_knobs",
+     "user_mode_15b",
+     "user_snap_tap",
+     "user_tuner"
+    ]
+   }
+  },
+  "0x17ab72": {
+   "hex": "0x17ab72",
+   "words": 212,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x17abd0)"
+   ],
+   "tags": [
+    "tw40"
+   ],
+   "tripwire": {
+    "k": 40,
+    "fired_on": []
+   }
+  },
+  "0x17ad2e": {
+   "hex": "0x17ad2e",
+   "words": 177,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x17ad58)"
+   ],
+   "tags": [
+    "tw41"
+   ],
+   "tripwire": {
+    "k": 41,
+    "fired_on": []
+   }
+  },
+  "0x17aef2": {
+   "hex": "0x17aef2",
+   "words": 209,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.016
+    },
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": -0.006
+    }
+   },
+   "tags": []
+  },
+  "0x17afc3": {
+   "hex": "0x17afc3",
+   "words": 215,
+   "kind": "visa",
+   "profiles": {
+    "brit_plexi_nrm": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x17b09a": {
+   "hex": "0x17b09a",
+   "words": 199,
+   "kind": "visa",
+   "notes": [
+    "DDR move scan: not movable (rel branch out 0x17b1b4)"
+   ],
+   "tags": [
+    "tw42"
+   ],
+   "tripwire": {
+    "k": 42,
+    "fired_on": []
+   }
+  },
+  "0x17b161": {
+   "hex": "0x17b161",
+   "words": 464,
+   "kind": "visa",
+   "profiles": {
+    "probe_only": {
+     "share": 0.013
+    },
+    "brit_plexi_nrm": {
+     "share": 0.01,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x17b331": {
+   "hex": "0x17b331",
+   "words": 309,
+   "kind": "visa",
+   "tags": [
+    "tw43"
+   ],
+   "tripwire": {
+    "k": 43,
+    "fired_on": []
+   }
+  },
+  "0x17b578": {
+   "hex": "0x17b578",
+   "words": 76,
+   "kind": "visa",
+   "tags": [
+    "tw44"
+   ],
+   "tripwire": {
+    "k": 44,
+    "fired_on": []
+   }
+  },
+  "0x17b5c4": {
+   "hex": "0x17b5c4",
+   "words": 276,
+   "kind": "visa",
+   "tags": [
+    "tw45"
+   ],
+   "tripwire": {
+    "k": 45,
+    "fired_on": []
+   }
+  },
+  "0x600000": {
+   "hex": "0x600000",
+   "words": 1955,
+   "kind": "visa-ddr",
+   "profiles": {
+    "probe_only": {
+     "share": 0.06
+    },
+    "brit_plexi_nrm": {
+     "share": 0.065,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  }
+ }
+}
