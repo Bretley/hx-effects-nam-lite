@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HX Effects NAM Audition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0b0c0e; --panel: #141518; --panel-2: #1b1d21; --panel-3: #23262b; --line: #2b2e34; --line-2: #3a3e45;
+    --text: #eceef1; --muted: #8d939c; --faint: #5d626a; --accent: #3fb8ff; --warn: #ff6b5b; --ok: #46c37b; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .charity { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 10px 16px;
+    background: #3a2a06; border-bottom: 1px solid #6b4f12; color: #ffe7b0; font-size: 14px; line-height: 1.4; text-align: center; }
+  .charity a { color: #fff; text-decoration: underline; }
+  .charity a.give { text-decoration: none; background: #ffc23d; color: #1d1400; font-weight: 700; padding: 6px 14px; border-radius: 6px; white-space: nowrap; }
+  .charity a.give:hover { background: #ffd36e; }
+
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 16px; background: #08090a; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; letter-spacing: .4px; font-size: 13px; text-transform: uppercase; }
+  .brand small { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+  .grow { flex: 1; }
+  .btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 13px; font-size: 13px; }
+  .btn:hover:not(:disabled) { border-color: var(--line-2); background: var(--panel-3); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #04121c; font-weight: 700; }
+  .btn.t3k { background: #fff; border-color: #fff; color: #000; font-weight: 700; }
+  .to-page { font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
+  .me { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .me img, .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: var(--panel-3); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 12px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .note { font-size: 13px; color: var(--muted); }
+
+  .splash { text-align: center; padding: 36px 24px; }
+  .splash .logo { font-weight: 800; font-size: 34px; letter-spacing: 1px; margin-bottom: 14px; }
+  .splash p { max-width: 560px; margin: 0 auto 20px; font-size: 16px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; font-size: 13px; }
+  .tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #04121c; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .card { display: flex; flex-direction: column; text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 0; overflow: hidden; }
+  .card:hover { border-color: var(--line-2); }
+  .card[aria-current="true"] { border-color: var(--accent); }
+  .card .cover { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--panel-3); display: block; }
+  .card .body { padding: 9px 10px 10px; display: grid; gap: 4px; }
+  .card .title { font-weight: 600; font-size: 13.5px; line-height: 1.3; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; background: var(--panel-3); color: var(--muted); }
+  .by { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .by .av { width: 18px; height: 18px; }
+  .more { display: flex; align-items: center; justify-content: center; min-height: 120px; color: var(--accent); font-weight: 600; }
+  .empty { padding: 24px 8px; color: var(--muted); text-align: center; }
+
+  .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 2px 0; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::before { content: "▸"; color: var(--accent); width: 1em; }
+  .fold[open] > summary::before { content: "▾"; }
+  .fold-title { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 700; }
+  .fold[open] > summary { margin-bottom: 12px; }
+  .detail { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .tone-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .tone-head .cover { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 10px; background: var(--panel-3); }
+  .detail h3 { margin: 0 0 4px; font-size: 18px; }
+  .about-body { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; }
+  .about-body:not(:has(img)) { grid-template-columns: 1fr; }
+  @media (max-width: 560px) { .about-body { grid-template-columns: 1fr; } }
+  .about-body img.big { width: 160px; height: 160px; object-fit: cover; border-radius: 12px; }
+  .about-body .desc { margin-top: 0; }
+  .desc { font-size: 13.5px; color: #c9cdd3; white-space: pre-wrap; margin: 10px 0 0; }
+  .models { display: grid; gap: 6px; margin-top: 12px; }
+  .model { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; }
+  .model[aria-current="true"] { border-color: var(--ok); }
+  .model .name { flex: 1; min-width: 0; font-size: 13.5px; }
+  .model .why { font-size: 12px; color: var(--warn); }
+
+  .side { position: sticky; top: 12px; display: grid; gap: 12px; }
+  .side label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  .side input[type=number], .side input[type=text] { width: 100%; font: inherit; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; }
+  .side input[type=number] { width: 6em; }
+  .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); font-size: 13.5px; min-height: 1.5em; }
+  .status.ok { border-left: 3px solid var(--ok); }
+  .status.bad { border-left: 3px solid var(--warn); }
+  .now { font-size: 13.5px; }
+  .now b { color: var(--ok); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  ol.how { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+  ol.how b { color: var(--text); }
+  .foot { max-width: 1180px; margin: 0 auto; padding: 4px 16px 28px; font-size: 12px; color: var(--muted); }
+  .foot p { margin: 6px 0; }
+  details.log summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+  details.log pre { white-space: pre-wrap; font-size: 11.5px; max-height: 220px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="charity"><span>Find these tools useful? I'm collecting for <a href="https://www.nordoff-robbins.org.uk/" target="_blank" rel="noopener">Nordoff and Robbins</a>, the UK's music therapy charity. Donations go straight to them.</span><a class="give" href="https://www.nordoff-robbins.org.uk/donate/" target="_blank" rel="noopener">Donate to Nordoff and Robbins</a></div>
+<header class="topbar">
+  <span class="brand">HX Effects NAM Audition <small>with TONE3000</small></span>
+  <span class="grow"></span>
+  <span class="me" id="me" hidden></span>
+  <button class="btn t3k" id="browse" type="button" hidden>Browse TONE3000</button>
+  <button class="btn" id="signout" type="button" hidden>Sign out</button>
+  <a class="to-page" id="toSetup" href="#">Firmware: setup page →</a>
+  <a class="to-page" id="toBuilder" href="#">Presets: preset builder →</a>
+  <a class="to-page" href="../groove-editor/">Grooves: groove editor →</a>
+</header>
+
+<div class="wrap">
+  <main class="panel" id="main"></main>
+  <aside class="side">
+    <section class="panel">
+      <h2>Audition on your HX Effects</h2>
+      <ol class="how">
+        <li>Quit HX Edit; use <b>Chrome</b> or <b>Edge</b> with the unit on USB.</li>
+        <li>On the unit, add <b>NAM A2 Lite</b> (Distortion → Mono) and set its <b>Model</b> to the audition slot.</li>
+        <li>Pick a tone, then <b>Audition</b> a capture: it replaces what's in the slot while you play.</li>
+      </ol>
+      <label for="slot">Audition slot (1–21)</label>
+      <input type="number" id="slot" min="1" max="21" value="21">
+      <div class="status" id="status">Nothing sent yet.</div>
+      <p class="now" id="now"></p>
+    </section>
+    <section class="panel" id="keepBox" hidden>
+      <h2>Keep it</h2>
+      <p class="note">Copies the capture you're hearing into a slot of its own, so it stays when you audition the next one.</p>
+      <label for="keepSlot">Slot (1–21 for NAM's Model knob)</label>
+      <input type="number" id="keepSlot" min="1" max="128">
+      <label for="keepName">Name on the unit</label>
+      <input type="text" id="keepName" maxlength="60" spellcheck="false">
+      <p class="note" id="keepShows"></p>
+      <div class="row"><button class="btn primary" id="keep" type="button">Keep in this slot</button></div>
+    </section>
+    <details class="log"><summary>Technical details</summary><pre id="log"></pre></details>
+  </aside>
+</div>
+<div class="foot">
+  <p><img src="https://visitor-badge.laobi.icu/badge?left_text=visits&page_id=scottlynn73.hx-effects-nam-lite.audition" alt="page visits" height="20" referrerpolicy="no-referrer"></p>
+  <p>Tones, captures and images come from <a href="https://www.tone3000.com" target="_blank" rel="noopener">TONE3000</a>
+    and belong to their creators; this page loads them for your own use and keeps nothing. Your TONE3000 sign-in stays in this browser.</p>
+  <p>Unofficial: not affiliated with or endorsed by Line 6, Yamaha Guitar Group or TONE3000. Provided "as is", at your own
+    risk: see the <a href="https://github.com/scottlynn73/hx-effects-nam-lite#disclaimer">Disclaimer</a>.
+    <a href="https://github.com/scottlynn73/hx-effects-nam-lite">Source</a>. GPL-3.0-or-later.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/spark-md5/3.0.2/spark-md5.min.js"></script>
+<script>
+"use strict";
+// The setup page's files (flasher.js, nam2ir-core.js): beside this page's folder on the website, in web/ when served
+// from the repository (python3 -m http.server from the repo root).
+const LOCAL = location.pathname.includes("/tools/audition/");
+const WEB = LOCAL ? "../../web/" : "../";
+document.getElementById("toSetup").href = WEB;
+document.getElementById("toBuilder").href = "../preset-builder/";
+
+// ---------- TONE3000 (https://www.tone3000.com/api) ----------
+const API = "https://www.tone3000.com/api/v1";
+// TONE3000's publishable key (t3k_pub_…) for this site: meant for browser code and safe to publish. Never put the secret
+// key (t3k_cs_…) here or anywhere in the repo.
+const CLIENT_ID = "t3k_pub_1z5JkQvgD0UrtXQi6XkVJv-6e7WHijVk";
+const clientId = () => CLIENT_ID || localStorage.getItem("t3k_test_client_id") || "";
+const REDIRECT = location.origin + location.pathname;
+const TOK = "t3k_audition_tokens";
+
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "class") e.className = v; else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+}
+function log(m) { const p = $("log"); p.textContent += new Date().toISOString().slice(11, 19) + " " + m + "\n"; p.scrollTop = p.scrollHeight; }
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+function tokens() { try { return JSON.parse(localStorage.getItem(TOK) || "null"); } catch (e) { return null; } }
+function keepTokens(t) {
+  localStorage.setItem(TOK, JSON.stringify({ access: t.access_token, refresh: t.refresh_token, until: Date.now() + (t.expires_in - 60) * 1000 }));
+}
+async function tokenCall(body) {
+  const r = await fetch(`${API}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ...body, client_id: clientId() }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("TONE3000 sign-in: " + (j.error_description || j.error || r.status));
+  keepTokens(j);
+}
+async function accessToken() {
+  const t = tokens();
+  if (!t) return null;
+  if (Date.now() < t.until) return t.access;
+  try { await tokenCall({ grant_type: "refresh_token", refresh_token: t.refresh }); return tokens().access; }
+  catch (e) { log("refresh failed: " + e.message); localStorage.removeItem(TOK); return null; }
+}
+async function api(path) {
+  const a = await accessToken();
+  if (!a) { signedOut(); throw new Error("signed out"); }
+  const r = await fetch(path.startsWith("http") ? path : API + path, { headers: { Authorization: "Bearer " + a } });
+  if (r.status === 401) { localStorage.removeItem(TOK); signedOut(); throw new Error("signed out"); }
+  if (!r.ok) throw new Error(`TONE3000 answered ${r.status} for ${path.replace(API, "")}`);
+  return r;
+}
+// TONE3000's Select flow: its own sign-in and tone browser, then back here with ?code=…&tone_id=…
+async function goSelect() {
+  if (!clientId()) { status("bad", "This copy of the page has no TONE3000 key yet."); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  sessionStorage.setItem("t3k_verifier", verifier); sessionStorage.setItem("t3k_state", state);
+  const p = new URLSearchParams({
+    client_id: clientId(), redirect_uri: REDIRECT, response_type: "code", state, code_challenge_method: "S256",
+    code_challenge: b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+    prompt: "select_tone", format: "nam", architecture: "2", menubar: "true", preview: "true",
+  });
+  location.href = `${API}/oauth/authorize?${p}`;
+}
+async function comeBack() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error") && !q.has("canceled")) return null;
+  history.replaceState(null, "", REDIRECT);
+  if (q.get("state") !== sessionStorage.getItem("t3k_state")) { status("bad", "The TONE3000 sign-in didn't match this page: try again."); return null; }
+  if (q.get("error")) { status("bad", "TONE3000: " + q.get("error")); return null; }
+  if (q.get("code")) await tokenCall({ grant_type: "authorization_code", code: q.get("code"), code_verifier: sessionStorage.getItem("t3k_verifier"), redirect_uri: REDIRECT });
+  return q.get("tone_id");
+}
+
+// ---------- the page ----------
+const ui = { tab: "favorited", list: [], tone: null, models: [], user: null, listOpen: false, metaOpen: false };
+const TABS = [["favorited", "Favorites"], ["downloaded", "Downloaded"], ["created", "Created"], ["trending", "Trending"], ["latest", "Latest"]];
+const GEAR = { amp: "Amp", "amp-cab": "Amp + Cab", "full-rig": "Amp + Cab", pedal: "Pedal", outboard: "Outboard", cab: "Cabinet", space: "Space", experimental: "Experimental" };
+const usable = t => t && t.format === "nam" && (t.a2_models_count == null || t.a2_models_count > 0);
+const byline = u => h("span", { class: "by" }, u && u.avatar_url ? h("img", { class: "av", src: u.avatar_url, alt: "" }) : h("span", { class: "av" }),
+  "@" + ((u && u.username) || "?"));
+const cover = t => t.images && t.images[0] ? h("img", { class: "cover", src: t.images[0], alt: "" }) : h("div", { class: "cover" });
+const chips = t => h("span", { class: "chips" }, h("span", { class: "chip" }, GEAR[t.gear] || t.gear || "?"), h("span", { class: "chip" }, (t.format || "").toUpperCase()));
+
+function signedOut() {
+  $("me").hidden = $("browse").hidden = $("signout").hidden = true;
+  $("main").replaceChildren(h("div", { class: "splash" },
+    h("div", { class: "logo" }, "TONE3000"),
+    h("p", {}, "HX Effects NAM Audition has partnered with TONE3000 to give you access to a massive library of Neural Amp Modeler (NAM) captures and IRs of real analog gear, created by a global community of musicians."),
+    h("p", { class: "note" }, "Sign in to TONE3000, pick a tone, and hear its captures on your HX Effects while you play: no downloading, converting or importing by hand."),
+    clientId() ? "" : h("p", { class: "note" }, h("label", { for: "cidBox" }, "TONE3000 publishable key (t3k_pub_…) for this copy of the page: "),
+      h("input", { id: "cidBox", type: "text", spellcheck: "false", style: "width:100%;font:13px ui-monospace,monospace;padding:7px;margin-top:6px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:inherit",
+        onchange: e => { const v = e.target.value.trim(); if (v.startsWith("t3k_cs_")) { e.target.value = ""; status("bad", "That's the secret key: never put it in a web page."); return; } localStorage.setItem("t3k_test_client_id", v); } })),
+    h("button", { class: "btn primary", type: "button", onclick: goSelect }, "Continue")));
+}
+async function signedIn() {
+  $("browse").hidden = $("signout").hidden = false;
+  try {
+    ui.user = await (await api("/user")).json();
+    $("me").replaceChildren(ui.user.avatar_url ? h("img", { src: ui.user.avatar_url, alt: "" }) : "", "@" + ui.user.username);
+    $("me").hidden = false;
+  } catch (e) { log("user: " + e.message); }
+  drawMain();
+  loadTab(ui.tab);
+}
+async function loadTab(tab) {
+  ui.tab = tab; ui.list = null; drawMain();
+  try {
+    const path = tab === "trending" || tab === "latest" ? `/tones/${tab}` : `/tones/${tab}?page_size=50`;
+    const j = await (await api(path)).json();
+    if (ui.tab !== tab) return;
+    ui.list = (j.data || []).filter(usable);
+  } catch (e) { ui.list = []; log(tab + ": " + e.message); }
+  drawMain();
+}
+function drawMain() {
+  const tabs = h("div", { class: "tabs" }, TABS.map(([k, label]) =>
+    h("button", { type: "button", "aria-pressed": String(ui.tab === k), onclick: () => loadTab(k) }, label)));
+  let grid;
+  if (ui.list === null) grid = h("div", { class: "empty" }, "Loading…");
+  else {
+    grid = h("div", { class: "grid" }, ui.list.map(t => h("button", { class: "card", type: "button", "aria-current": String(!!ui.tone && ui.tone.id === t.id), onclick: () => openTone(t.id) },
+        cover(t),
+        h("span", { class: "body" }, h("span", { class: "title" }, t.title), chips(t), byline(t.user)))),
+      h("button", { class: "card more", type: "button", onclick: goSelect }, "Discover more on TONE3000 →"));
+    if (!ui.list.length) grid.prepend(h("div", { class: "empty" }, ui.tab === "trending" || ui.tab === "latest" ? "No NAM tones here right now." : "No NAM tones here yet: favorite some on TONE3000, or browse it."));
+  }
+  const label = (TABS.find(([k]) => k === ui.tab) || [, ""])[1];
+  const list = h("details", { class: "fold", open: ui.listOpen, ontoggle: e => { ui.listOpen = e.target.open; } },
+    h("summary", {}, h("span", { class: "fold-title" }, "Your tones on TONE3000"),
+      h("span", { class: "meta" }, ui.list ? `${label}: ${ui.list.length}` : label)),
+    tabs, grid);
+  $("main").replaceChildren(list, ui.tone ? drawTone() : h("p", { class: "note", style: "margin:14px 0 0" },
+    "Open your tones above, or use Browse TONE3000 at the top, to pick a tone."));
+}
+function drawTone() {
+  const t = ui.tone;
+  const desc = t.description ? h("p", { class: "desc" }, t.description.length > 600 ? t.description.slice(0, 600) + "…" : t.description) : "";
+  const models = h("div", { class: "models" }, ui.models === null ? h("div", { class: "note" }, "Loading its captures…")
+    : !ui.models.length ? h("div", { class: "note" }, "No A2 captures in this tone.")
+    : ui.models.map(m => h("div", { class: "model", "aria-current": String(cur && cur.model.id === m.id) },
+        h("span", { class: "name" }, m.name, m.why ? h("div", { class: "why" }, m.why) : ""),
+        h("button", { class: "btn primary", type: "button", disabled: busy || !!m.why, onclick: () => audition(m) }, "Audition"))));
+  // the tone's name, picture, type and creator stay in view (TONE3000's design requirements); the rest folds away
+  return h("section", { class: "detail" },
+    h("div", { class: "tone-head" }, cover(t),
+      h("div", {}, h("h3", {}, t.title), h("div", { class: "row", style: "margin-top:0" }, chips(t), byline(t.user)))),
+    h("details", { class: "fold about", open: ui.metaOpen, ontoggle: e => { ui.metaOpen = e.target.open; } },
+      h("summary", {}, h("span", { class: "fold-title" }, "About this tone")),
+      h("div", { class: "about-body" }, t.images && t.images[0] ? h("img", { class: "big", src: t.images[0], alt: "" }) : "",
+        h("div", {}, desc || h("p", { class: "note" }, "No description."),
+          h("p", { class: "meta" }, `Licence: ${t.license || "?"}`, " · ", h("a", { href: t.url, target: "_blank", rel: "noopener" }, "Open it on TONE3000 ↗"))))),
+    h("h2", { style: "margin-top:16px" }, "Captures"), models);
+}
+async function openTone(id) {
+  ui.models = null;
+  try {
+    ui.tone = await (await api(`/tones/${id}`)).json();
+    drawMain();
+    const j = await (await api(`/models?tone_id=${id}&architecture=2&page_size=100`)).json();
+    if (!ui.tone || ui.tone.id !== +id) return;
+    ui.models = j.data || [];
+  } catch (e) { ui.models = []; status("bad", "Couldn't open that tone: " + e.message); }
+  drawMain();
+  $("main").querySelector(".detail")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ---------- the unit (web/flasher.js, the setup page's USB code) ----------
+let busy = false, cur = null;     // cur: { model, tone, samples, md5, name } in the audition slot
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function status(kind, msg) { const s = $("status"); s.className = "status" + (kind ? " " + kind : ""); s.textContent = msg; }
+const slotOf = id => { const n = parseInt($(id).value, 10); return n >= 1 && n <= (id === "slot" ? 21 : 128) ? n : null; };
+const AUD = "t3k_audition_md5";   // what this page last wrote into the audition slot: it may be replaced without asking
+function session(fn) {
+  if (!navigator.usb) throw Object.assign(new Error("This browser can't reach USB devices: use Chrome or Edge."), { code: "nousb" });
+  return FLASHER.irSession({ usb: navigator.usb, log: m => log(String(m).trim()) }, fn);
+}
+function usbError(e) {
+  return e.code === "busy" ? "Another program is using the HX Effects: quit HX Edit and Line 6 Updater, then try again."
+    : e.code === "cancel" ? "No device was picked." : e.message;
+}
+function relock() { drawMain(); $("keep").disabled = busy; }
+
+async function convert(m) {
+  if (m.wav) return m;
+  const text = await (await api(m.model_url)).text();
+  const c = NAM2IR.convert(text, { match: true });
+  const u8 = c.wav instanceof Uint8Array ? c.wav : new Uint8Array(c.wav);
+  m.samples = FLASHER.wavSamples(u8);
+  m.md5 = SparkMD5.ArrayBuffer.hash(m.samples.buffer.slice(m.samples.byteOffset, m.samples.byteOffset + m.samples.byteLength));
+  m.info = c.info; m.wav = c.wav;
+  log(`${m.name}: converted${c.info.slimmable ? " (its Lite part)" : ""}, level matched ${c.info.matchDb == null ? "" : c.info.matchDb.toFixed(1) + " dB"}`);
+  return m;
+}
+async function audition(m) {
+  const slot = slotOf("slot");
+  if (!slot) { status("bad", "Choose an audition slot from 1 to 21."); return; }
+  if (busy) return;
+  busy = true; relock();
+  try {
+    status("", `Getting “${m.name}” from TONE3000…`);
+    try { await convert(m); }
+    catch (e) { m.why = "Can't play on the HX Effects: " + e.message; status("bad", m.why); return; }
+    status("", `Sending it to slot ${slot}… (pick the HX Effects if the browser asks)`);
+    const name = m.name.trim().slice(0, 60);
+    let refused = false;
+    await session(async a => {
+      const old = (await a.list()).find(e => e.slot === slot && e.md5);
+      if (old && old.md5 !== localStorage.getItem(AUD + slot) && old.md5 !== m.md5 &&
+          !confirm(`Slot ${slot} holds “${old.name}”. Auditioning replaces it, and it's gone from the unit unless you have a copy. Use slot ${slot}?`)) { refused = true; return; }
+      if (!old || old.md5 !== m.md5) await a.put(slot, m.samples, name, m.md5, sleep);
+    });
+    if (refused) { status("", "Nothing sent. Pick another audition slot."); return; }
+    localStorage.setItem(AUD + slot, m.md5);
+    cur = { model: m, tone: ui.tone, slot };
+    status("ok", `Now in slot ${slot}: play it with NAM A2 Lite on Model ${slot}.`);
+    $("now").replaceChildren("Hearing ", h("b", {}, m.name), ` from ${ui.tone.title} by @${(ui.tone.user || {}).username || "?"}.`);
+    $("keepBox").hidden = false;
+    $("keepName").value = name; showKeepName();
+  } catch (e) { log("audition: " + (e.stack || e.message)); status("bad", "Stopped: " + usbError(e)); }
+  finally { busy = false; relock(); }
+}
+function showKeepName() { const n = $("keepName").value.trim(); $("keepShows").textContent = n ? `NAM's Model knob shows “${n.slice(0, 9)}”.` : ""; }
+$("keepName").addEventListener("input", showKeepName);
+$("keep").addEventListener("click", async () => {
+  const slot = slotOf("keepSlot"), name = $("keepName").value.trim();
+  if (!cur) return;
+  if (!slot) { status("bad", "Choose a slot to keep it in."); return; }
+  if (slot === cur.slot) { status("bad", "That's the audition slot: choose another, or the next audition replaces it."); return; }
+  if (!name) { status("bad", "Give it a name."); return; }
+  if (busy) return;
+  busy = true; relock();
+  try {
+    let refused = false;
+    status("", `Copying it to slot ${slot}…`);
+    await session(async a => {
+      const old = (await a.list()).find(e => e.slot === slot && e.md5);
+      if (old && !confirm(`Slot ${slot} holds “${old.name}”. Replace it with “${name}”?`)) { refused = true; return; }
+      await a.put(slot, cur.model.samples, name, cur.model.md5, sleep);
+    });
+    status(refused ? "" : "ok", refused ? "Nothing kept." : `Kept: slot ${slot} holds “${name}”, checked by reading it back.`);
+  } catch (e) { log("keep: " + (e.stack || e.message)); status("bad", "Stopped: " + usbError(e)); }
+  finally { busy = false; relock(); }
+});
+$("slot").addEventListener("change", () => { if (!slotOf("slot")) status("bad", "Choose an audition slot from 1 to 21."); });
+$("browse").addEventListener("click", goSelect);
+$("signout").addEventListener("click", () => { localStorage.removeItem(TOK); ui.tone = null; status("", "Signed out of TONE3000 on this page."); signedOut(); });
+
+const loadScript = src => new Promise((ok, fail) => { const s = h("script", { src }); s.onload = ok; s.onerror = () => fail(new Error("could not load " + src)); document.head.append(s); });
+(async () => {
+  try { await Promise.all([loadScript(WEB + "flasher.js"), loadScript(WEB + "nam2ir-core.js")]); }
+  catch (e) { $("main").textContent = "This page couldn't load its files: " + e.message; return; }
+  let tone = null;
+  try { tone = await comeBack(); } catch (e) { status("bad", e.message); }
+  if (!tokens()) { signedOut(); return; }
+  await signedIn();
+  if (tone) openTone(tone);
+})();
+</script>
+</body>
+</html>

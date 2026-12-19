@@ -54,6 +54,13 @@ MIDI loops, and sends them to the unit (the Groove knob's User setting).
 </tr>
 </table>
 
+**[NAM audition](https://scottlynn73.github.io/hx-effects-nam-lite/audition/), with
+[TONE3000](https://www.tone3000.com)**: sign in to TONE3000, the community library of NAM captures of real gear, pick a
+tone, and hear its captures on your HX Effects while you play. Each one replaces the last in one User IR slot (21 by
+default), already converted and level-matched, so there's no downloading, converting or importing by hand; **Keep**
+copies the one you like into a slot of its own. Needs Chrome or Edge with the unit on USB, HX Edit closed, and a free
+TONE3000 account.
+
 Prefer a terminal? The same firmware can be built and flashed from this repo: see [Manual install](#manual-install).
 
 > [!WARNING]
@@ -297,6 +304,10 @@ Live editing in the [preset builder](https://scottlynn73.github.io/hx-effects-na
 and block on/off stay in sync between the browser and the unit, is the work of
 **[GreyFettle](https://github.com/greyfettle)** ([pull request
 6](https://github.com/scottlynn73/hx-effects-nam-lite/pull/6)). Thank you for building it and sharing it.
+
+The NAM audition page uses the [TONE3000](https://www.tone3000.com) API: the tones, captures and pictures are
+TONE3000's and their creators', loaded in your browser at the time and never stored in this repo or on its website.
+Thank you to TONE3000 for the API and to the creators for sharing their captures.
 
 Drum Chapel's Acoustic kit is [Naked Drums](https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums) by
 Wilkinson Audio (CC BY 4.0), converted to SFZ by kinwie. Thank you for making it free.
