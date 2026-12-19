@@ -28,38 +28,42 @@ through the Bolt, Rocket!, Quality Polis, Garrrry Tank or Bam Crusher effects. P
 
 ## Get started
 
-Three pages do everything in your browser (Chrome or Edge, Mac or Windows). Nothing is installed and nothing is
+Four pages do everything in your browser (Chrome or Edge, Mac or Windows). Nothing is installed and nothing is
 uploaded.
 
 **[▶ Video tutorial](https://www.youtube.com/watch?v=yktLS1vPSZ4)**: how to set it up and run it, step by step.
 
+**[▶ NAM audition tutorial](https://youtu.be/CRfiC2H_AFI)**: trying TONE3000 captures on the unit with the audition
+page.
+
 <table>
 <tr>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/"><img src="docs/images/setup-page.jpg" alt="The setup page"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/">Setup page</a></b>: makes the firmware from Line 6's
 file, installs it over USB, and converts and sends your NAM captures.
 </td>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/"><img src="docs/images/preset-builder.jpg" alt="The preset builder"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/">Preset builder</a></b>: builds presets
 with NAM, the amps, the cabs and the effects (HX Edit can't) and sends them to the unit.
 </td>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/"><img src="docs/images/groove-editor.jpg" alt="The groove editor"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/">Groove editor</a></b>: designs up to 20
 drum patterns for Drum Chapel in any time signature, sixteenth by sixteenth, previews them with the unit's kits, takes
 MIDI loops, and sends them to the unit (the Groove knob's User setting).
 </td>
+<td width="25%" valign="top">
+<a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/"><img src="docs/images/audition.jpg" alt="The NAM audition page"></a><br>
+<b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/">NAM audition</a></b>: sign in to
+<a href="https://www.tone3000.com">TONE3000</a>, pick a tone, and hear its captures on the unit while you play, each
+one converted, level-matched and swapped into one IR slot (21 by default) with no downloading or importing by hand;
+<b>Keep</b> saves the one you like into a slot of its own. Needs a free TONE3000 account.
+<a href="https://youtu.be/CRfiC2H_AFI">▶ Tutorial</a>.
+</td>
 </tr>
 </table>
-
-**[NAM audition](https://scottlynn73.github.io/hx-effects-nam-lite/audition/), with
-[TONE3000](https://www.tone3000.com)**: sign in to TONE3000, the community library of NAM captures of real gear, pick a
-tone, and hear its captures on your HX Effects while you play. Each one replaces the last in one User IR slot (21 by
-default), already converted and level-matched, so there's no downloading, converting or importing by hand; **Keep**
-copies the one you like into a slot of its own. Needs Chrome or Edge with the unit on USB, HX Edit closed, and a free
-TONE3000 account.
 
 Prefer a terminal? The same firmware can be built and flashed from this repo: see [Manual install](#manual-install).
 
