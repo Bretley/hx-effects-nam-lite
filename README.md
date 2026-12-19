@@ -26,6 +26,11 @@ through the Bolt, Rocket!, Quality Polis, Garrrry Tank or Bam Crusher effects. P
 
 **No firmware is hosted here.** You build it yourself, on your own computer, from Line 6's stock 3.80.0 file.
 
+**Made and maintained by [scottlynn73](https://github.com/scottlynn73)**: the HX Effects port, the new amps, cabs and
+effects, and the four web pages. Built on [nocaseguy](https://github.com/nocaseguy)'s
+[hx-stomp-nam-lite](https://github.com/nocaseguy/hx-stomp-nam-lite) (see [Thanks](#thanks)); contributions are welcome
+as issues and pull requests.
+
 ## Get started
 
 Four pages do everything in your browser (Chrome or Edge, Mac or Windows). Nothing is installed and nothing is
@@ -318,6 +323,7 @@ Wilkinson Audio (CC BY 4.0), converted to SFZ by kinwie. Thank you for making it
 
 ## Licence
 
-GPL‑3.0‑or‑later, as the upstream project, for the tools, pages and documentation. No Line 6 code or firmware is
+Copyright © 2026 [scottlynn73](https://github.com/scottlynn73), owner and maintainer of this repository; the parts
+taken from hx-stomp-nam-lite remain © their author (see `NOTICE`). GPL‑3.0‑or‑later, as the upstream project, for the tools, pages and documentation. No Line 6 code or firmware is
 included; the preset builder's extracted model list is described in the copyright notice. The demo captures in
 `captures/` are my own and may be used freely.

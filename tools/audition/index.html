@@ -97,6 +97,9 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
   ol.how { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
   ol.how b { color: var(--text); }
+  .tutorial { margin: 10px 0 12px; font-size: 13px; color: var(--muted); }
+  .tutorial a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .tutorial a:hover { text-decoration: underline; }
   .foot { max-width: 1180px; margin: 0 auto; padding: 4px 16px 28px; font-size: 12px; color: var(--muted); }
   .foot p { margin: 6px 0; }
   details.log summary { cursor: pointer; font-size: 12px; color: var(--muted); }
@@ -126,6 +129,8 @@
         <li>On the unit, add <b>NAM A2 Lite</b> (Distortion → Mono) and set its <b>Model</b> to the audition slot.</li>
         <li>Pick a tone, then <b>Audition</b> a capture: it replaces what's in the slot while you play.</li>
       </ol>
+      <p class="tutorial"><a href="https://youtu.be/CRfiC2H_AFI" target="_blank" rel="noopener">▶ Video tutorial</a>: how to
+        use this page (opens in a new tab).</p>
       <label for="slot">Audition slot (1–21)</label>
       <input type="number" id="slot" min="1" max="21" value="21">
       <div class="status" id="status">Nothing sent yet.</div>
@@ -150,6 +155,7 @@
     and belong to their creators; this page loads them for your own use and keeps nothing. Your TONE3000 sign-in stays in this browser.</p>
   <p>Unofficial: not affiliated with or endorsed by Line 6, Yamaha Guitar Group or TONE3000. Provided "as is", at your own
     risk: see the <a href="https://github.com/scottlynn73/hx-effects-nam-lite#disclaimer">Disclaimer</a>.
+    By <a href="https://github.com/scottlynn73">scottlynn73</a>.
     <a href="https://github.com/scottlynn73/hx-effects-nam-lite">Source</a>. GPL-3.0-or-later.</p>
 </div>
 
