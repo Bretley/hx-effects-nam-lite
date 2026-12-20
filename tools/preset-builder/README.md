@@ -89,10 +89,11 @@ while the block is on and dim while it is off. Everything below travels both way
   where path B leaves and rejoins path A: drag the two points on the diagram (or use the dropdowns). Click a point
   for its settings: the split's Balance A/B, and the merge's A/B Level and Pan, B Polarity and output Level.
 - **Snapshots**: the four snapshot buttons above the chain pick the one you're editing (and the one the unit opens
-  on); rename it in the box next to them. A block's On/Bypassed is per snapshot. Turn **Snapshot bypass** off on a
-  block to keep it the same in every snapshot.
-- **Footswitch** and **MIDI bypass CC** per block (several blocks may share a footswitch).
-- **Knob controllers**: under each knob, Fixed, Snapshots (a value per snapshot: set it with the knob in each
+  on); rename it in the box next to them. A block's On/Bypassed is per snapshot; a block's **On/off by** row sets what switches it:
+  Snapshots (yes, or no to keep it the same in every snapshot), a footswitch and a MIDI CC, together if you like. A knob changed on Snapshot 2, 3 or 4 becomes **Per
+  snapshot**; a NAM block's Model is one capture (use a NAM block per capture and switch them).
+- **Footswitch** and **MIDI CC** for a block's on/off, in its On/off by row (several blocks may share a footswitch).
+- **Knob controllers**: under each knob, Fixed, Per snapshot (a value per snapshot: set it with the knob in each
   snapshot), EXP 1/2, FS1–6 (switches between Min and Max) or MIDI CC (with Min and Max).
 - **IR blocks** list the IRs on the unit by name (read over USB).
 
