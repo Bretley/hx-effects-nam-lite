@@ -84,6 +84,19 @@
 
   /* ---- toolbar: snapshots + DSP ---- */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; }
+  .snap-latch { font-size: 12px; color: var(--muted); }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  dialog.unit.guide { max-width: 860px; max-height: calc(100vh - 40px); }
+  dialog.guide h3 { margin: 16px 0 4px; font-size: 15px; }
+  dialog.guide figure { margin: 8px 0; }
+  dialog.guide figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  dialog.guide figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  dialog.guide .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog.guide table { border-collapse: collapse; font-size: 13px; margin: 6px 0; width: 100%; }
+  dialog.guide th, dialog.guide td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  dialog.guide .callout { border: 1px solid var(--accent); border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+  dialog.guide .row-btns { position: sticky; bottom: -18px; background: var(--panel); padding: 10px 0 0; }
+  @media (max-width: 640px) { dialog.guide .shots { grid-template-columns: 1fr; } }
   .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
   .seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 600;
     letter-spacing: .3px; color: var(--muted); }
@@ -865,6 +878,9 @@ function renderToolbar() {
     el("label", { class: "visually-hidden", for: "snapName" }, "Snapshot name"),
     el("input", { id: "snapName", class: "mini", maxlength: "10", value: sn.names[sn.cur], spellcheck: "false", title: "Rename this snapshot",
       oninput: e => { sn.names[sn.cur] = e.target.value; save(); }, onchange: () => render() }),
+    el("button", { class: "btn small", onclick: snapshotGuide, title: "A worked example, with a preset you can send to the unit" }, "How snapshots work"),
+    el("span", { class: "snap-latch", title: "Without it, the snapshot footswitches don't stay on the snapshot you pick" },
+      "On the unit: set snapshots to latching in Global Settings."),
     el("div", { class: "dsp", title: "Estimated from each model's load; both paths share the one DSP" +
         (pl.swap ? `. Includes ${pl.swap}% for copying ${pl.overlays} overlay effects in on every cycle (${OVERLAY_SWAP}% each with two or more)` : "") },
       el("span", { class: "label-xs" }, "DSP"),
@@ -1359,6 +1375,88 @@ function emptyEditor() {
 }
 function clearAll() {
   if (!state.rows.flat().some(Boolean) || confirm("Clear all blocks?")) { emptyEditor(); render(); }
+}
+
+// ---------- the snapshots guide: a worked example (snapshot-example.json, pictures in guide/) ----------
+// Opens the example in the editor, on the build the page is set to. False if the person keeps what they have.
+async function openExample() {
+  const dirty = state.rows.flat().some(Boolean) && editorSig() !== ui.cleanSig;
+  if (dirty && !confirm("Open the snapshot example? What's in the editor now hasn't been sent or saved and will be replaced.")) return false;
+  let j;
+  try { j = await (await fetch("snapshot-example.json", { cache: "no-cache" })).json(); }
+  catch (e) { toast("Couldn't load the example: " + e.message); return false; }
+  const build = state.build;
+  if (!adoptState({ ...j.state, build })) { toast("The example can't be read."); return false; }
+  // NAM A2 Lite isn't in the stock firmware: there its model id is Regal Bass DI
+  if (state.rows[0].filter(b => b && byId[b.model] && byId[b.model].name === "NAM A2 Lite").length !== 2) {
+    toast(`The example needs NAM A2 Lite, which the ${BUILDS[build]} doesn't have.`); emptyEditor(); render(); return false;
+  }
+  state.unitSlot = undefined;
+  setSnapshot(0);
+  ui.cleanSig = editorSig();
+  return true;
+}
+function snapshotGuide() {
+  const dlg = el("dialog", { class: "unit wide guide" });
+  const fig = (src, cap) => el("figure", {}, el("img", { src: "guide/" + src, alt: cap, loading: "lazy" }), el("figcaption", {}, cap));
+  const close = () => dlg.close();
+  dlg.append(
+    el("h2", {}, "Snapshots: a worked example"),
+    el("p", {}, "A snapshot is one setting of the same preset: which blocks are on, and the value of any knob you choose. " +
+      "Switching snapshots changes them at once, without the gap of changing presets. This example sets up four: " +
+      "a clean amp, a drive amp, the drive amp louder with delay, and the clean amp with delay and a big reverb."),
+    el("div", { class: "callout" }, el("strong", {}, "On the unit first: "),
+      "set snapshots to latching in the unit's Global Settings, or the snapshot footswitches won't stay on the snapshot you pick."),
+
+    el("h3", {}, "1. Put in the blocks"),
+    el("p", {}, "Click a model to put it in the selected place. The example uses four: NAM A2 Lite with capture 1 (a clean amp), " +
+      "a second NAM A2 Lite with capture 2 (a drive amp), Simple Delay and Ganymede."),
+
+    el("h3", {}, "2. Name the snapshots"),
+    el("p", {}, "Click a snapshot in the Snapshot bar and type its name in the box beside it (up to 10 letters): CLEAN, CRUNCH, LEAD, AMBIENT."),
+
+    el("h3", {}, "3. Pick what's on in each snapshot"),
+    el("p", {}, "Click a snapshot, then click a block's power button to switch it on or off for that snapshot only. " +
+      "Lit blocks are on; dashed ones are off. Here's each snapshot of the example:"),
+    el("div", { class: "shots" },
+      fig("snap1.jpg", "CLEAN: clean amp and reverb"),
+      fig("snap2.jpg", "CRUNCH: drive amp and reverb"),
+      fig("snap3.jpg", "LEAD: drive amp, delay and reverb"),
+      fig("snap4.jpg", "AMBIENT: clean amp, delay and more reverb")),
+    el("table", {},
+      el("tr", {}, el("th", {}, ""), ["CLEAN", "CRUNCH", "LEAD", "AMBIENT"].map(n => el("th", {}, n))),
+      [["NAM (capture 1, clean)", "on", "off", "off", "on"], ["NAM (capture 2, drive)", "off", "on", "on", "off"],
+       ["Simple Delay", "off", "off", "on", "on"], ["Ganymede", "on", "on", "on", "on"],
+       ["Ganymede Mix", "20%", "20%", "25%", "60%"], ["Drive amp Ch Vol", "5.0", "5.0", "6.5", "5.0"]]
+        .map(r => el("tr", {}, r.map((c, i) => el(i ? "td" : "th", {}, c))))),
+
+    el("h3", {}, "4. Change knobs for one snapshot"),
+    el("p", {}, "Turn a knob while Snapshot 2, 3 or 4 is selected and it becomes ", el("em", {}, "Per snapshot"),
+      ": the change is for that snapshot only, and the values for all four show under the knob. In the example the drive amp's " +
+      "Ch Vol goes up to 6.5 in LEAD, and Ganymede's Mix goes up in AMBIENT. On Snapshot 1, pick Per snapshot from the menu " +
+      "under the knob first. Set it back to Fixed to use one value everywhere."),
+    fig("block.jpg", "The drive amp in LEAD: on/off by Snapshots, capture 2, and Ch Vol Per snapshot (1: 5.0, 2: 5.0, 3: 6.5, 4: 5.0)"),
+
+    el("h3", {}, "5. On/off by"),
+    el("p", {}, el("em", {}, "Snapshots: yes"), " (the usual) lets each snapshot switch the block. Click it for ",
+      el("em", {}, "Snapshots: no"), " to keep the block the same in every snapshot, for example a block you'd rather switch with a " +
+      "Footswitch or a MIDI CC on that row. Snapshots don't need a footswitch: the unit's own snapshot switching does it."),
+
+    el("h3", {}, "6. Send it and try it"),
+    el("p", {}, "Send to unit writes the preset with its snapshots. On the unit, switch snapshots and listen: CLEAN to CRUNCH " +
+      "changes amp, LEAD is louder with delay, AMBIENT is clean with a long wash."),
+    el("p", {}, "To check the unit behaves as described, send this example. It uses the NAM captures in IR slots 1 and 2, " +
+      "so load a clean capture into slot 1 and a drive capture into slot 2 first (or change the Model menus after opening it)."),
+
+    el("div", { class: "row-btns" },
+      el("button", { class: "btn", onclick: close }, "Close"),
+      el("button", { class: "btn", onclick: async () => { if (await openExample()) { close(); toast("Opened the snapshot example: click the snapshots to see each one."); } } },
+        "Open the example"),
+      el("button", { class: "btn primary", onclick: async () => { if (await openExample()) { close(); unitDialog(); } } },
+        "Send the example to the unit")));
+  document.body.append(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  dlg.showModal();
 }
 
 // ---------- .hlx export / import (HX Edit's preset files) ----------

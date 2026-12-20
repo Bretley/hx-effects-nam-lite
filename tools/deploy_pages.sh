@@ -6,7 +6,8 @@
 # flasher.js one folder up on the site), so the site is now assembled here instead, one commit on top of gh-pages.
 set -e
 cd "$(git rev-parse --show-toplevel)"
-BUILDER="index.html preset-core.js fw-reader.js fw-catalog.js real-names.js fair-costs.js live.js README.md"
+BUILDER="index.html preset-core.js fw-reader.js fw-catalog.js real-names.js fair-costs.js live.js README.md snapshot-example.json
+  guide/snap1.jpg guide/snap2.jpg guide/snap3.jpg guide/snap4.jpg guide/block.jpg"
 EDITOR="index.html groove-core.js beats.js"            # and every file in tools/groove-editor/sounds/
 AUDITION="index.html"                                  # tools/audition/: the NAM audition page (TONE3000)
 

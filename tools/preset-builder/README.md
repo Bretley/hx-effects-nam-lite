@@ -92,6 +92,9 @@ while the block is on and dim while it is off. Everything below travels both way
   on); rename it in the box next to them. A block's On/Bypassed is per snapshot; a block's **On/off by** row sets what switches it:
   Snapshots (yes, or no to keep it the same in every snapshot), a footswitch and a MIDI CC, together if you like. A knob changed on Snapshot 2, 3 or 4 becomes **Per
   snapshot**; a NAM block's Model is one capture (use a NAM block per capture and switch them).
+  **How snapshots work** (in the snapshot bar) is a worked example with pictures: four snapshots switching two NAM
+  captures, a delay and a reverb. **Send the example to the unit** sends it so you can hear each snapshot (it uses the
+  captures in IR slots 1 and 2). On the unit, set snapshots to latching in Global Settings.
 - **Footswitch** and **MIDI CC** for a block's on/off, in its On/off by row (several blocks may share a footswitch).
 - **Knob controllers**: under each knob, Fixed, Per snapshot (a value per snapshot: set it with the knob in each
   snapshot), EXP 1/2, FS1–6 (switches between Min and Max) or MIDI CC (with Min and Max).
