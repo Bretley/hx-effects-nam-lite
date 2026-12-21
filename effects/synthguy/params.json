@@ -1,0 +1,15 @@
+{
+  "id": "synthguy",
+  "display_name": "Synth Guy",
+  "parameters": [
+    {"id": "time", "display": "Time", "type": "continuous", "min": 0.1, "max": 4, "default": 0.5, "unit": "s (one beat)", "smoothing": "next block (BPM rounded to 0.01)"},
+    {"id": "pattern", "display": "Pattern", "type": "integer", "min": 0, "max": 19, "default": 0, "unit": "", "smoothing": "next step"},
+    {"id": "cutoff", "display": "Cutoff", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "0.5 = the patch's; +-54 semitones", "smoothing": "next block"},
+    {"id": "reso", "display": "Reso", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "0.5 = the patch's", "smoothing": "next block"},
+    {"id": "decay", "display": "Decay", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "0.5 = the patch's; +-16 time steps", "smoothing": "next block"},
+    {"id": "glide", "display": "Glide", "type": "continuous", "min": 0, "max": 1, "default": 0, "unit": "0 = the patch's", "smoothing": "next block"},
+    {"id": "transpose", "display": "Transpose", "type": "integer", "min": 0, "max": 24, "default": 12, "unit": "semitones - 12", "smoothing": "next block"},
+    {"id": "level", "display": "Level", "type": "continuous", "min": 0, "max": 1, "default": 0.5, "unit": "x (shown as %)", "smoothing": "next block"},
+    {"id": "patch", "display": "Patch", "type": "integer", "min": 0, "max": 11, "default": 0, "unit": "0 = the pattern's, 1..11 built-in", "smoothing": "next block"}
+  ]
+}
