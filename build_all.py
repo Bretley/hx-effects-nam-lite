@@ -63,7 +63,7 @@ TOOLS = os.path.join(HERE, 'tools')
 for p in ('tools', 'tools/sharc', 'effects/metronome/sharc', 'effects/geiger/sharc', 'effects/common',
           'effects/commander/sharc', 'effects/corrupt/sharc', 'effects/probe/sharc', 'effects/ottobit/sharc', 'effects/syntax/sharc', 'effects/doomchug/sharc',
           'effects/purewhitey/sharc', 'effects/greasy/sharc', 'effects/drumchapel/sharc', 'effects/drumchapel', 'effects/bethblahem/sharc',
-          'effects/puggy/sharc', 'effects/hostprobe/sharc'):
+          'effects/puggy/sharc', 'effects/hostprobe/sharc', 'effects/synthguy/sharc', 'effects/synthguy'):
     sys.path.insert(0, os.path.join(HERE, p))
 
 import build_click as bc  # noqa: E402
@@ -203,6 +203,20 @@ DRUMCHAPEL_PARAMS = (   # slot 1 is Time with the tempo-sync pair (sync_knob_par
     (9, 13, 'HD2_AmpLine6Clarity', 'ChVol', 'Level', 'Level', 'percent', (0.0, 1.0), 0.5),
 )
 assert len(DRUMCHAPEL_GROOVES) == 13 and len(DRUMCHAPEL_KITS) == 7
+# Synth Guy (effects/synthguy): a synth step sequencer, its notes and patches in User IR slot 120 (the Synth Guy editor)
+SYNTHGUY_BUILTINS = ['Fat Lead', 'Big Bass', 'Acid', 'Berlin', 'Sync Lead', 'Brass', 'Pluck', 'Reese', 'Wobble', 'Chip',
+                     'Doom Synth']                  # = synthguy.c BUILTIN
+SYNTHGUY_PARAMS = (     # slot 1 is Time with the tempo-sync pair (sync_knob_params); the kernel reads words 5..11, 13, 14
+    (2, 6,  'HD2_DelayMultiPassMono', 'Pattern', 'Pattern', 'Pattern', LIST, {k: str(k + 1) for k in range(20)}, 0),
+    (3, 14, 'HD2_TremoloPatternMono', 'Step1', 'Patch', 'Patch', LIST, dict(enumerate(['Pattern'] + SYNTHGUY_BUILTINS)), 0),
+    (4, 7,  'HD2_AmpLine6Clarity', 'Drive', 'Cutoff', 'Cutoff', 'knob', (0.0, 1.0), 0.5),
+    (5, 8,  'HD2_AmpLine6Clarity', 'Bass', 'Reso', 'Reso', 'knob', (0.0, 1.0), 0.5),
+    (6, 9,  'HD2_AmpLine6Clarity', 'Mid', 'Decay', 'Decay', 'knob', (0.0, 1.0), 0.5),
+    (7, 10, 'HD2_AmpLine6Clarity', 'Treble', 'Glide', 'Glide', 'knob', (0.0, 1.0), 0.0),
+    (8, 11, 'HD2_DelayCrissCrossMono', 'Shape', 'Transpose', 'Transp', LIST, {k: ('0' if k == 10 else f'{k - 10:+d}') for k in range(21)}, 10),
+    (9, 13, 'HD2_AmpLine6Clarity', 'ChVol', 'Level', 'Level', 'percent', (0.0, 1.0), 0.5),
+)
+assert len(SYNTHGUY_BUILTINS) == 11
 HOSTPROBE_RIG_PARAMS = (    # --dsprig: the Probe resident on Geiger's host (no tempo sync); the kernel reads words 6 and 13
     (1, 6,  'HD2_DelayMultiPassMono', 'Pattern', 'Mode', 'Mode', LIST, {0: 'Report', 1: 'Pass', 2: 'Load', 3: 'Noise'}, 0),
     (2, 13, 'HD2_AmpLine6Clarity', 'ChVol', 'Level', 'Level', 'percent', (0.0, 1.0), 0.25),
@@ -259,6 +273,11 @@ EFFECTS = {
                       params=HOSTPROBE_PARAMS, entry='OVL_ENTRY_HOSTPROBE', sync=True,
                       meta_drop=('followEnable', 'loadBypassed'), meta_type='digital', plain_delay=True,
                       sdram=0x10000),   # = hostprobe.h HOSTPROBE_SDR_REQ; worst 987 cycles in ssim
+    # Synth Guy on the mono Vintage Swell (the user's choice, 2026-12-21: Legacy Dig w/Mod has no mono version); an
+    # ordinary delay (block type 0x08, on no special-delay list, no followEnable), tempo-synced like Drum Chapel
+    'synthguy': dict(takeover='HD2_DelaySwellVintageDigitalMono', name='HD2_DelaySynthGuy', display='Synth Guy', cost=700,
+                     prim=0x012C,   # no stock model uses it, and it shares its routine with none that is used (2026-12-21)
+                     params=SYNTHGUY_PARAMS, entry='OVL_ENTRY_SYNTHGUY', sync=True),   # worst 3,689 cycles in ssim
     'purewhitey': dict(takeover='HD2_DistTycoctaviaFuzzMono', name='HD2_DistPureWhitey', display='Pure Whitey', cost=700, prim=0x2AAC,
                        params=PUREWHITEY_PARAMS, entry='OVL_ENTRY_PUREWHITEY'),   # worst 2,547 cycles in ssim; ring in DDR2
     # --dsprig: the host probe resident in Geiger's place (Block 3, no overlay swap), so it can measure the overlays;
@@ -274,7 +293,8 @@ BLOB0_WORDS_OVL = 0x7E000              # six host graphs and the overlay payload
 # The overlays (one shared internal region, swapped in by ovl_stub_kernel); those with a DDR2 ring take RING_N x NSLOTS words
 # each, above NAM's slots, in this order. With more overlays than Ottobit, Blob 0's buffer takes all the DDR2 left below
 # DDR2_LIMIT (the old Heap 6 end, under the User IR store at 0x2a912c) after NAM's slots and the rings.
-OVERLAYS = ('ottobit', 'syntax', 'doomchug', 'purewhitey', 'greasy', 'drumchapel', 'hostprobe', 'bethblahem', 'puggy')
+OVERLAYS = ('ottobit', 'syntax', 'doomchug', 'purewhitey', 'greasy', 'drumchapel', 'hostprobe', 'bethblahem', 'puggy',
+            'synthguy')
 # The cost the unit is told for each overlay effect (Entry 0 Table 1; NAM's DSP_COST scale, 75 units a measured
 # point). With two or more overlays in a preset, each is swapped in and out on every call: its code and data in, its
 # slots out. Since the streaming swap (2026-11-29) that is 2.63 cycles a word on the unit (2.70 worst; it was 29).
@@ -284,7 +304,8 @@ OVERLAYS = ('ottobit', 'syntax', 'doomchug', 'purewhitey', 'greasy', 'drumchapel
 # Chapel + Pure Whitey lock the DSP, 2026-11-18; that preset plays under the new swap.) Syntax and hostprobe are
 # not measured and keep their old charges.
 OVL_COST = dict(ottobit=600, syntax=1300, doomchug=450, bethblahem=550, puggy=500, greasy=500, drumchapel=1000,
-                purewhitey=550, hostprobe=1100)
+                purewhitey=550, hostprobe=1100,
+                synthguy=500)   # not measured yet: ssim's worst 3,689 + its swap (738 instructions, 140 data, 54 slot words), by the rule
 for _k in OVERLAYS:
     EFFECTS[_k]['cost'] = OVL_COST[_k]
 RING_OVERLAYS = ('ottobit', 'purewhitey')
@@ -513,7 +534,8 @@ def sync_knob_params(pa, e3, info, spec):
     return out
 
 
-DEFAULT_EXTRAS = ('commander', 'corrupt', 'ottobit', 'doomchug', 'purewhitey', 'greasy', 'drumchapel', 'bethblahem', 'puggy')   # what a plain build_all.py builds
+DEFAULT_EXTRAS = ('commander', 'corrupt', 'ottobit', 'doomchug', 'purewhitey', 'greasy', 'drumchapel', 'bethblahem', 'puggy',
+                  'synthguy')   # what a plain build_all.py builds
 
 
 def main():
@@ -684,9 +706,16 @@ def main():
                       f'bank {len(dc_bank)} words at DDR2 {dc_at:#x}')
                 print(f'[+] Drum Chapel samples and kits: {len(dc_samp)} words at DDR2 {dc_samp_at:#x} (the Acoustic kit\'s '
                       f'{dc.sampled()} of 5 hits, {len(dc.sample_words())} words; then the seven kits, {len(dc.kit_words())})')
+            sg_tab = []
+            if 'synthguy' in overlays:                  # Synth Guy's read-only tables (built-in patches and the rest)
+                sg = OVL_MODS['synthguy']
+                sg_tab = sg.table_words()
+                sg_at = base + len(curves) + len(dc_bank) + len(dc_samp)
+                sg.place_tables(sg.SPEC, sg_at)          # the same spec object ovl_stub_kernel.MEMBERS holds
+                print(f'[+] Synth Guy tables: {len(sg_tab)} words at DDR2 {sg_at:#x}')
             o_words, ovl = ovl_stub_kernel.layout([m[:4] for m in ovl_stub_kernel.MEMBERS],
-                                                  base + len(curves) + len(dc_bank) + len(dc_samp))
-            pad = curves + dc_bank + dc_samp + o_words
+                                                  base + len(curves) + len(dc_bank) + len(dc_samp) + len(sg_tab))
+            pad = curves + dc_bank + dc_samp + sg_tab + o_words
             geiger_kernel.EXT_CURVES = base
             ovl_stub_kernel.configure(**ovl)
             print(f'[+] Entry 4: inside Blob 0 at DDR2 {base:#x}: Geiger\'s curves ({len(curves)} words), '
@@ -845,6 +874,7 @@ def main():
                                    **({'grooves': dict(bank=dc_at, words=len(dc_bank), families=OVL_MODS['drumchapel'].families()),
                                        'samples': dict(addr=dc_samp_at, words=len(dc_samp), sampled=OVL_MODS['drumchapel'].sampled())}
                                       if 'drumchapel' in overlays else {}),
+                                   **({'synthguy': dict(tables=sg_at, words=len(sg_tab))} if 'synthguy' in overlays else {}),
                                    place=list(ovk[overlays[0]].places['b3']), names=overlays)
     manifest.update(blob0_words=blob0_words, checked=check)
     json.dump(manifest, open(manifest_path, 'w'), indent=1)

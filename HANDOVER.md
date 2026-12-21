@@ -1409,3 +1409,20 @@ a rerun changes 1,183 costs. After a recipe change, take over only what isn't a 
 
 **Live editing (2026-12-14).** Pull request 6 (GreyFettle's `tools/preset-builder/live.js`) is merged (d67512d) and
 deployed; the user tested it on the unit: all worked.
+
+## 2026-12-21: Synth Guy (branch synth-guy, not merged, not flashed)
+
+Synth Guy: a monophonic synth sequencer in place of the mono Vintage Swell (Delay › Mono), primitive 0x012c, its
+patterns and patches in User IR slot 120 (magic 6.0; silence if the slot isn't a valid bank). Plan and the numbers in
+docs/synthguy-plan.md; reference, tests and kernel in effects/synthguy/ (kernel 738 instructions, the overlay region's
+size, so the region doesn't grow; bit for bit in ssim, also interleaved with the other seven overlays); the page in
+tools/synthguy-editor/ (check_core.py: byte for byte vs notes.py, preview sample for sample vs the reference).
+
+**Bam Crusher now has 2 stutter-ring slots, not 4** (user's choice, 2026-12-21): the first build was 133 words over
+Blob 0, and two slots give Blob 0 4,096 more words (now 0x7f041 used of 0x80000, ~4,000 free: room for Bass Guy). A
+third Bam Crusher in one preset passes its input through. Ottobit's check: CHECK OK.
+
+`build.py full` → MD5 `76378643…` (763786438770efb197f554b0250b074b), verified ALL OK. **Not flashed.** Still to do
+when it's merged and played: web/recipe-full.bin and the setup page's MD5/PLAYED, the builder's fw-catalog.js entry
+for Synth Guy (by hand, see "Preset builder catalogue"), Synth Guy's OVL_COST (500, a guess) from the unit's reading,
+and deploy the editor page.

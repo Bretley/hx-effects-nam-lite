@@ -24,7 +24,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 for p in ('tools', 'tools/sharc', 'effects/metronome/sharc', 'effects/geiger/sharc', 'effects/common',
           'effects/commander/sharc', 'effects/corrupt/sharc', 'effects/ottobit/sharc', 'effects/syntax/sharc',
           'effects/doomchug/sharc', 'effects/purewhitey/sharc', 'effects/greasy/sharc', 'effects/drumchapel/sharc',
-          'effects/drumchapel', 'effects/bethblahem/sharc', 'effects/puggy/sharc', 'effects/hostprobe/sharc', '.'):
+          'effects/drumchapel', 'effects/bethblahem/sharc', 'effects/puggy/sharc', 'effects/hostprobe/sharc',
+          'effects/synthguy/sharc', 'effects/synthguy', '.'):
     sys.path.insert(0, os.path.join(ROOT, p))
 os.environ['NAM_DEVICE'] = 'effects'
 import build_all  # noqa: E402
@@ -60,6 +61,8 @@ if OVL:                                               # what the build set: the 
         if n == 'drumchapel' and OVL.get('grooves'):   # its grooves bank and samples, where the build put them
             samp_at = mod.place_bank(mod.SPEC, OVL['grooves']['bank'])
             assert 'samples' not in OVL or OVL['samples']['addr'] == samp_at
+        if n == 'synthguy' and OVL.get('synthguy'):      # its read-only tables, where the build put them
+            mod.place_tables(mod.SPEC, OVL['synthguy']['tables'])
         OVL_MEMBERS.append((n.upper(), mod.SPEC, 'b3', f'{n.upper()}_ENTRY'))
     ovl_stub_kernel.configure(code_n=OVL['code_n'], data0=OVL['data0'], members=OVL['members'], meter=OVL.get('meter', False))
 
@@ -232,9 +235,16 @@ if OVL:
         if dc_samp:
             check(b0[sm['addr'] - base: sm['addr'] - base + len(dc_samp)] == dc_samp and sm['addr'] - base + len(dc_samp) <= len(b0),
                   f'  its {len(dc_samp)} words are in Blob 0 at {sm["addr"] - base:#x}..{sm["addr"] - base + len(dc_samp):#x}, as converted')
-    o_words, o_cfg = ovl_stub_kernel.layout(OVL_MEMBERS, OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp))
-    want_pad = curves + dc_bank + dc_samp + o_words
-    what = "Geiger's curves, Drum Chapel's grooves" + (" and samples" if dc_samp else "") if gr else "Geiger's curves"
+    sgo = OVL.get('synthguy')
+    sg_tab = importlib.import_module('synthguy_kernel').table_words() if sgo else []
+    if sgo:
+        check(sgo['tables'] == OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp) and sgo['words'] == len(sg_tab)
+              and f'.equ T_SGT, {sgo["tables"]:#x}' in importlib.import_module('synthguy_kernel').SPEC.extra_equ,
+              f'Synth Guy tables: {len(sg_tab)} words at DDR2 {sgo["tables"]:#x} (after Drum Chapel\'s, the kernel\'s T_SGT)')
+    o_words, o_cfg = ovl_stub_kernel.layout(OVL_MEMBERS, OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp) + len(sg_tab))
+    want_pad = curves + dc_bank + dc_samp + sg_tab + o_words
+    what = ("Geiger's curves, Drum Chapel's grooves" + (" and samples" if dc_samp else "") if gr else "Geiger's curves") + \
+        (", Synth Guy's tables" if sg_tab else "")
     check(b0[t: t + len(want_pad)] == want_pad and o_cfg['members'] == OVL['members'],
           f'Blob 0 carries {what} and the overlays at {t:#x} ({len(want_pad)} words), as assembled')
     check(ctab == t + len(want_pad), '  right before the last composite table')
