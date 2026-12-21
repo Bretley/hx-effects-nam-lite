@@ -87,6 +87,10 @@ edits that haven't been sent or saved. **Copy a preset…** in the same window c
 it and with its name, into another slot: click the preset, then the slot (it asks first, and warns when that slot
 holds a preset), and it reads the copy back to check it. Footswitch LEDs are stored as the unit stores them: the block's colour, lit
 while the block is on and dim while it is off. Everything below travels both ways:
+- **Copy / Paste a block** (buttons in its settings, or Ctrl/Cmd-C and V): the copy keeps the model, knobs,
+  mono/stereo, snapshot on/off and knob controllers (not its footswitch or MIDI CC), and stays while you open another
+  preset, so blocks can move between presets. Pasting over a block asks first. **Clear all blocks** (under the chain)
+  takes every block out and keeps the snapshot names, commands and routing; **Clear** starts the whole preset again.
 - **Two paths**: path A and path B (the lower path) share nine places, as on the unit's screen: each place holds one block, on either path, so the two rows stagger. An empty place shows once, on the top line; drag a block below the line (or click ↓ Path B in its settings, or press ↓) to put it on path B. Split and Merge set
   where path B leaves and rejoins path A: drag the two points on the diagram (or use the dropdowns). Click a point
   for its settings: the split's Balance A/B, and the merge's A/B Level and Pan, B Polarity and output Level.

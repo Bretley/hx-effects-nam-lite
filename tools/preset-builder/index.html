@@ -934,6 +934,7 @@ function renderChain() {
     el("div", { class: "flow-foot" },
       el("span", { class: blockCount() >= BLOCK_LIMIT ? "over" : null, title: "The unit runs at most nine blocks per preset, path A and path B together" },
         `${blockCount()}/${BLOCK_LIMIT} blocks`),
+      blockCount() ? el("button", { class: "btn small danger", title: "Take every block out; snapshot names, commands and routing stay", onclick: clearBlocks }, "Clear all blocks") : null,
       el("span", {}, pathB ? "Path B (lower) runs in parallel:" : "Drag a block below the line (or ↓ Path B in its settings) for a parallel path B:"),
       el("label", {}, "Split", splitSel), el("label", {}, "Merge", mergeSel),
       el("span", { class: "spacer" }),
@@ -1086,7 +1087,9 @@ function renderEditor() {
   const where = `${row ? "Path B" : "Path A"} · slot ${slot + 1}`;
   const panel = el("section", { class: "panel editor", "aria-label": "Block editor" });
   if (!b) {
-    panel.append(el("h2", {}, where), el("div", { class: "hint" },
+    panel.append(el("h2", {}, where),
+      ui.clip && byId[ui.clip.model] ? el("p", {}, el("button", { class: "btn small", title: "Ctrl/Cmd-V", onclick: pasteHere }, `Paste ${byId[ui.clip.model].name} here`)) : "",
+      el("div", { class: "hint" },
       el("p", {}, "Empty slot. Pick a model on the left to put it here."),
       el("p", {}, "Drag blocks to move them; drop one below the line to put it on path B. Double-click a block to bypass it. ", el("kbd", {}, "Delete"), " removes the selected block; ← → move around, ↓ ↑ move the selected block between the paths."),
       el("p", {}, "When you're done, Send to unit writes it straight to a preset slot over USB (Chrome or Edge, HX Edit closed). Save keeps everything in a file.")));
@@ -1108,6 +1111,8 @@ function renderEditor() {
     onclick: () => moveBlock(row, slot, 1 - row, slot) }, row ? "↑ Path A" : "↓ Path B"));
   head.append(
     el("button", { class: "btn small", title: "Back to the model's defaults", onclick: () => { state.rows[row][slot] = { ...newBlock(m), enabled: b.enabled, stereo: b.stereo, fs: b.fs, snap: b.snap, snapBypass: b.snapBypass, midiCC: b.midiCC }; render(); } }, "Reset"),
+    el("button", { class: "btn small", title: "Copy this block (Ctrl/Cmd-C), to paste in another place or preset", onclick: copySelected }, "Copy"),
+    ui.clip ? el("button", { class: "btn small", title: `Replace this block with the copied ${byId[ui.clip.model] ? byId[ui.clip.model].name : "block"} (Ctrl/Cmd-V)`, onclick: pasteHere }, "Paste") : null,
     el("button", { class: "btn small danger", onclick: () => removeSelected() }, "Remove"),
     el("button", { class: "power", "aria-pressed": b.enabled ? "true" : "false", "aria-label": b.enabled ? "On" : "Bypassed",
       title: (b.enabled ? "On" : "Bypassed") + (b.snapBypass === false ? " (in every snapshot)" : ` in ${state.snaps.names[state.snaps.cur]}`),
@@ -1314,6 +1319,37 @@ function setBuild(key) {
   }));
   const lost = before - state.rows.flat().filter(Boolean).length;
   if (lost) toast(`${lost} block${lost > 1 ? "s" : ""} removed: not in the ${BUILDS[key]}.`);
+  render();
+}
+// Copy / paste a block: the clipboard lives in the page (ui.clip) so a block can go to another preset too. A pasted
+// block keeps its model, knobs, mono/stereo, snapshot on/off and knob controllers, but not its footswitch or MIDI CC
+// (two blocks would then switch together without being asked to).
+function copySelected() {
+  if (state.sel.flow) return;
+  const b = state.rows[state.sel.row][state.sel.slot];
+  if (!b) { toast("Select a block to copy."); return; }
+  ui.clip = JSON.parse(JSON.stringify(b));
+  toast(`Copied ${byId[b.model] ? byId[b.model].name : "the block"}. Select a place and Paste.`);
+  render();
+}
+function pasteHere() {
+  if (state.sel.flow || !ui.clip) return;
+  const { row, slot } = state.sel, m = byId[ui.clip.model];
+  if (!m) { toast(`The copied block isn't in the ${BUILDS[state.build]}.`); return; }
+  const b = JSON.parse(JSON.stringify(ui.clip));
+  delete b.fs; delete b.midiCC;
+  const old = state.rows[row][slot];
+  if (old && !confirm(`Replace ${byId[old.model] ? byId[old.model].name : "this block"} with the copied ${m.name}?`)) return;
+  const why = fitProblem(b, row, slot);
+  if (why) { toast(why); return; }
+  b.enabled = b.snapBypass === false ? !!b.enabled : snapOf(b)[state.snaps.cur];
+  changePathB(() => { state.rows[row][slot] = b; });
+  render();
+  toast(`Pasted ${m.name}${ui.clip.fs || ui.clip.midiCC != null ? " (without its footswitch / MIDI CC)" : ""}.`);
+}
+function clearBlocks() {
+  if (!confirm("Take every block out of the preset? Snapshot names, commands and routing stay.")) return;
+  state.rows = emptyRows(2); state.sel = { row: 0, slot: 0 };
   render();
 }
 function removeSelected() {
@@ -2169,6 +2205,12 @@ document.addEventListener("keydown", e => {
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "select" || tag === "textarea") return;
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeSelected(); }
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "c" || e.key === "v")) {
+    if (document.querySelector("dialog[open]") || String(window.getSelection())) return;   // leave real copying alone
+    e.preventDefault();
+    if (e.key === "c") copySelected(); else pasteHere();
+    return;
+  }
   const { row, slot } = state.sel;
   // left/right go to the next place (its block's path, else path A); up/down move the selected block between the paths
   const placeAt = s => ({ row: state.rows[1][s] ? 1 : 0, slot: s });
