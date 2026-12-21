@@ -123,7 +123,7 @@ reading the unit's log.
 | Bolt, Rocket! | Distortion → Mono (Megaphone) | Bit crusher with 16 shaping curves |
 | Garrrry Tank | Distortion → Mono (Xenomorph Fuzz) | Square-wave octave fuzz |
 | Quality Polis | Distortion → Legacy (Octave Fuzz) | Tracking square-wave synth |
-| Bam Crusher | Distortion → Mono (Bitcrusher) | Sequenced bit crusher with stutters |
+| Bam Crusher | Distortion → Mono (Bitcrusher) | Sequenced bit crusher with stutters (two in a preset at once) |
 | Doom Chug | Distortion → Mono (Pocket Fuzz) | Low drone generator |
 | Synth Guy | Delay → Mono (Vintage Swell) | Synth sequencer on tap tempo: plays the lines from the Synth Guy editor (User IR slot 120), 11 built-in sounds |
 

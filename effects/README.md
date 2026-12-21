@@ -135,7 +135,7 @@ the rings of the buffer effects sit at `RING0` (DDR2 on the unit, set by the ima
 
 | Effect | What it is | Kernel | Cycles per call (mean / worst) |
 |---|---|---|---|
-| **Ottobit** | sequenced crusher: stutter ring -> sample-and-hold -> Bits -> Chamberlin lowpass (Q 2); 6-step patterns of power-of-two rate and filter multipliers; xorshift32 stutters loop a quarter step | 439 instructions, 2,048-word ring a slot (zeroed on claim) | 2,450 / 8,760 (the claim) |
+| **Ottobit** | sequenced crusher: stutter ring -> sample-and-hold -> Bits -> Chamberlin lowpass (Q 2); 6-step patterns of power-of-two rate and filter multipliers; xorshift32 stutters loop a quarter step | 439 instructions, 2 slots (two at once; a third passes through), 2,048-word ring a slot (zeroed on claim) | 2,450 / 8,760 (the claim) |
 | **Stutter** | triggered repeater: Clock / Transient / Both, Chance, Length 20..500 ms (Random halves it), Repeats 1..16, Speed 1x, 2x, 0.5x, Rev, Rev 2x or random; 32-sample edge fades, 64-sample crossfade | 414 instructions, 32,768-word ring a slot (never zeroed: a slice only reads what was recorded) | 1,700 / 2,080 |
 | **Syntax** | drive -> soft clip -> single-sideband frequency shift (Hilbert pair of 4 + 4 allpasses, a renormalised rotating phasor), shift 0..1000 Hz x an 8-step pattern of -2..2, Glide, Tone | 426 instructions, no ring | 5,420 / 5,670 |
 | **Grains** | granular: 4 voices (Density 1..4), Size a list of 10..200 ms with exact reciprocals, Pitch -12..+12, Spray up to 0.5 s, Scatter (octave jumps), Reverse, Feedback | 412 instructions, 65,536-word ring a slot (never zeroed) | 3,110 / 4,450 |

@@ -19,8 +19,8 @@ yet; this is the plan to approve.
    **0x012d and 0x0130 share their routine with 0x92, which a stock block uses** (the Nonlinear risk), and 0x0104 /
    0x0105 are taken (Drum Chapel, Bethblahem). 0x261a is the other clean one: keep it for Bass Guy.
 3. The fallback (below): **silence**, recommended, or a built-in demo line.
-4. **Blob 0 room for Bass Guy** (not needed for Synth Guy): Synth Guy leaves about 220 words free, too few for Bass
-   Guy. See "Measured" for the ways to make room; the simplest is two Ottobit ring slots instead of four (+4,096 words).
+4. **Blob 0 room**: Synth Guy turned out 133 words over; you chose two Ottobit ring slots instead of four (+4,096
+   words), which also leaves room for Bass Guy. See "Built".
 
 ## The slot (User IR slot 120): a note bank
 
@@ -174,16 +174,12 @@ other effects.
 
 Reference (72 tests), kernel (738 instructions, 140 data words, worst 3,689 cycles; bit for bit in ssim, also
 interleaved with all seven other overlays), the Synth Guy editor (its preview equal to the reference sample for sample,
-its slot writer equal to notes.py byte for byte) and the build wiring are done. **The image does not fit yet**: the
-full build stops at Blob 0, which needs 0x7f085 words against a buffer of 0x7f000 (**133 words over**). Synth Guy adds
-1,107 code + 140 data + 381 table words + its host graph. The plan's estimate (about 220 words spare) was low: the
-tables grew (the patch's bias/scale/maximum table, the coarse-interval table, the header table: each saved kernel
-instructions) and the host graph costs more than measured on Drum Chapel's.
+its slot writer equal to notes.py byte for byte) and the build wiring are done. The first full build stopped at Blob 0,
+**133 words over** (0x7f085 needed against 0x7f000): the tables grew (the patch's bias/scale/maximum table, the
+coarse-interval table, the header table: each saved kernel instructions) and the host graph cost more than measured.
 
-Ways to make room (your choice):
-1. **Bam Crusher's stutter rings: 2 slots instead of 4** (two Bam Crushers at once instead of four): the buffer grows
-   by 4,096 words, room for Synth Guy and Bass Guy. Changes only Ottobit's NSLOTS and the ring layout.
-2. **The Blob 0 buffer rounded to 0x100 words instead of 0x1000** (build_all.py): today 2,550 words below DDR2_LIMIT
-   are left unused by the rounding. NAM's DDR2 slots then start at a less-rounded address, never tried on the unit.
-3. Cut Synth Guy down by 133+ words (e.g. a coarser cutoff table, one slot instead of two, fewer built-in patches):
-   possible but each costs a little sound or flexibility, and leaves nothing for Bass Guy.
+**Your choice (2026-12-21): Bam Crusher's stutter rings, 2 slots instead of 4** (two Bam Crushers at once instead of
+four; a third passes its input through). `ottobit_kernel.py` NSLOTS = 2; the rings and the Blob 0 buffer follow from
+it in build_all.py, which grows by 4,096 words: room for Synth Guy and, later, Bass Guy. Ottobit's check stays bit for
+bit (CHECK OK). The other options were rounding the buffer to 0x100 words (an untried NAM address) or cutting Synth
+Guy (and leaving no room for Bass Guy).

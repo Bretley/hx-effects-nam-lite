@@ -99,7 +99,8 @@ first, then slap/pop; both amp voicings stay.
 Measured now (full build without Synth Guy, 2026-12-21): Blob 0 has **1,728 words free**, and Synth Guy will use
 about 1,510 of them. Bass Guy needs about as much again (code copy ~880, data ~150, patch table ~180, host graph
 226), so **it won't fit unless Blob 0 is given room first**. Ways to do that are in docs/synthguy-plan.md, "Measured";
-the simplest is two Ottobit ring slots instead of four (+4,096 words). Decide that before Bass Guy is built.
+the simplest is two Ottobit ring slots instead of four (+4,096 words). **Chosen and done (2026-12-21, branch
+synth-guy)**: Ottobit has two ring slots, so Blob 0 has room for Bass Guy; measure it again when it is built.
 The overlay region: Bass Guy (~585 instructions, ~150 data words) stays under the largest member (Drum Chapel's code,
 Ottobit's data), so it does not grow. DSP: worst + swap by build_all's rule, expected **OVL_COST about 500**
 (6-7 %); set from the unit's reading. The delay line is in the block's own SDRAM (above), not DDR2.
