@@ -8,18 +8,12 @@ yet; this is the plan to approve.
 
 ## Decisions for you (blocking)
 
-1. **The host fails one check.** Legacy "Dig w/Mod" (`HD2_DL4DigDelayWithMod`) exists on 3.80.0, has tempo sync
-   (Time, SyncSelect1, TempoSync1), browser block type 0x08, is on no special-delay list and no effect uses it, but
-   it is **stereo only**: Entry 3 metadata `subcategory: stereo`, one model, no mono twin (verified,
-   `re/host_check.py`). Every overlay so far runs on a mono host. Alternatives that pass every check (verified):
-
-   | Host | List | What the unit loses |
-   |---|---|---|
-   | **Legacy Reverse** (`HD2_DL4Reverse`, mono) | Delay › Legacy | the Legacy Reverse only; Reverse Delay mono and stereo stay (**recommended**) |
-   | **Bubble Echo** (`L6BubbleEcho`, mono) | Delay › Legacy | Bubble Echo (one model, Legacy, like Phaze Eko) |
-   | **Vintage Swell, mono** (`HD2_DelaySwellVintageDigitalMono`) | Delay › Mono | the mono Vintage Swell; its stereo version stays |
-
-   (Ducked Delay mono also passes.) Everything below works the same on any of them.
+1. **Host: Vintage Swell, mono** (`HD2_DelaySwellVintageDigitalMono`; your choice, 2026-12-21). Legacy "Dig w/Mod"
+   failed one check: it is **stereo only** (Entry 3 `subcategory: stereo`, no mono twin). Vintage Swell mono passes
+   every check (verified, `re/host_check.py`): on 3.80.0, Delay › Mono, model id 100, name index 0x39c; tempo sync
+   (Time, SyncSelect1, TempoSync1); browser item block type 0x08 (an ordinary delay); its name index is on no
+   special-delay list (no `movw #0x39c` + `cmp` in Entry 0); no effect in build_all.py uses it. Its stereo version
+   stays stock. Synth Guy shows in Delay › Mono as "Synth Guy" in its place.
 2. **Primitive id: 0x012c** (no stock model's graph uses it, and it shares its routine with no used primitive;
    verified with verify_all's `stock_prim_users` method on every model blob). The prompt's list is out of date:
    **0x012d and 0x0130 share their routine with 0x92, which a stock block uses** (the Nonlinear risk), and 0x0104 /
