@@ -658,6 +658,12 @@ def apply_controls(blob, spec, by_name):
                 e[10], c = c, c - 1
         blob = replace_node(blob, (3, 8, f_ - 1), list(reversed(entries)))
     blob = set_in_place(blob, (10, 8), len(knobs))
+    # 10 -> 10 -> [k] -> 0 marks a snapshot in use: the unit plays an unmarked snapshot with the current one's block
+    # states, whatever it stores (2D "CC Test", 2026-12-21; every preset saved on the unit with differing snapshots has
+    # all four marked)
+    for k in range(len(snaps)):
+        if isinstance(snaps[k].get(0), bool):
+            blob = set_in_place(blob, (10, 10, k, 0), True)
     return set_in_place(blob, (10, 6), cur)
 
 

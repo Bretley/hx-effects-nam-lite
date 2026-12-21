@@ -338,19 +338,77 @@
       if (src.startsWith("fs")) push(fs, +src.slice(2), fsKnob(pos, ki, label || p[0]));
     });
     for (const [source, entries] of lists) blob = replaceNode(blob, [4, source], entries.slice().reverse());
+    // Command Center commands on footswitches (sources 6..11) take the switch for themselves (see applyCommands)
+    for (const c of spec.commands || []) {
+      const f = +c.source - 5;
+      if (f < 1 || f > 6) continue;
+      if (fs.has(f)) throw new Error(`footswitch ${f}: has a block or knob and a Command Center command; give the command a switch of its own`);
+      fs.set(f, [fsCommand(c.label || CMD_LABEL[c.type] || "Command")]);
+    }
     for (const [f, entries] of fs) {
       // field 10, in assignment order (HX Edit, 2026-11-22): the first entry 7 if it turns a block on/off, 0 if it
       // moves a knob; every later one counts down from 7 (after a knob) or 6 (after an on/off). Two knob entries both
-      // left at 0 froze the unit when it was asked for its state, and at start-up.
+      // left at 0 froze the unit when it was asked for its state, and at start-up. A command's entry: 6, as the unit saves it.
       let c = 7;
       entries.forEach((e, k) => {
-        const inner = e.pairs.find(p => p[0] === 11)[1], bypass = inner.pairs.find(p => p[0] === 0)[1] === 1;
-        e.pairs.find(p => p[0] === 10)[1] = k === 0 && !bypass ? 0 : c--;
+        const inner = e.pairs.find(p => p[0] === 11)[1], kind = inner.pairs.find(p => p[0] === 0)[1];
+        e.pairs.find(p => p[0] === 10)[1] = kind === 3 ? 6 : k === 0 && kind !== 1 ? 0 : c--;
       });
       blob = replaceNode(blob, [3, 8, f - 1], entries.slice().reverse());
     }
     blob = setInPlace(blob, [10, 8], knobs.length);
+    // 10 -> 10 -> [k] -> 0 marks a snapshot in use: the unit plays an unmarked snapshot with the current one's block
+    // states, whatever it stores (2D "CC Test", 2026-12-21; every preset saved on the unit with differing snapshots has
+    // all four marked)
+    for (let k = 0; k < n; k++) if (typeof snaps[k][0] === "boolean") blob = setInPlace(blob, [10, 10, k, 0], true);
     return setInPlace(blob, [10, 6], cur);
+  }
+
+  // ---------- Command Center (docs/hxedit-preset-format.md, "Command Center (section 2)") ----------
+  // Section 2: {0: [14 command types], 1: [14 x 7 values]} for the sources Instant 1-6, Footswitch 1-6, EXP 1-2; the
+  // values in section 2 are the current snapshot's. Each snapshot's key 1 holds 12 [source, False, [7 values]], the
+  // commands in order and then [14, False, zeros]. A footswitch with a command gets one entry in its switch list.
+  // spec.commands: [{source 0..13, type, values: [n snapshots][7], label?}]
+  const NSOURCES = 14, NCMDVALS = 7;
+  const CMD_LABEL = { 1: "MIDI CC", 2: "CC Toggle", 4: "Bank/Prog", 5: "Note On", 6: "MMC", 7: "Ext Amp", 12: "Hotkey",
+    14: "Preset", 15: "Snapshot", 16: "Looper" };
+  const fsCommand = label =>
+    M([10, 6], [11, M([0, 3], [5, rawz(label)], [6, 462860], [7, false])], [12, false], [14, rawz("")], [13, false], [16, 0], [15, false]);
+  function applyCommands(blob, spec) {
+    const body = parse(blob).body, sec = body[2], snaps = body[10][10], n = snaps.length;
+    const cmds = spec.commands || [];
+    if (!(sec && Array.isArray(sec[0]) && sec[0].length === NSOURCES && Array.isArray(sec[1]))) {
+      if (cmds.length) throw new Error("this base preset has no Command Center section");
+      return blob;
+    }
+    // nothing to write and nothing to clear: leave the bytes alone (the same preset as preset_send.py builds)
+    if (!cmds.length && sec[0].every(t => !t)) return blob;
+    const nlist = Array.isArray(snaps[0][1]) ? snaps[0][1].length : 0;
+    if (cmds.length > nlist) throw new Error(`at most ${nlist} Command Center commands in a preset`);
+    const seen = new Set();
+    for (const c of cmds) {
+      if (!(Number.isInteger(c.source) && c.source >= 0 && c.source < NSOURCES)) throw new Error(`command source ${c.source}: 0..13`);
+      if (seen.has(c.source)) throw new Error(`command source ${c.source}: one command per source`);
+      seen.add(c.source);
+      if (!(Number.isInteger(c.type) && c.type > 0 && c.type < 22)) throw new Error(`command type ${c.type}`);
+      if (!(Array.isArray(c.values) && c.values.length === n && c.values.every(v => Array.isArray(v) && v.length === NCMDVALS
+            && v.every(x => Number.isInteger(x) && x >= 0 && x <= 255))))
+        throw new Error(`command source ${c.source}: ${n} lists of ${NCMDVALS} whole numbers`);
+    }
+    const cur = (spec.snapshots && spec.snapshots.current || 1) - 1;
+    const types = Array(NSOURCES).fill(0), now = Array.from({ length: NSOURCES }, () => Array(NCMDVALS).fill(0));
+    for (const c of cmds) { types[c.source] = c.type; now[c.source] = c.values[cur].slice(); }
+    // in place: the unit writes these wide (types int16, values uint8), as the base already holds them
+    for (let s = 0; s < NSOURCES; s++) {
+      blob = setInPlace(blob, [2, 0, s], types[s]);
+      for (let i = 0; i < NCMDVALS; i++) blob = setInPlace(blob, [2, 1, s, i], now[s][i]);
+    }
+    for (let k = 0; k < n; k++) {
+      const list = cmds.map(c => [c.source, false, c.values[k].slice()]);
+      while (list.length < nlist) list.push([NSOURCES, false, Array(NCMDVALS).fill(0)]);
+      blob = replaceNode(blob, [10, 10, k, 1], list);
+    }
+    return blob;
   }
 
   // ---------- the whole preset ----------
@@ -373,6 +431,7 @@
       blob = addBlock(blob, +b.pos, m, vals, b.on !== false, md5, b.model);
     }
     blob = applyControls(blob, spec, models);
+    blob = applyCommands(blob, spec);
     blob = setInPlace(blob, [0, 22, 11, 20, 15, 13], spec.split ?? 1);    // always written: see the format notes
     blob = setInPlace(blob, [0, 22, 21, 20, 17, 13], spec.merge ?? 10);
     // the split's knobs [Balance A, Balance B] and the merge mixer's [A Level, A Pan, B Level, B Pan, B Polarity, Level]

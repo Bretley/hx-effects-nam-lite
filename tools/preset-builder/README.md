@@ -95,6 +95,11 @@ while the block is on and dim while it is off. Everything below travels both way
   **How snapshots work** (in the snapshot bar) is a worked example with pictures: four snapshots switching two NAM
   captures, a delay and a reverb. **Send the example to the unit** sends it so you can hear each snapshot (it uses the
   captures in IR slots 1 and 2). On the unit, set snapshots to latching in Global Settings.
+- **Command Center** (in the snapshot bar): footswitch, Instant and expression pedal commands, as on the unit: HX
+  Snapshot (press, release or hold), HX Preset, HX Looper, MIDI CC, CC Toggle, Bank/Program, Note On, MMC, Ext Amp
+  and QWERTY hotkeys. Each snapshot keeps its own settings; **Copy … to the others** fills the other three. Five
+  examples, such as switches 1-4 for four snapshots with 5 and 6 left for effects. A switch with a command can't also
+  hold a block. Footswitch commands work in Stomp mode; for FS1 and FS4, set Stomp Mode Switches to 6 Swtch.
 - **Footswitch** and **MIDI CC** for a block's on/off, in its On/off by row (several blocks may share a footswitch).
 - **Knob controllers**: under each knob, Fixed, Per snapshot (a value per snapshot: set it with the knob in each
   snapshot), EXP 1/2, FS1–6 (switches between Min and Max) or MIDI CC (with Min and Max).
