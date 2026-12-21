@@ -1410,7 +1410,7 @@ a rerun changes 1,183 costs. After a recipe change, take over only what isn't a 
 **Live editing (2026-12-14).** Pull request 6 (GreyFettle's `tools/preset-builder/live.js`) is merged (d67512d) and
 deployed; the user tested it on the unit: all worked.
 
-## 2026-12-21: Synth Guy (branch synth-guy, not merged, not flashed)
+## 2026-12-21: Synth Guy (merged to main, flashed and played)
 
 Synth Guy: a monophonic synth sequencer in place of the mono Vintage Swell (Delay › Mono), primitive 0x012c, its
 patterns and patches in User IR slot 120 (magic 6.0; silence if the slot isn't a valid bank). Plan and the numbers in
@@ -1422,7 +1422,11 @@ tools/synthguy-editor/ (check_core.py: byte for byte vs notes.py, preview sample
 Blob 0, and two slots give Blob 0 4,096 more words (now 0x7f041 used of 0x80000, ~4,000 free: room for Bass Guy). A
 third Bam Crusher in one preset passes its input through. Ottobit's check: CHECK OK.
 
-`build.py full` → MD5 `76378643…` (763786438770efb197f554b0250b074b), verified ALL OK. **Not flashed.** Still to do
-when it's merged and played: web/recipe-full.bin and the setup page's MD5/PLAYED, the builder's fw-catalog.js entry
-for Synth Guy (by hand, see "Preset builder catalogue"), Synth Guy's OVL_COST (500, a guess) from the unit's reading,
-and deploy the editor page.
+`build.py full` → MD5 `76378643…` (763786438770efb197f554b0250b074b), verified ALL OK. Flashed 2026-12-21 with
+tools/flash.py (booted, main app v3.80); the user sent a bank to slot 120 and played it: "synth guy works". OVL_COST
+stays 500 (the user's choice; not measured). Merged to main (fa9a47f). web/recipe-full.bin remade from that image
+(firmware-core.js rebuilds all three MD5s from stock); PLAYED stays { full: true }. fw-catalog.js: only the
+`full.changed.HD2_DelaySwellVintageDigitalMono` entry (Synth Guy, cost 500) taken over from a make_catalog.js run;
+nothing else changed. The editor's starters: 20 in a new bank (slow minor-key lines first, then Grit/Round bass and
+the classic synth lines; the page's own Grit, Round, Dirge and Abyss voices, no fuzz on the basses: Fuzz above 0
+squares the signal off), "Load all 20" to restore them.
