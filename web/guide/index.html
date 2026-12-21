@@ -72,7 +72,7 @@
 
 <div class="layout">
 <nav class="toc" aria-label="Contents">
-  <details class="toc" id="tocd" open><summary class="ver">☰ Contents · Guide v1.7.0</summary>
+  <details class="toc" id="tocd" open><summary class="ver">☰ Contents · Guide v1.8.0</summary>
   <ol>
     <li><a href="#welcome">Welcome</a></li>
     <li><a href="#start">Before you start</a></li>
@@ -97,7 +97,7 @@
 
 <main>
 <section id="welcome">
-  <span class="eyebrow">HX Effects · NAM, Amps and Effects · guide for v1.7.0</span>
+  <span class="eyebrow">HX Effects · NAM, Amps and Effects · guide for v1.8.0</span>
   <h1>Welcome</h1>
   <p>Give the HX Effects you already own a longer, more useful life. This free project adds <b>NAM captures</b>
     (Neural Amp Modeler), the <b>HX Stomp's amps, preamps and cabs</b> (already in the firmware but switched off), new
@@ -336,23 +336,43 @@
 
 <section id="synthguy">
   <h2>Synth Guy editor</h2>
-  <p>The <a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a> draws up to
-    20 synth lines on a piano roll, each with its own sound (11 built-in patches: Fat Lead, Big Bass, Acid, Berlin, Sync
-    Lead, Brass, Pluck, Reese, Wobble, Chip, Doom Synth, every setting yours to change), previews them exactly as the
-    unit will play them, and sends them to the unit (User IR slot 120). Synth Guy is in Delay › Mono and plays over your
-    guitar in time with tap tempo. Needs the NAM + Amps + Effects build with Synth Guy.</p>
-  <div class="example"><b>Worked example: a slow, dark line</b>
+  <p><b>Synth Guy</b> is a synth that plays along with you: a mono step sequencer in Delay › Mono (in place of the mono
+    Vintage Swell), in time with tap tempo, mixed over your guitar. It plays the lines you draw in the
+    <a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a>, up to 20, kept in
+    User IR slot 120. Needs the NAM + Amps + Effects build. An empty slot 120 plays nothing.</p>
+  <figure><img src="synth1.jpg" alt="The Synth Guy editor: the 20 patterns on the left, the Dirge line on the piano roll" loading="lazy">
+    <figcaption>The editor: your 20 patterns on the left, the piano roll, and the tempo and knobs above it.</figcaption></figure>
+  <p><b>A new bank starts with 20 lines</b>: slow, minor-key ones first (Dirge, Mournful lead, Funeral march, Doom
+    crawl, Tritone toll…), then rock basses (Grit bass, Round bass) and classic synth lines (Acid, Berlin, Reese,
+    Wobble). <b>Load all 20</b>, under Starting points, brings them back (it replaces your patterns).</p>
+  <div class="example"><b>Worked example: your first line on the unit</b>
     <ol>
-      <li>A new bank already holds 20 starting points: slow minor-key lines first (Dirge, Mournful lead, Funeral march,
-        Doom crawl…), then rock basses (Grit bass, Round bass) and classic synth lines (Acid, Berlin, Reese, Wobble).
-        <b>Load all 20</b> brings them back at any time (it replaces your patterns).</li>
-      <li>Pick <b>Dirge</b> in the pattern list and press play. Click the roll to add notes; drag right to hold one. Use
-        the <b>Accent</b> row for louder, brighter steps and <b>Slide</b> to glide into the next note.</li>
-      <li><b>Send to unit</b> (it shows what slot 120 holds before writing). On the unit, add Synth Guy,
-        <b>Pattern</b> = 1, tap the tempo.</li>
+      <li>Open the editor in Chrome or Edge. Pick <b>Dirge</b> in the pattern list and press play.</li>
+      <li>Quit HX Edit. Click <b>Send to unit</b>: it shows what slot 120 holds now, then <b>Write slot 120</b>.</li>
+      <li>On the unit, add <b>Synth Guy</b> (Delay › Mono), set <b>Pattern</b> = 1 and tap the tempo. Turn
+        <b>Level</b> to sit it under your guitar.</li>
     </ol></div>
-  <p>Knobs on the unit: Time (tap tempo), Pattern, Patch (Pattern = each pattern's own sound, or a built-in one),
-    Cutoff, Reso, Decay, Glide, Transpose (−10..+10), Level. An empty slot 120 plays nothing.</p>
+  <h3>Drawing a line</h3>
+  <figure><img src="synth2.jpg" alt="The piano roll with the Grit bass stoner line, its Accent, Slide and Gate rows" loading="lazy">
+    <figcaption>Grit bass: stoner. The orange step is accented and slides into the next note.</figcaption></figure>
+  <ul>
+    <li><b>Click</b> the roll to put a note on a sixteenth; <b>drag right</b> to hold it; click a note to remove it. One
+      note at a time.</li>
+    <li><b>Accent</b> makes a step louder and brighter; <b>Slide</b> glides into the next note; <b>Gate</b> sets how much
+      of the step sounds (short = staccato).</li>
+    <li><b>Time</b> and <b>bars</b> set the length (up to 24 bars of 4/4); highlighted rows are in the Key and Scale
+      you pick above (a guide only: the unit plays the notes you draw).</li>
+  </ul>
+  <h3>Shaping the sound</h3>
+  <figure><img src="synth3.jpg" alt="The sound panel: oscillators, mixer, filter, amp envelope, glide, accent and LFO, output" loading="lazy">
+    <figcaption>Each pattern's own sound, stored with it in slot 120.</figcaption></figure>
+  <p>Under the roll, <b>Start from</b> one of 11 built-in sounds (Fat Lead, Big Bass, Acid, Berlin, Sync Lead, Brass,
+    Pluck, Reese, Wobble, Chip, Doom Synth) and change anything. Some starters have their own sounds (Grit bass, Round
+    bass, Dirge, Abyss bass). For a cleaner bass, keep <b>Fuzz</b> off and <b>Drive</b> low: Fuzz squares the sound
+    off at any setting.</p>
+  <p><b>Knobs on the unit:</b> Time (tap tempo), Pattern, Patch (Pattern = each pattern's own sound, or force a built-in
+    one), Cutoff, Reso, Decay, Glide, Transpose (−10..+10 semitones), Level. Cutoff, Reso and Decay offset the
+    pattern's own settings, so the middle is the sound you made.</p>
 </section>
 
 <section id="settings">
@@ -401,6 +421,7 @@
   <h2>What changed</h2>
   <div class="tscroll"><table>
     <tr><th>Release</th><th>New</th></tr>
+    <tr><td>v1.8.0</td><td>Synth Guy, a synth sequencer block, and its editor with 20 starting lines; Bam Crusher: two in a preset at once (was four)</td></tr>
     <tr><td>v1.7.0</td><td>Snapshots from the preset builder switch properly; Command Center; copy a preset to another slot; copy and paste blocks; Clear all blocks; this guide</td></tr>
     <tr><td>v1.6.0</td><td>NAM audition page with TONE3000; snapshots guide; capture names in the preset builder</td></tr>
     <tr><td>v1.5.0</td><td>Live editing in the preset builder; Doom Chug starts quieter</td></tr>

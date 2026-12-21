@@ -66,7 +66,8 @@ MIDI loops, and sends them to the unit (the Groove knob's User setting).
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a></b>: draws up to 20
 synth lines on a piano roll for Synth Guy (a synth sequencer block on tap tempo), each with its own sound from 11
 built-in patches you can change, previews them exactly as the unit plays them, and sends them to the unit (User IR
-slot 120).
+slot 120). Starts with 20 lines: slow minor-key ones, rock basses and classic synth lines
+(<a href="https://scottlynn73.github.io/hx-effects-nam-lite/guide/#synthguy">guide</a>).
 </td>
 <td width="20%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/"><img src="docs/images/audition.jpg" alt="The NAM audition page"></a><br>
