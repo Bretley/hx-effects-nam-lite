@@ -83,7 +83,9 @@ reaches the unit, custom effects' own knobs included; it reads the slot back to 
 write with its start scrambled: the page writes again, and never loads a copy that differs), and can load it. **Open from unit**
 lists the unit's 128 slots by bank, with the loaded one marked: click a preset to open it in the page and switch the
 unit to it (untick "Switch the unit to it too" to only open it). Send then offers that slot. It asks before replacing
-edits that haven't been sent or saved. Footswitch LEDs are stored as the unit stores them: the block's colour, lit
+edits that haven't been sent or saved. **Copy a preset…** in the same window copies a preset, exactly as the unit stores
+it and with its name, into another slot: click the preset, then the slot (it asks first, and warns when that slot
+holds a preset), and it reads the copy back to check it. Footswitch LEDs are stored as the unit stores them: the block's colour, lit
 while the block is on and dim while it is off. Everything below travels both ways:
 - **Two paths**: path A and path B (the lower path) share nine places, as on the unit's screen: each place holds one block, on either path, so the two rows stagger. An empty place shows once, on the top line; drag a block below the line (or click ↓ Path B in its settings, or press ↓) to put it on path B. Split and Merge set
   where path B leaves and rejoins path A: drag the two points on the diagram (or use the dropdowns). Click a point
