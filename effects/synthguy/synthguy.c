@@ -46,9 +46,9 @@ static const double LFO_CPS[SG_LFORATES] = { 1.0 / 64, 1.0 / 32, 1.0 / 16, 1.0 /
 
 /* the tables (synthguy_tables): built-in patches packed (BPACK words each), then the rest */
 #define BPACK ((SG_NSET + 3) / 4)
-enum { T_BUILT = 0, T_SEMI = T_BUILT + SYNTHGUY_BUILTINS * BPACK, T_R12 = T_SEMI + 12, T_CUTG = T_R12 + 12,
+enum { T_BUILT = 0, T_SEMI = T_BUILT + SYNTHGUY_BUILTINS * BPACK, T_RAT = T_SEMI + 12, T_HDR = T_RAT + 49, T_CUTG = T_HDR + 4,
        T_ATT = T_CUTG + SG_NCUT, T_DEC = T_ATT + SG_TIMES, T_GLD = T_DEC + SG_TIMES, T_CPS = T_GLD + SG_TIMES,
-       T_MAX = T_CPS + SG_LFORATES, T_WORDS = T_MAX + SG_NSET };
+       T_SBM = T_CPS + SG_LFORATES, T_WORDS = T_SBM + 3 * SG_NSET };
 static uint32_t TAB[T_WORDS];
 static float SEMI[12], R12[12], CUTG[SG_NCUT], ATT[SG_TIMES], DEC[SG_TIMES], GLD[SG_TIMES], CPS[SG_LFORATES];
 static int built;
@@ -102,11 +102,38 @@ static void build(void)
     }
     for (k = 0; k < SG_LFORATES; k++)
         CPS[k] = (float)LFO_CPS[k];
-    for (k = 0; k < 12; k++) { TAB[T_SEMI + k] = fbits(SEMI[k]); TAB[T_R12 + k] = fbits(R12[k]); }
+    for (k = 0; k < 12; k++) TAB[T_SEMI + k] = fbits(SEMI[k]);
+    for (k = 0; k <= 48; k++) {                /* osc 2's coarse interval, as the control update makes it */
+        uint32_t q = ((uint32_t)k * 2731u) >> 15;
+        float r = R12[k - 12 * (int)q] * (float)(1u << q);
+        r = r * 0.25f;
+        TAB[T_RAT + k] = fbits(r);
+    }
+    TAB[T_HDR] = fbits(0.5f); TAB[T_HDR + 1] = fbits(-0.5f); TAB[T_HDR + 2] = fbits(6.0f); TAB[T_HDR + 3] = fbits(1.0f);
     for (k = 0; k < SG_NCUT; k++) TAB[T_CUTG + k] = fbits(CUTG[k]);
     for (k = 0; k < SG_TIMES; k++) { TAB[T_ATT + k] = fbits(ATT[k]); TAB[T_DEC + k] = fbits(DEC[k]); TAB[T_GLD + k] = fbits(GLD[k]); }
     for (k = 0; k < SG_LFORATES; k++) TAB[T_CPS + k] = fbits(CPS[k]);
-    for (k = 0; k < SG_NSET; k++) TAB[T_MAX + k] = SET_MAX[k];
+    /* per setting, as the kernel reads them in turn: its maximum, then the bias and scale that make the float the
+       control update uses, (value + bias) x scale: the same float as the reference's (float)value x k (or
+       (float)(value - 64), (float)(value - 50) x kcent) */
+    for (k = 0; k < SG_NSET; k++) {
+        float scale = 1.0f, bias = 0.0f;
+        switch (k) {
+        case SG_PW: scale = synthguy_kpw; break;
+        case SG_SUB: case SG_NOISE: case SG_MIX: case SG_ASUS: case SG_LFODEPTH: case SG_PLEVEL: scale = synthguy_k127; break;
+        case SG_CUT: scale = synthguy_kcut; break;
+        case SG_RES: scale = synthguy_kres; break;
+        case SG_DRIVE: scale = synthguy_kdrv; break;
+        case SG_ENVAMT: bias = -64.0f; break;
+        case SG_ACCENT: scale = synthguy_kacc; break;
+        case SG_FUZZ: scale = synthguy_kfuz; break;
+        case SG_FINE: bias = -50.0f; scale = synthguy_kcent; break;
+        default: break;
+        }
+        TAB[T_SBM + 3 * k] = SET_MAX[k];
+        TAB[T_SBM + 3 * k + 1] = fbits(bias);
+        TAB[T_SBM + 3 * k + 2] = fbits(scale);
+    }
     built = 1;
 }
 
@@ -145,18 +172,16 @@ static int32_t uvalue(uint32_t u)
 /* the pattern (mod their number) for Pattern p: its directory value (0: the slot plays nothing) and its index */
 static uint32_t user_dir(const uint32_t *w, int p, int *index)
 {
-    float np, ns;
-    int32_t n, steps, e;
+    float np;
+    int32_t n, e;
     uint32_t len, first;
     if (!w || bf(w[0]) != 0.5f || bf(w[1]) != -0.5f || bf(w[2]) != 6.0f || bf(w[3]) != 1.0f)
         return 0;
     np = bf(w[4]) * 2.0f;
-    ns = bf(w[5]) * 1024.0f;
-    if (!(np >= 1.0f && np <= 20.0f && ns >= 4.0f && ns <= (float)SG_MAX_STEPS))
+    if (!(np >= 1.0f && np <= 20.0f))
         return 0;
     n = (int32_t)np;
-    steps = (int32_t)ns;
-    if ((float)n != np || (float)steps != ns)
+    if ((float)n != np)
         return 0;
     while (p >= n) p -= n;
     e = uvalue(w[SG_DIR + p]);
@@ -164,7 +189,7 @@ static uint32_t user_dir(const uint32_t *w, int p, int *index)
         return 0;
     len = (uint32_t)e & 511u;
     first = (uint32_t)e >> 9;
-    if (len < 4u || len > SYNTHGUY_MAX_LEN || (len & 3u) || first + len > (uint32_t)steps)
+    if (len < 4u || len > SYNTHGUY_MAX_LEN || (len & 3u) || first + len > (uint32_t)SG_MAX_STEPS)
         return 0;
     *index = p;
     return (uint32_t)e;
@@ -425,15 +450,15 @@ static void process(void *st, const FxParams *pr, const float *in, float *out, s
     for (i = 0; i < n; i++) {
         float x = in[i], y, t, u, o1, o2, sb, z;
         uint32_t wrap = 0;
-        if (!isfinite(x)) x = 0.0f;
         if (s->sub == 0)
             control(s, pr);
         s->sub = (s->sub + 1u) & 15u;
         s->sample++;
-        if (!s->ok) {                                      /* no playable pattern: the guitar alone */
+        if (!s->ok) {                                      /* no playable pattern: the guitar alone, as it came */
             out[i] = x;
             continue;
         }
+        if (!isfinite(x)) x = 0.0f;
         /* the oscillators */
         s->p1 = s->p1 + s->inc1;
         if (s->p1 >= 1.0f) { s->p1 = s->p1 - 1.0f; wrap = 1; }

@@ -146,8 +146,8 @@ int main(void)
         static const struct { int at; float v; const char *what; } bad[] = {
             { 2, 5.0f, "a groove bank" }, { 2, 3.0f, "a NAM capture" }, { 2, 7.0f, "a Bass Guy bank" }, { 0, 0.25f, "sample 0" },
             { 3, 2.0f, "version 2" }, { 4, 0.0f, "no patterns" }, { 4, 10.5f, "21 patterns" }, { 4, 0.75f, "1.5 patterns" },
-            { 5, 2.0f, "too many steps" }, { SG_DIR, -1.0f, "a negative directory value" },
-            { SG_DIR, 6.0f / 2097152.0f, "a 6-step pattern" }, { SG_DIR, (float)(1u << 9 | 16u) / 2097152.0f, "a pattern past the steps" },
+            { SG_DIR, -1.0f, "a negative directory value" },
+            { SG_DIR, 6.0f / 2097152.0f, "a 6-step pattern" }, { SG_DIR, (float)(1490u << 9 | 16u) / 2097152.0f, "a pattern past the slot" },
         };
         for (b = 0; b < (int)(sizeof bad / sizeof bad[0]); b++) {
             make_bank(bank, &one, 1);

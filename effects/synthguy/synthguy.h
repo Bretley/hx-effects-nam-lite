@@ -15,14 +15,14 @@
  *
  * The note bank (User IR slot 120, 2,048 float samples; every value v x 2^-21, exact and under 8):
  *   0..3   0.5, -0.5, 6.0 (a note bank; grooves 5.0, NAM captures 3.0, Bass Guy 7.0), 1.0 (version)
- *   4      the patterns (1..20) / 2        5  the steps in all (4..SG_MAX_STEPS) / 1024     6  a check (unused)  7  0
+ *   4      the patterns (1..20) / 2        5  the steps in all / 1024 (unused)     6  a check (unused)  7  0
  *   8..27  each pattern's directory value: first step << 9 | length (4..384, a multiple of 4)
  *   28..   20 patches, SG_NSET values each (pattern k's at 28 + k x SG_NSET; SG_* below, each 0..its maximum)
  *   SG_STEPS..  the steps, one a sample: note (bits 0-6; 0 = a rest) | gate - 1 (bits 7-10: 1..16 sixteenths of a
  *          step) << 7 | tie (bit 11: hold into the next step, which slides to its note) | accent (bit 12)
  * Pattern picks the pattern (mod their number) and its patch; the Patch knob, when not 0, plays built-in patch
  * Patch - 1 instead (synthguy_builtin). An empty slot, another header, or a pattern whose directory value is not a
- * length of 4..384 (a multiple of 4) inside the steps plays NOTHING (the guitar alone); a step sample that is not a
+ * length of 4..384 (a multiple of 4) ending inside the slot (first + length <= SG_MAX_STEPS) plays NOTHING (the guitar alone); a step sample that is not a
  * value 0 <= v < 8 is a rest; a patch value is clamped to its range.
  *
  * The voice (mono): osc 1 (saw, square, pulse, triangle) and osc 2 (the same, or off) a coarse and fine interval

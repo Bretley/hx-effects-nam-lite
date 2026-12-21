@@ -34,20 +34,19 @@ SG_STEPS = SG_PATCH0 + NPAT * NSET              # 548
 SG_MAX_STEPS = 2048 - SG_STEPS                  # 1,500
 IR_FLAG, IR_TOP = 0x2A912C, 0x2A99AB            # the unit's User IR store (tools/sharc/nam_multi.py): flags, slot 1's top
 USER_TOP = IR_TOP + (USER_SLOT - 1) * 0x800     # sample j of the slot at USER_TOP - j
-assert SG_MAX_STEPS == 1500 and '1500.0' in open(os.path.join(HERE, 'synthguy_kernel.asm')).read()
+assert SG_MAX_STEPS == 1500
 assert notes.STEPS == SG_STEPS and notes.NSET == NSET
 BPACK = (NSET + 3) // 4
 T = {}                                          # = synthguy.c's table layout
 _o = 0
-for _n, _w in (('BUILT', NBUILT * BPACK), ('SEMI', 12), ('R12', 12), ('CUTG', NCUT), ('ATT', NTIMES), ('DEC', NTIMES),
-               ('GLD', NTIMES), ('CPS', NLFO), ('MAX', NSET)):
+for _n, _w in (('BUILT', NBUILT * BPACK), ('SEMI', 12), ('RAT', 49), ('HDR', 4), ('CUTG', NCUT), ('ATT', NTIMES), ('DEC', NTIMES),
+               ('GLD', NTIMES), ('CPS', NLFO), ('SBM', 3 * NSET)):
     T[_n] = _o
     _o += _w
 T_WORDS = _o
 PV = ['WAVE1', 'WAVE2', 'COARSE', 'FINE', 'PW', 'SYNC', 'SUB', 'NOISE', 'MIX', 'CUT', 'RES', 'DRIVE', 'ENVAMT', 'FATT',
       'FDEC', 'AATT', 'ADEC', 'ASUS', 'AREL', 'GLIDET', 'ACCENT', 'LFORATE', 'LFODEPTH', 'LFOTARGET', 'FUZZ', 'PLEVEL']
-CO = ['INC1', 'INC2', 'INCS', 'PW', 'W1', 'W2', 'SYNC', 'M1', 'M2', 'MSUB', 'MN', 'DRV', 'K', 'G', 'AA', 'AD', 'SUS', 'AR',
-      'GAIN', 'FUZZ', 'FGAIN', 'LVL']
+CO = ['INC1', 'INC2', 'INCS', 'PW', 'M1', 'DRV', 'K', 'G', 'AA', 'AD', 'AR', 'GAIN', 'FGAIN', 'LVL']
 STATE = ['ACC', 'STEP', 'PEND', 'LEN', 'GTHR', 'NOTE', 'TIED', 'ACCENT', 'GLIDE', 'JUMP', 'STAGE', 'FSTAGE', 'RND',
          'ENV', 'FENV', 'CUR', 'P1', 'P2', 'PS', 'Y1', 'Y2', 'Y3', 'Y4']
 NSLOTS = 2
@@ -127,40 +126,27 @@ def make_spec(tables_addr=TABLES_CHECK):
     equ = [f'.equ SEED, {SEED:#x}', f'.equ PERIOD, {PERIOD}', f'.equ GATE_UNIT, {GATE_UNIT}',
            '.equ BPM100_NUM, 2304000000', f'.equ USER_SLOT, {USER_SLOT}', f'.equ IR_FLAG, {IR_FLAG:#x}',
            f'.equ USER_TOP, {USER_TOP:#x}', f'.equ SG_DIR, {SG_DIR}', f'.equ SG_PATCH0, {SG_PATCH0}',
-           f'.equ SG_STEPS, {SG_STEPS}', f'.equ SG_NSET, {NSET}', f'.equ SG_TIMES, {NTIMES}', f'.equ BPACK, {BPACK}']
+           f'.equ SG_STEPS, {SG_STEPS}', f'.equ SG_MAX_STEPS, {SG_MAX_STEPS}', f'.equ SG_NSET, {NSET}', f'.equ SG_TIMES, {NTIMES}', f'.equ BPACK, {BPACK}']
     equ += [f'.equ T_{n}, {v}' for n, v in T.items()]
-    equ += [f'.equ PV_{n}, {k}' for k, n in enumerate(PV)]
+    equ += [f'.equ PV_{n}, {k - NSET}' for k, n in enumerate(PV)]          # from T_PF: T_PV is just before it
+    equ += [f'.equ PF_{n}, {k}' for k, n in enumerate(PV)]
+    equ += [f'.equ CI_{n}, {k}' for k, n in enumerate(CO)] + [f'.equ PVB, {-NSET}']
     equ += [f'.equ {n}, {v:#x}' for n, v in consts().items()]
     spec = kr.Spec('synthguy', os.path.join(HERE, 'synthguy_kernel.asm'), 'SYNTHGUY_ENTRY',
                    knobs=dict(time=5, pattern=6, cutoff=7, reso=8, decay=9, glide=10, transpose=11, level=13, patch=14),
                    int_knobs={'pattern', 'transpose', 'patch'},
                    order=['time', 'pattern', 'cutoff', 'reso', 'decay', 'glide', 'transpose', 'level', 'patch'],   # = SG_*
                    state=STATE, constants=CONSTANTS, nslots=NSLOTS,
-                   tables=(('T_PV', [0] * NSET), ('T_CO', [0] * len(CO))), max_cycles=9000, extra_equ=equ)
-    # T_CO's fields as absolute addresses: the layout puts T_CO after SAVE, G_CALLS and T_PV
-    spec.co_fields = CO
-    spec.extra_writes = [('T_PV', NSET), ('T_CO', len(CO))]
+                   tables=(('T_PV', [0] * NSET), ('T_PF', [0] * NSET), ('T_CO', [0] * len(CO))), max_cycles=9000,
+                   extra_equ=equ)
+    spec.extra_writes = [('T_PV', NSET), ('T_PF', NSET), ('T_CO', len(CO))]
     spec.places['b2'] = (0xC4EF8, 0xC5554, 0xE4850)       # a Synth-Guy-only placement, for the check
     place_tables(spec, tables_addr)
     set_user(spec, check_bank())
     return spec
 
 
-class SynthSpec(kr.Spec):
-    pass
-
-
-def _source_with_co(self, place, _orig=kr.Spec.source):
-    """kr.Spec.source, plus .equ CO_<field> = T_CO + k (the coefficients' absolute addresses)."""
-    src, data = _orig(self, place)
-    code, _, data0 = self.places[place]
-    tco = data0 + 21 + 1 + len(self.constants) + NSET
-    extra = '\n'.join(f'.equ CO_{n}, {tco + k:#x}' for k, n in enumerate(CO))
-    return src.replace('.section dm', extra + '\n.section dm', 1), data
-
-
 SPEC = make_spec()
-SPEC.source = _source_with_co.__get__(SPEC)
 
 CASES = [
     dict(time=0.5, pattern=0, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=0.5, patch=0),    # the defaults
@@ -219,7 +205,7 @@ def check_user_slots(place='b2', seconds=0.1):
     variants = [('empty', None)]
     for i, v, what in ((0, 0.25, 'sample 0'), (2, 5.0, 'a groove bank\'s 5.0'), (2, 7.0, 'a Bass Guy bank\'s 7.0'),
                        (3, 2.0, 'version 2'), (4, 0.0, 'no patterns'), (4, 10.5, '21 patterns'), (4, 0.75, '1.5 patterns'),
-                       (5, 2.0, 'too many steps'), (4, float('nan'), 'NaN patterns'),
+                       ((SG_DIR, (1490 << 9 | 16) * 2.0 ** -21, 'a pattern past the slot')), (4, float('nan'), 'NaN patterns'),
                        (SG_DIR, 6 * 2.0 ** -21, 'a 6-step pattern'), (SG_DIR, -1.0, 'a negative value'),
                        (SG_DIR, float('nan'), 'a NaN value'), (SG_STEPS + 1, 9.0, 'a step sample over 8'),
                        (SG_STEPS + 2, float('nan'), 'a NaN step sample'), (SG_PATCH0 + 1, 7.9, 'a patch value too big'),
