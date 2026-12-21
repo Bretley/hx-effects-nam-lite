@@ -70,7 +70,7 @@ amount. That is 25 settings; they pack 2 to a sample (12 bits each), 13 samples,
 | Reso | 8 | -50..+50 % | offsets resonance |
 | Decay | 9 | -50..+50 % | scales the filter and amp decay |
 | Glide | 10 | 0..1 | overrides the patch's glide when not 0 |
-| Transpose | 11 | -12..+12 | semitones |
+| Transpose | 11 | -10..+10 | semitones (21 entries: the most a stock list has; a 281-entry list did not draw) |
 | Level | 13 | 0..1 | synth level (the guitar is never changed) |
 | Patch | 14 | Pattern's / 11 built-ins | 0 = the pattern's own (edited) patch; 1..11 force a built-in |
 
@@ -169,3 +169,21 @@ README.
 C reference and tests, SHARC kernel bit for bit in ssim (overlay, the stub's interleaved check), the page with its
 check_core.py, a test image from `build.py full` verified ALL OK, then stop for you to flash and try. Docs as the
 other effects.
+
+## Built (2026-12-21, branch synth-guy)
+
+Reference (72 tests), kernel (738 instructions, 140 data words, worst 3,689 cycles; bit for bit in ssim, also
+interleaved with all seven other overlays), the Synth Guy editor (its preview equal to the reference sample for sample,
+its slot writer equal to notes.py byte for byte) and the build wiring are done. **The image does not fit yet**: the
+full build stops at Blob 0, which needs 0x7f085 words against a buffer of 0x7f000 (**133 words over**). Synth Guy adds
+1,107 code + 140 data + 381 table words + its host graph. The plan's estimate (about 220 words spare) was low: the
+tables grew (the patch's bias/scale/maximum table, the coarse-interval table, the header table: each saved kernel
+instructions) and the host graph costs more than measured on Drum Chapel's.
+
+Ways to make room (your choice):
+1. **Bam Crusher's stutter rings: 2 slots instead of 4** (two Bam Crushers at once instead of four): the buffer grows
+   by 4,096 words, room for Synth Guy and Bass Guy. Changes only Ottobit's NSLOTS and the ring layout.
+2. **The Blob 0 buffer rounded to 0x100 words instead of 0x1000** (build_all.py): today 2,550 words below DDR2_LIMIT
+   are left unused by the rounding. NAM's DDR2 slots then start at a less-rounded address, never tried on the unit.
+3. Cut Synth Guy down by 133+ words (e.g. a coarser cutoff table, one slot instead of two, fewer built-in patches):
+   possible but each costs a little sound or flexibility, and leaves nothing for Bass Guy.

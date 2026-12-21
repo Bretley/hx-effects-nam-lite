@@ -1,6 +1,6 @@
 #!/bin/sh
 # deploy_pages.sh - make the website (branch gh-pages) from the current commit: web/ at the top, the preset builder in
-# preset-builder/, the groove editor in groove-editor/, the NAM audition page in audition/. Only committed files go up, never the working tree. Then push it: git push origin gh-pages
+# preset-builder/, the groove editor in groove-editor/, the Synth Guy editor in synthguy-editor/, the NAM audition page in audition/. Only committed files go up, never the working tree. Then push it: git push origin gh-pages
 #
 # The site was a `git subtree split --prefix web`; the preset builder lives in tools/preset-builder/ (its page finds
 # flasher.js one folder up on the site), so the site is now assembled here instead, one commit on top of gh-pages.
@@ -10,6 +10,7 @@ BUILDER="index.html preset-core.js fw-reader.js fw-catalog.js real-names.js fair
   guide/snap1.jpg guide/snap2.jpg guide/snap3.jpg guide/snap4.jpg guide/block.jpg"
 EDITOR="index.html groove-core.js beats.js"            # and every file in tools/groove-editor/sounds/
 AUDITION="index.html"                                  # tools/audition/: the NAM audition page (TONE3000)
+SYNTH="index.html synthguy-core.js"                    # tools/synthguy-editor/: the Synth Guy editor
 
 idx="$(mktemp -d)/index"
 export GIT_INDEX_FILE="$idx"
@@ -22,6 +23,9 @@ for f in $EDITOR $(git ls-tree --name-only HEAD tools/groove-editor/sounds/ | se
 done
 for f in $AUDITION; do
   git update-index --add --cacheinfo "100644,$(git rev-parse "HEAD:tools/audition/$f"),audition/$f"
+done
+for f in $SYNTH; do
+  git update-index --add --cacheinfo "100644,$(git rev-parse "HEAD:tools/synthguy-editor/$f"),synthguy-editor/$f"
 done
 tree=$(git write-tree)
 unset GIT_INDEX_FILE

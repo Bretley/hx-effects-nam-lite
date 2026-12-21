@@ -86,6 +86,7 @@
     <li><a href="#commands">Command Center</a></li>
     <li><a href="#audition">NAM audition</a></li>
     <li><a href="#grooves">Groove editor</a></li>
+    <li><a href="#synthguy">Synth Guy editor</a></li>
     <li><a href="#settings">Unit settings</a></li>
     <li><a href="#limits">Limits and quirks</a></li>
     <li><a href="#recovery">If something goes wrong</a></li>
@@ -108,6 +109,7 @@
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/">Setup page (firmware)</a></li>
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/">Preset builder</a></li>
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/">Groove editor</a></li>
+    <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a></li>
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/">NAM audition</a></li>
     <li><a href="https://github.com/scottlynn73/hx-effects-nam-lite">GitHub</a></li>
     <li><a href="https://www.youtube.com/watch?v=yktLS1vPSZ4" target="_blank" rel="noopener">▶ Setup video</a></li>
@@ -235,6 +237,7 @@
     <tr><td>Greasy Strangler</td><td>Pitch/Synth › Mono</td><td>Drone that follows your notes and holds the last one</td></tr>
     <tr><td>Bethblahem</td><td>Pitch/Synth › Mono</td><td>Low theremin-style synth</td></tr>
     <tr><td>Puggy Puncher</td><td>Delay › Mono</td><td>Slot-machine glitch on every step, in time with tap tempo</td></tr>
+    <tr><td>Synth Guy</td><td>Delay › Mono</td><td>Synth sequencer on tap tempo: plays your lines from the <a href="#synthguy">Synth Guy editor</a></td></tr>
   </table></div>
   <p><b>Real names</b> (every build): blocks based on real gear show that gear's name, e.g. Scream 808 shows as
     <i>Ibanez TS808</i>. Only names change; presets work the same.</p>
@@ -329,6 +332,24 @@
       <li><b>Send to unit</b>.</li>
       <li>On the unit, Drum Chapel: <b>Groove</b> = User, <b>Pattern</b> = your pattern. Tap tempo sets the speed.</li>
     </ol></div>
+</section>
+
+<section id="synthguy">
+  <h2>Synth Guy editor</h2>
+  <p>The <a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a> draws up to
+    20 synth lines on a piano roll, each with its own sound (11 built-in patches: Fat Lead, Big Bass, Acid, Berlin, Sync
+    Lead, Brass, Pluck, Reese, Wobble, Chip, Doom Synth, every setting yours to change), previews them exactly as the
+    unit will play them, and sends them to the unit (User IR slot 120). Synth Guy is in Delay › Mono and plays over your
+    guitar in time with tap tempo. Needs the NAM + Amps + Effects build with Synth Guy.</p>
+  <div class="example"><b>Worked example: an acid line</b>
+    <ol>
+      <li><b>Starting points</b> › Acid line. Press play.</li>
+      <li>Click the roll to add notes; drag right to hold one. Use the <b>Accent</b> row for the squelchy steps and
+        <b>Slide</b> to glide into the next note.</li>
+      <li><b>Send to unit</b>. On the unit, add Synth Guy, <b>Pattern</b> = 1, tap the tempo.</li>
+    </ol></div>
+  <p>Knobs on the unit: Time (tap tempo), Pattern, Patch (Pattern = each pattern's own sound, or a built-in one),
+    Cutoff, Reso, Decay, Glide, Transpose (−10..+10), Level. An empty slot 120 plays nothing.</p>
 </section>
 
 <section id="settings">

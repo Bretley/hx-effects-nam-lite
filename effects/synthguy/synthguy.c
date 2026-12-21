@@ -15,7 +15,7 @@ static const FxParamDesc PARAMS[SG_NPARAMS] = {
     { "reso",      "Reso",      FX_CONTINUOUS, 0.0f, 1.0f,  0.5f, "0.5 = the patch's", "next block" },
     { "decay",     "Decay",     FX_CONTINUOUS, 0.0f, 1.0f,  0.5f, "0.5 = the patch's; +-16 time steps", "next block" },
     { "glide",     "Glide",     FX_CONTINUOUS, 0.0f, 1.0f,  0.0f, "0 = the patch's", "next block" },
-    { "transpose", "Transpose", FX_INTEGER,    0.0f, 24.0f, 12.0f, "semitones - 12", "next block" },
+    { "transpose", "Transpose", FX_INTEGER,    0.0f, 20.0f, 10.0f, "semitones - 10 (a list of 21: the most a stock list has)", "next block" },
     { "level",     "Level",     FX_CONTINUOUS, 0.0f, 1.0f,  0.5f, "x (shown as %)", "next block" },
     { "patch",     "Patch",     FX_INTEGER,    0.0f, 11.0f, 0.0f, "0 = the pattern's, 1..11 built-in", "next block" },
 };
@@ -332,7 +332,7 @@ static void control(SynthGuyState *s, const FxParams *pr)
         s->fenv = s->fenv * dd;
     }
     /* the pitch: a new note jumps, a tied one glides */
-    n1 = clampi((int)s->note + trans - 12, 0, 127);
+    n1 = clampi((int)s->note + trans - 10, 0, 127);
     t = synthguy_inc(n1);
     if (s->jump || !s->glide) {
         s->cur = t;

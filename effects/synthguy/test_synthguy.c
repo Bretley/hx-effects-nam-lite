@@ -48,7 +48,7 @@ static void set(FxParams *p, float time, int pattern, int patch, float level)
 {
     memset(p, 0, sizeof *p);
     p->value[SG_TIME] = time; p->value[SG_PATTERN] = (float)pattern; p->value[SG_CUTOFF] = 0.5f;
-    p->value[SG_RESO] = 0.5f; p->value[SG_DECAY] = 0.5f; p->value[SG_GLIDE] = 0.0f; p->value[SG_TRANSPOSE] = 12.0f;
+    p->value[SG_RESO] = 0.5f; p->value[SG_DECAY] = 0.5f; p->value[SG_GLIDE] = 0.0f; p->value[SG_TRANSPOSE] = 10.0f;
     p->value[SG_LEVEL] = level; p->value[SG_PATCH] = (float)patch;
 }
 
@@ -218,7 +218,7 @@ int main(void)
         for (k = 0; k < 16; k++) st[k] = STEP(48, 16, 1, 0);
         make_bank(bank, &one, 1);
         set(&p, 0.5f, 0, 0, 1.0f);
-        p.value[SG_TRANSPOSE] = 19.0f;
+        p.value[SG_TRANSPOSE] = 17.0f;
         render(&s, bank, &p, z, y, 48000, 16);
         CHECK(fabs(freq(y, 4800, 48000) / (440.0 * pow(2.0, (55 - 69) / 12.0)) - 1.0) < 0.003, "Transpose +7 is %g Hz", freq(y, 4800, 48000));
     }

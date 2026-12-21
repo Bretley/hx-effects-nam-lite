@@ -50,7 +50,7 @@ CO = ['INC1', 'INC2', 'INCS', 'PW', 'M1', 'DRV', 'K', 'G', 'AA', 'AD', 'AR', 'GA
 STATE = ['ACC', 'STEP', 'PEND', 'LEN', 'GTHR', 'NOTE', 'TIED', 'ACCENT', 'GLIDE', 'JUMP', 'STAGE', 'FSTAGE', 'RND',
          'ENV', 'FENV', 'CUR', 'P1', 'P2', 'PS', 'Y1', 'Y2', 'Y3', 'Y4']
 NSLOTS = 2
-TABLES_CHECK = 0x3A0000                         # the tables' address in the check; the image build sets the unit's (DDR2)
+TABLES_CHECK = 0x3D0000                         # the tables' address in the check; the image build sets the unit's (DDR2)
 CONSTANTS = {}                                  # none in memory: immediates, or .equ words below
 assert len(PV) == NSET
 
@@ -149,28 +149,32 @@ def make_spec(tables_addr=TABLES_CHECK):
 SPEC = make_spec()
 
 CASES = [
-    dict(time=0.5, pattern=0, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=0.5, patch=0),    # the defaults
-    dict(time=0.1, pattern=2, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=0),      # fastest: Acid
+    dict(time=0.5, pattern=0, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=0.5, patch=0),    # the defaults
+    dict(time=0.1, pattern=2, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=0),      # fastest: Acid
     dict(time=0.2, pattern=4, cutoff=0.8, reso=0.2, decay=0.3, glide=0.4, transpose=5, level=0.9, patch=0),   # Sync Lead
-    dict(time=0.25, pattern=8, cutoff=0.3, reso=0.9, decay=0.9, glide=0, transpose=19, level=0.8, patch=0),   # Wobble
-    dict(time=0.15, pattern=9, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=0),     # Chip
+    dict(time=0.25, pattern=8, cutoff=0.3, reso=0.9, decay=0.9, glide=0, transpose=17, level=0.8, patch=0),   # Wobble
+    dict(time=0.15, pattern=9, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=0),     # Chip
     dict(time=0.12, pattern=10, cutoff=0.6, reso=0.6, decay=0.6, glide=0, transpose=0, level=1, patch=0),     # Doom Synth
-    dict(time=0.1, pattern=11, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=0),     # custom patches
-    dict(time=0.1, pattern=13, cutoff=0.9, reso=1, decay=0.1, glide=1, transpose=24, level=1, patch=0),
+    dict(time=0.1, pattern=11, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=0),     # custom patches
+    dict(time=0.1, pattern=13, cutoff=0.9, reso=1, decay=0.1, glide=1, transpose=20, level=1, patch=0),
     dict(time=0.11, pattern=15, cutoff=0.1, reso=0, decay=1, glide=0.7, transpose=3, level=1, patch=0),
-    dict(time=0.1, pattern=16, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=0),     # 116 steps
-    dict(time=0.1, pattern=17, cutoff=0.5, reso=0.7, decay=0.5, glide=0.5, transpose=12, level=1, patch=0),   # all tied
-    dict(time=0.13, pattern=1, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=6),     # Patch knob
-    dict(time=0.13, pattern=12, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=11),
-    dict(time=0.3, pattern=3, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=0, patch=0),      # Level 0
+    dict(time=0.1, pattern=16, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=0),     # 116 steps
+    dict(time=0.1, pattern=17, cutoff=0.5, reso=0.7, decay=0.5, glide=0.5, transpose=10, level=1, patch=0),   # all tied
+    dict(time=0.13, pattern=1, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=6),     # Patch knob
+    dict(time=0.13, pattern=12, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=11),
+    dict(time=0.3, pattern=3, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=0, patch=0),      # Level 0
     dict(time=99, pattern=99, cutoff=9, reso=9, decay=9, glide=9, transpose=99, level=9, patch=99),             # out of range
     dict(time=-9, pattern=-9, cutoff=-9, reso=-9, decay=-9, glide=-9, transpose=-9, level=-9, patch=-9),
-] + [dict(time=0.1, pattern=p, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=0) for p in (5, 6, 7, 14, 18, 19)]
+] + [dict(time=0.1, pattern=p, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=0) for p in (5, 6, 7, 14, 18, 19)]
+
+
+def check(seconds=1.0, place='b2'):
+    return kr.check(SPEC, place, CASES, rnd_knobs, seconds)
 
 
 def rnd_knobs(r):
     return dict(time=r.uniform(0.1, 0.6), pattern=r.randint(0, NPAT - 1), cutoff=r.uniform(0, 1), reso=r.uniform(0, 1),
-                decay=r.uniform(0, 1), glide=r.choice([0, r.uniform(0, 1)]), transpose=r.randint(0, 24),
+                decay=r.uniform(0, 1), glide=r.choice([0, r.uniform(0, 1)]), transpose=r.randint(0, 20),
                 level=r.uniform(0, 1), patch=r.choice([0, 0, r.randint(0, NBUILT)]))
 
 
@@ -213,7 +217,7 @@ def check_user_slots(place='b2', seconds=0.1):
         w = list(good)
         w[i] = 0x7FC00000 if v != v else f2b(v)
         variants.append((what, w))
-    cases = [dict(time=0.1, pattern=p, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=12, level=1, patch=0)
+    cases = [dict(time=0.1, pattern=p, cutoff=0.5, reso=0.5, decay=0.5, glide=0, transpose=10, level=1, patch=0)
              for p in (0, 1)]
     for what, w in variants:
         set_user(SPEC, w)

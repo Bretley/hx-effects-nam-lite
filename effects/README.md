@@ -368,3 +368,59 @@ and Hat at 0, a groove with toms, and Kit changes into and out of Acoustic in th
 instructions, 452 data words (2 slots), worst 6,821 cycles per 16-sample call in ssim (ssim does not model DDR2
 latency); before Acoustic 451, 398, 6,620 (the three-voice version: 409, 296, 5,345). A sounding sampled voice reads
 one DDR2 word a sample, two while a retrigger crossfades (at most four a sample with kick and snare both fading).
+
+## Synth Guy (`synthguy/`)
+
+A synth step sequencer block (an overlay on the mono Vintage Swell, tempo-synced like Drum Chapel; docs/synthguy-plan.md).
+The guitar passes at exactly unity; a mono synth line is added, played from the user's note bank in User IR slot 120
+(written by the Synth Guy editor, `tools/synthguy-editor/`, or `synthguy/notes.py`), in time with tap tempo. No pitch
+tracking, no MIDI.
+
+**Control rate.** Everything but the audio itself runs once per 16-sample block: the clock (Click's, as Drum Chapel's,
+x 16 a block), the step that falls (a note starts or ends on the first block at or after its exact time: at most 1/3 ms
+late), the patch, the filter envelope, glide, the LFO (a triangle locked to the step clock) and the filter's coefficient.
+The reference keeps a sample count, so its output does not depend on how process() is called.
+
+**The note bank** (`synthguy.h`): 2,048 float samples, every value an integer x 2^-21 (exact, under 8 but for the
+pattern count / 2, up to 10: all inside HX Edit's limit); 0.5, -0.5, **6.0** (grooves 5.0, NAM 3.0, Bass Guy 7.0), 1.0;
+patterns / 2; each pattern's directory value (first step << 9 | length 4..384, a multiple of 4) from sample 8; 20
+patches of 26 settings from sample 28; the steps, one a sample (note | gate - 1 << 7 | tie << 11 | accent << 12), from
+sample 548: 1,500 steps in all. An empty slot, another header or a pattern that is not a length ending inside the slot
+plays **nothing** (the user's choice); a bad step is a rest; a patch value is clamped.
+
+**The voice.** Osc 1 (saw, square, pulse, triangle) and osc 2 (the same, or off; a coarse interval of -24..+24 and a
+fine detune), hard sync, a square an octave down, noise; x drive -> a 4-pole ladder lowpass with `1.5 u - 0.5 u^3` of
+u clamped to +-1 inside its feedback loop -> the amp envelope (ADSR) x accent x the patch's level -> an optional fuzz
+(the same shaper) -> x Level, added to the guitar. Cutoff in semitones above C1 = the patch's + Cutoff + the filter
+envelope (AD) x its amount + accent + the LFO. A tie holds a note into the next step, which slides to its pitch (glide
+per block). Eleven built-in patches (Fat Lead, Big Bass, Acid, Berlin, Sync Lead, Brass, Pluck, Reese, Wobble, Chip,
+Doom Synth) are data: one voice with different settings.
+
+**Knobs.** Time (the host's, tap tempo), Pattern 1..20, Patch (Pattern = each pattern's own, or a built-in one),
+Cutoff, Reso, Decay (+-16 time steps), Glide (0 = the patch's), Transpose -10..+10 (21 entries, the most a stock list
+has), Level. Knob words: DM(5) Time s/beat, DM(6) Pattern, DM(7) Cutoff, DM(8) Reso, DM(9) Decay, DM(10) Glide,
+DM(11) Transpose (int 0..20), DM(13) Level, DM(14) Patch (int 0..11).
+
+**Tests** (`synthguy/test_synthguy.c`, 72 checks): an empty or wrong slot is the input to the bit; Click's timing for
+ten minutes at six tempos (each step on the first block past its time); in tune from C1 to C7 within 0.3 %; every
+step as written (notes, rests, slides, accents); gates releasing on their sixteenth; a tie sliding without a new
+attack; accent louder and brighter; the same output for any block size and for interleaved instances; every built-in
+patch sounding and bounded; Level 0 the input to the bit, the output exactly input + synth; the fullest bank; hostile
+knobs, slot values and input; a pattern of rests silent.
+
+### Synth Guy on the SHARC (`synthguy/sharc/`)
+
+`synthguy_kernel.asm`, checked by `synthguy_kernel.py --check`: every output word equal to the reference's for 22
+settings (every built-in patch, random custom ones with every wave, sync, LFO target and rate, fuzz, the Patch knob,
+out-of-range knobs), two instances with every knob moving, a re-created block, a six-second run with 24 knob changes
+mid-play, and 18 note banks that are broken or hostile (wrong header words, NaN, bad directory, step and patch values).
+**738 instructions** (Drum Chapel's size, so the shared overlay region does not grow), 140 data words (2 slots), worst
+3,689 cycles per 16-sample call in ssim. The read-only tables (the built-in patches four settings a word, the note,
+interval, cutoff, envelope and glide tables, the LFO rates, each setting's maximum, bias and scale: 381 words) are
+inside Blob 0 in DDR2 (`T_SGT`, placed by build_all.py with `place_tables`), never in the overlay data. The kernel
+reads the bank where it is in the IR store (slot 120: the flag and header each call, the pattern's 26 patch samples,
+one step sample when a step falls), as Drum Chapel reads its user grooves.
+
+The editor's preview (`tools/synthguy-editor/synthguy-core.js`) is the same algorithm in float32 JavaScript;
+`tools/synthguy-editor/check_core.py` shows it equal to the C reference sample for sample, and its slot writer equal
+to `notes.py` byte for byte.

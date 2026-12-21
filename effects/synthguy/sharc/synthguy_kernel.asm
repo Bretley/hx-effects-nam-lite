@@ -9,7 +9,7 @@
 // are scratch in its data, rewritten every call.
 //
 // Knob words: DM(5) Time s/beat, DM(6) Pattern (int 0..19), DM(7) Cutoff 0..1, DM(8) Reso 0..1, DM(9) Decay 0..1,
-//             DM(10) Glide 0..1, DM(11) Transpose (int 0..24), DM(13) Level 0..1, DM(14) Patch (int 0..11).
+//             DM(10) Glide 0..1, DM(11) Transpose (int 0..20: -10..+10), DM(13) Level 0..1, DM(14) Patch (int 0..11).
 //
 // The note bank is read where it is, in User IR slot USER_SLOT of the IR store (IR_FLAG, USER_TOP: sample j at
 // USER_TOP - j; synthguy.h has the format): each call checks the slot's flag and header and the pattern's directory
@@ -292,8 +292,8 @@ fe_dec:
 fe_done:
 
     // ---- the pitch: a new note jumps, a tied one glides (R5's coefficient)
-    R8 = DM(11, I0);                    // Transpose 0..24 - 12 = CLIP(knob - 12, 12)
-    R9 = 12;
+    R8 = DM(11, I0);                    // Transpose 0..20 - 10 = CLIP(knob - 10, 10)
+    R9 = 10;
     R8 = R8 - R9;
     R8 = CLIP R8 BY R9;
     R9 = DM(ST_NOTE, I3);

@@ -265,6 +265,8 @@
     <p class="lede to-builder">Make your own drum grooves for Drum Chapel, or start from rock beats, in the
       <a class="editor-link" href="groove-editor/">groove editor</a>: a step grid that previews every kit and sends the
       grooves to the unit.</p>
+    <p class="lede to-builder">Draw synth lines for Synth Guy (a synth sequencer block, on tap tempo) on a piano roll in the
+      <a class="synth-link" href="synthguy-editor/">Synth Guy editor</a>: eleven built-in sounds, each one yours to change.</p>
     <p class="lede to-builder">Try captures from <a href="https://www.tone3000.com" target="_blank" rel="noopener">TONE3000</a>
       without downloading or converting anything: the <a class="audition-link" href="audition/">NAM audition page</a> puts a
       tone's captures on the unit while you play, one after another, and keeps the ones you like.</p>
@@ -602,6 +604,9 @@
         <tr><td><b>Bethblahem</b></td><td><span class="path">Pitch/Synth › Mono</span>. A low theremin-style synth.</td></tr>
         <tr><td><b>Puggy Puncher</b></td><td><span class="path">Delay › Mono</span>. A slot-machine glitch on every step,
           in time with tap tempo.</td></tr>
+        <tr><td><b>Synth Guy</b></td><td><span class="path">Delay › Mono</span>. A synth sequencer on tap tempo: plays
+          the lines you draw in the <a class="synth-link" href="synthguy-editor/">Synth Guy editor</a> (User IR slot 120), each with
+          its own sound.</td></tr>
       </tbody>
     </table>
     <ul class="plain">
@@ -710,6 +715,8 @@
     document.querySelectorAll("a.editor-link").forEach(a => { a.href = "../tools/groove-editor/"; });
   if (location.pathname.includes("/web/"))
     document.querySelectorAll("a.audition-link").forEach(a => { a.href = "../tools/audition/"; });
+  if (location.pathname.includes("/web/"))
+    document.querySelectorAll("a.synth-link").forEach(a => { a.href = "../tools/synthguy-editor/"; });
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/spark-md5/3.0.2/spark-md5.min.js"></script>
 <script>
