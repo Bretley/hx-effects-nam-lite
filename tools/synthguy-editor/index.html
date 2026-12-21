@@ -189,39 +189,46 @@ const hold = (n, k) => [...Array.from({ length: k - 1 }, () => st(n, 16, true)),
 const gal = n => [st(n, 16, true), st(n, 12), st(n, 9), st(n, 9)];        // a gallop: an eighth and two sixteenths
 // two bass voices of the page's own (w1 w2 crs fine pw sync sub noise mix cut res drv env fatt fdec aatt adec sus rel gld acc lfo dep tgt fuzz lev)
 const VOICES = {
-  // a driven valve bass amp turned up: saw + square an octave down, a mid-forward filter, drive and fuzz for the growl
-  grit:  { name: "Grit bass",  set: [0, 1, 12, 52, 0, 0, 70, 0, 70, 64, 18, 120, 76, 0, 17, 0, 20, 110, 10, 0, 45, 4, 0, 0, 60, 85] },
+  // a driven valve bass amp, pushed but not fuzzed: saw + square an octave down, a mid-forward filter, moderate drive
+  grit:  { name: "Grit bass",  set: [0, 1, 12, 52, 0, 0, 70, 0, 70, 64, 18, 50, 76, 0, 17, 0, 20, 110, 10, 0, 45, 4, 0, 0, 0, 90] },
   // a big clean valve bass amp: saw + triangle, low cutoff with a little pick attack, sub for weight, no fuzz
   round: { name: "Round bass", set: [0, 3, 24, 50, 0, 0, 60, 0, 60, 48, 8, 35, 78, 0, 14, 0, 19, 95, 9, 0, 35, 4, 0, 0, 0, 110] },
+  // a slow, sighing lead: two detuned saws, a soft attack, a long release, a slow vibrato, slides between tied notes
+  dirge: { name: "Dirge",      set: [0, 0, 24, 57, 0, 0, 30, 4, 64, 58, 35, 50, 70, 16, 22, 17, 22, 110, 21, 14, 30, 3, 18, 1, 0, 95] },
+  // the grit bass darker and lower: more sub, the filter shut down
+  abyss: { name: "Abyss bass", set: [0, 1, 12, 48, 0, 0, 100, 0, 60, 42, 25, 50, 70, 0, 18, 0, 22, 120, 12, 0, 50, 4, 0, 0, 0, 95] },
 };
+// minor keys, slow and heavy first; the notes are MIDI numbers (E1 = 28, A2 = 45, C4 = 60)
+const det = n => [st(n, 10), 0];                                         // a short eighth
 const STARTS = [
+  { name: "Dirge", patch: 0, voice: "dirge", steps: [...hold(57, 8), ...hold(60, 4), ...hold(59, 4), ...hold(57, 8), ...hold(55, 4), ...hold(52, 4),
+    ...hold(53, 12), ...hold(52, 4), ...hold(52, 16)] },
+  { name: "Mournful lead", patch: 0, voice: "dirge", steps: [...hold(59, 6), ...hold(60, 2), ...hold(59, 8), ...hold(57, 4), ...hold(55, 4), ...hold(54, 8),
+    ...hold(55, 4), ...hold(57, 4), ...hold(59, 4), ...hold(64, 4), ...hold(63, 4), ...hold(64, 12)] },
+  { name: "Funeral march", patch: 1, voice: "round", steps: [...q4(38), ...hold(38, 3), st(38, 10), ...hold(41, 3), st(40, 10), ...hold(40, 3), st(38, 10),
+    ...hold(38, 3), st(37, 10), ...hold(38, 12)] },
+  { name: "Lament bass", patch: 1, voice: "round", steps: [...hold(33, 8), ...hold(31, 8), ...hold(29, 8), ...hold(28, 8)] },
+  { name: "Doom crawl", patch: 10, steps: [...hold(28, 16), ...hold(31, 8), ...hold(30, 8), ...hold(29, 16), ...hold(28, 16)] },
+  { name: "Tritone toll", patch: 10, steps: [...hold(40, 8), ...hold(46, 8), ...hold(40, 8), ...hold(45, 4), ...hold(46, 4)] },
+  { name: "Phrygian creep", patch: 1, voice: "grit", steps: [...hold(28, 4), ...hold(29, 2), ...hold(28, 2), ...hold(28, 4), ...hold(31, 2), ...hold(29, 2),
+    ...hold(28, 4), ...hold(29, 2), ...hold(28, 2), ...hold(34, 4), ...hold(33, 2), ...hold(29, 2)] },
+  { name: "Abyss pulse", patch: 1, voice: "abyss", steps: [...Array.from({ length: 16 }, (_, i) => st(24, 8, false, [0, 3, 6, 10, 12].includes(i))),
+    ...Array.from({ length: 16 }, (_, i) => st(i < 8 ? 24 : 25, 8, false, [0, 3, 6, 8, 11].includes(i)))] },
+  { name: "Dread swell", patch: 7, steps: [...hold(26, 16), ...hold(27, 16)] },
+  { name: "Night sequence", patch: 3, steps: [38, 45, 50, 45, 41, 45, 48, 45, 36, 43, 48, 43, 37, 45, 49, 45].flatMap(det) },
+  { name: "Harmonic minor arp", patch: 6, steps: [45, 48, 52, 56, 52, 48, 45, 40, 41, 45, 48, 53, 52, 48, 44, 40].flatMap(e8) },
+  { name: "Grit bass: stoner", patch: 1, voice: "grit", steps: [...hold(28, 6), 0, st(28, 8), ...hold(31, 2), ...hold(33, 3), st(34, 16, true, true), st(33, 16, true), st(33, 12),
+    ...hold(31, 4), ...hold(28, 12)] },
+  { name: "Grit bass: gallop", patch: 1, voice: "grit", steps: [...gal(28), ...gal(28), ...gal(28), ...gal(31), ...gal(28), ...gal(28), ...gal(30), ...gal(31)] },
+  { name: "Grit bass: eighths", patch: 1, voice: "grit", steps: [...rep(e8(28), 8), ...rep(e8(24), 4), ...rep(e8(26), 4)] },
+  { name: "Round bass: ballad", patch: 1, voice: "round", steps: [...hold(28, 16), ...hold(24, 8), ...hold(26, 8)] },
+  { name: "Fuzz synth riff", patch: 10, steps: [...hold(40, 3), st(43, 12), ...hold(45, 4), st(46, 16, true, true), st(45, 12), ...hold(43, 2), ...hold(40, 4)] },
   { name: "Acid line", patch: 2, steps: [st(36, 8, false, true), st(36, 8), st(48, 8, true), st(46, 8), 0, st(36, 8), st(39, 8, false, true), st(36, 8),
     st(36, 8), st(43, 8, true), st(41, 8), 0, st(36, 8, false, true), st(48, 8), st(46, 8, true), st(36, 8)] },
   { name: "Berlin sequence", patch: 3, steps: [36, 43, 48, 51, 36, 43, 48, 53, 36, 43, 48, 51, 36, 46, 48, 55].map(n => st(n, 10)) },
-  { name: "Lead phrase", patch: 0, steps: [st(60, 16, true), st(60, 16, true), st(60, 16, true), st(60, 12), st(62, 16, true), st(64, 16, true), st(64, 16, true), st(64, 10),
-    st(67, 16, true), st(67, 16, true), st(67, 12), 0, st(64, 12), 0, st(62, 8), 0] },
-  { name: "Driving bass", patch: 1, steps: [st(28, 12), 0, st(28, 6), st(40, 6), 0, st(28, 12), 0, st(31, 8), st(28, 12), 0, st(28, 6), st(40, 6), 0, st(33, 12), 0, st(35, 8)] },
+  { name: "Reese drone", patch: 7, steps: Array.from({ length: 32 }, (_, i) => st(i < 16 ? 33 : 31, i % 16 === 15 ? 14 : 16, i % 16 !== 15)) },
   { name: "Wobble", patch: 8, steps: [st(29, 16, true), st(29, 16, true), st(29, 16, true), st(29, 16, true), st(29, 16, true), st(29, 16, true), st(29, 16, true), st(29, 14),
     st(32, 16, true), st(32, 16, true), st(32, 16, true), st(32, 14), st(27, 16, true), st(27, 16, true), st(27, 16, true), st(27, 14)] },
-  { name: "Chip arpeggio", patch: 9, steps: [60, 64, 67, 72, 60, 64, 67, 72, 57, 60, 64, 69, 57, 60, 64, 69].map(n => st(n, 6)) },
-  { name: "Reese drone", patch: 7, steps: Array.from({ length: 32 }, (_, i) => st(i < 16 ? 33 : 31, i % 16 === 15 ? 14 : 16, i % 16 !== 15)) },
-  // rock: two bass voices of this page's own (a pattern stores its edited patch), then rock lines on the built-ins
-  { name: "Grit bass: eighths", patch: 1, voice: "grit", steps: [...rep(e8(28), 8), ...rep(e8(24), 4), ...rep(e8(26), 4)] },
-  { name: "Grit bass: punk", patch: 1, voice: "grit", steps: [...rep([st(28, 10)], 15), st(28, 10, false, true), ...rep([st(33, 10)], 8), ...rep([st(35, 10)], 8)] },
-  { name: "Grit bass: gallop", patch: 1, voice: "grit", steps: [...gal(28), ...gal(28), ...gal(28), ...gal(31), ...gal(28), ...gal(28), ...gal(30), ...gal(31)] },
-  { name: "Grit bass: stoner", patch: 1, voice: "grit", steps: [...hold(28, 6), 0, st(28, 8), ...hold(31, 2), ...hold(33, 3), st(34, 16, true, true), st(33, 16, true), st(33, 12),
-    ...hold(31, 4), ...hold(28, 12)] },
-  { name: "Round bass: boogie", patch: 1, voice: "round", steps: [...e8(28), ...e8(28), ...e8(32), ...e8(32), ...e8(35), ...e8(35), ...e8(37), ...e8(37),
-    ...e8(38), ...e8(38), ...e8(37), ...e8(37), ...e8(35), ...e8(35), ...e8(32), ...e8(32)] },
-  { name: "Round bass: walk", patch: 1, voice: "round", steps: [...q4(33), ...q4(37), ...q4(40), ...q4(42), ...q4(38), ...q4(42), ...q4(45), ...q4(44)] },
-  { name: "Round bass: root-fifth", patch: 1, voice: "round", steps: [...q4(28), ...q4(35), ...q4(40), ...q4(35), ...q4(33), ...q4(40), ...q4(45), ...q4(40)] },
-  { name: "Round bass: funk", patch: 1, voice: "round", steps: [st(28, 6, false, true), 0, st(40, 5), 0, st(28, 6), st(28, 6), 0, st(40, 5, false, true), 0, st(38, 5), st(40, 5), 0,
-    st(28, 6, false, true), 0, st(31, 6), st(33, 6)] },
-  { name: "Round bass: ballad", patch: 1, voice: "round", steps: [...hold(28, 16), ...hold(24, 8), ...hold(26, 8)] },
-  { name: "Pluck sequence", patch: 6, steps: [52, 59, 64, 59, 55, 62, 67, 62, 48, 55, 60, 55, 50, 57, 62, 57].map(n => st(n, 8)) },
-  { name: "Sync arpeggio", patch: 4, steps: [53, 60, 65, 60, 53, 60, 65, 67, 55, 62, 67, 62, 55, 62, 67, 69].map(n => st(n, 11)) },
-  { name: "Fuzz synth riff", patch: 10, steps: [...hold(40, 3), st(43, 12), ...hold(45, 4), st(46, 16, true, true), st(45, 12), ...hold(43, 2), ...hold(40, 4)] },
-  { name: "Brass stabs", patch: 5, steps: [0, 0, 0, 0, st(67, 6, false, true), 0, 0, 0, 0, 0, st(67, 5), st(69, 6, false, true), 0, 0, 0, 0] },
 ];
 
 // ---------- state (kept in this browser) ----------
@@ -239,7 +246,7 @@ function fromStart(s) {
   return p;
 }
 function newBank() {
-  return { name: "My synth", cur: 0, bpm: 120, root: 0, scale: "Minor", kn: { cutoff: 0.5, reso: 0.5, decay: 0.5, glide: 0, transpose: 10, level: 0.7 },
+  return { name: "My synth", cur: 0, bpm: 80, root: 4, scale: "Minor", kn: { cutoff: 0.5, reso: 0.5, decay: 0.5, glide: 0, transpose: 10, level: 0.7 },
     patterns: STARTS.slice(0, G.PATTERNS).map(fromStart) };
 }
 function load() {
