@@ -582,6 +582,20 @@
     throw fail("refused", "slot " + slot + " did not end up holding the capture");
   };
 
+  // A NAM capture into a slot a NAM A2 Lite block may be playing. The block loads a model once, when the first 16
+  // samples of its slot change (tools/sharc/nam_multi_kernel.asm, S_SIG), from wherever the slot's samples are at
+  // that moment. A capture written over another in place can therefore load half new, half old: far too loud or
+  // too quiet, and different each time (the audition page, 2026-12-21). So: first the capture with sample 2 (its
+  // channel count, 3.0) set to 0, which the block refuses (silence); then the capture itself, whose samples are by
+  // then all in place but that one, so whenever the block sees the change it loads the whole capture.
+  // md5of(Uint8Array) -> the MD5 the unit lists for those samples.
+  Api.prototype.putNam = async function (slot, samples, name, md5, md5of, sleep) {
+    var off = samples.slice();
+    off[8] = off[9] = off[10] = off[11] = 0;               // sample 2, a little-endian float: 0.0
+    await this.put(slot, off, name, md5of(off), sleep);
+    return this.put(slot, samples, name, md5, sleep);
+  };
+
   Api.prototype.has = async function (slot) {
     if (!(await this.list()).some(function (e) { return e.slot === slot && e.md5; })) throw fail("refused", "slot " + slot + " is empty");
   };

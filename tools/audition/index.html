@@ -351,6 +351,7 @@ function usbError(e) {
 }
 function relock() { drawMain(); $("keep").disabled = busy; }
 
+const md5of = u8 => SparkMD5.ArrayBuffer.hash(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength));
 async function convert(m) {
   if (m.wav) return m;
   const text = await (await api(m.model_url)).text();
@@ -378,7 +379,7 @@ async function audition(m) {
       const old = (await a.list()).find(e => e.slot === slot && e.md5);
       if (old && old.md5 !== localStorage.getItem(AUD + slot) && old.md5 !== m.md5 &&
           !confirm(`Slot ${slot} holds “${old.name}”. Auditioning replaces it, and it's gone from the unit unless you have a copy. Use slot ${slot}?`)) { refused = true; return; }
-      if (!old || old.md5 !== m.md5) await a.put(slot, m.samples, name, m.md5, sleep);
+      if (!old || old.md5 !== m.md5) await a.putNam(slot, m.samples, name, m.md5, md5of, sleep);
     });
     if (refused) { status("", "Nothing sent. Pick another audition slot."); return; }
     localStorage.setItem(AUD + slot, m.md5);
@@ -406,7 +407,7 @@ $("keep").addEventListener("click", async () => {
     await session(async a => {
       const old = (await a.list()).find(e => e.slot === slot && e.md5);
       if (old && !confirm(`Slot ${slot} holds “${old.name}”. Replace it with “${name}”?`)) { refused = true; return; }
-      await a.put(slot, cur.model.samples, name, cur.model.md5, sleep);
+      await a.putNam(slot, cur.model.samples, name, cur.model.md5, md5of, sleep);
     });
     status(refused ? "" : "ok", refused ? "Nothing kept." : `Kept: slot ${slot} holds “${name}”, checked by reading it back.`);
   } catch (e) { log("keep: " + (e.stack || e.message)); status("bad", "Stopped: " + usbError(e)); }
@@ -418,7 +419,7 @@ $("signout").addEventListener("click", () => { localStorage.removeItem(TOK); ui.
 
 const loadScript = src => new Promise((ok, fail) => { const s = h("script", { src }); s.onload = ok; s.onerror = () => fail(new Error("could not load " + src)); document.head.append(s); });
 (async () => {
-  try { await Promise.all([loadScript(WEB + "flasher.js"), loadScript(WEB + "nam2ir-core.js")]); }
+  try { await Promise.all([loadScript(WEB + "flasher.js?v=20261221"), loadScript(WEB + "nam2ir-core.js?v=20261221")]); }
   catch (e) { $("main").textContent = "This page couldn't load its files: " + e.message; return; }
   let tone = null;
   try { tone = await comeBack(); } catch (e) { status("bad", e.message); }

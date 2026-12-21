@@ -701,7 +701,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
 <script src="nam2ir-core.js"></script>
-<script src="flasher.js"></script>
+<script src="flasher.js?v=20261221"></script>
 <script>
   // the preset builder: beside this page on the website (preset-builder/), in tools/ when run from the repo
   if (location.pathname.includes("/web/"))
@@ -1132,7 +1132,7 @@
       await FLASHER.irSession({ usb: navigator.usb, log: sendLog }, async function (api) {
         for (var k = 0; k < plan.length; k++) {
           var p = plan[k];
-          await api.put(p.slot, p.samples, p.name, p.md5, function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); });
+          await api.putNam(p.slot, p.samples, p.name, p.md5, md5of, function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); });
           ul.appendChild(el("li", null, "✓ Slot " + p.slot + ": " + p.name));
           sendLog("slot " + p.slot + ": " + p.name + ", MD5 " + p.md5 + " read back\n");
           $("sendBar").style.width = Math.round(100 * (k + 1) / plan.length) + "%";
