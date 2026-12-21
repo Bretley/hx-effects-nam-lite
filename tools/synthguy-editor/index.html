@@ -182,6 +182,18 @@ const S = Object.fromEntries(G.SET_NAMES.map((n, k) => [n, k]));
 
 // ---------- starting points (written for this page) ----------
 const st = (n, g = 16, tie = false, acc = false) => G.step(n, g, tie, acc);
+const rep = (a, k) => Array.from({ length: k }, () => a).flat();       // a phrase k times
+const e8 = n => [st(n, 16, true), st(n, 12)];                            // an eighth note
+const q4 = n => [st(n, 16, true), st(n, 16, true), st(n, 16, true), st(n, 12)];   // a quarter note
+const hold = (n, k) => [...Array.from({ length: k - 1 }, () => st(n, 16, true)), st(n, 14)];   // k sixteenths, tied
+const gal = n => [st(n, 16, true), st(n, 12), st(n, 9), st(n, 9)];        // a gallop: an eighth and two sixteenths
+// two bass voices of the page's own (w1 w2 crs fine pw sync sub noise mix cut res drv env fatt fdec aatt adec sus rel gld acc lfo dep tgt fuzz lev)
+const VOICES = {
+  // a driven valve bass amp turned up: saw + square an octave down, a mid-forward filter, drive and fuzz for the growl
+  grit:  { name: "Grit bass",  set: [0, 1, 12, 52, 0, 0, 70, 0, 70, 64, 18, 120, 76, 0, 17, 0, 20, 110, 10, 0, 45, 4, 0, 0, 60, 85] },
+  // a big clean valve bass amp: saw + triangle, low cutoff with a little pick attack, sub for weight, no fuzz
+  round: { name: "Round bass", set: [0, 3, 24, 50, 0, 0, 60, 0, 60, 48, 8, 35, 78, 0, 14, 0, 19, 95, 9, 0, 35, 4, 0, 0, 0, 110] },
+};
 const STARTS = [
   { name: "Acid line", patch: 2, steps: [st(36, 8, false, true), st(36, 8), st(48, 8, true), st(46, 8), 0, st(36, 8), st(39, 8, false, true), st(36, 8),
     st(36, 8), st(43, 8, true), st(41, 8), 0, st(36, 8, false, true), st(48, 8), st(46, 8, true), st(36, 8)] },
@@ -193,6 +205,23 @@ const STARTS = [
     st(32, 16, true), st(32, 16, true), st(32, 16, true), st(32, 14), st(27, 16, true), st(27, 16, true), st(27, 16, true), st(27, 14)] },
   { name: "Chip arpeggio", patch: 9, steps: [60, 64, 67, 72, 60, 64, 67, 72, 57, 60, 64, 69, 57, 60, 64, 69].map(n => st(n, 6)) },
   { name: "Reese drone", patch: 7, steps: Array.from({ length: 32 }, (_, i) => st(i < 16 ? 33 : 31, i % 16 === 15 ? 14 : 16, i % 16 !== 15)) },
+  // rock: two bass voices of this page's own (a pattern stores its edited patch), then rock lines on the built-ins
+  { name: "Grit bass: eighths", patch: 1, voice: "grit", steps: [...rep(e8(28), 8), ...rep(e8(24), 4), ...rep(e8(26), 4)] },
+  { name: "Grit bass: punk", patch: 1, voice: "grit", steps: [...rep([st(28, 10)], 15), st(28, 10, false, true), ...rep([st(33, 10)], 8), ...rep([st(35, 10)], 8)] },
+  { name: "Grit bass: gallop", patch: 1, voice: "grit", steps: [...gal(28), ...gal(28), ...gal(28), ...gal(31), ...gal(28), ...gal(28), ...gal(30), ...gal(31)] },
+  { name: "Grit bass: stoner", patch: 1, voice: "grit", steps: [...hold(28, 6), 0, st(28, 8), ...hold(31, 2), ...hold(33, 3), st(34, 16, true, true), st(33, 16, true), st(33, 12),
+    ...hold(31, 4), ...hold(28, 12)] },
+  { name: "Round bass: boogie", patch: 1, voice: "round", steps: [...e8(28), ...e8(28), ...e8(32), ...e8(32), ...e8(35), ...e8(35), ...e8(37), ...e8(37),
+    ...e8(38), ...e8(38), ...e8(37), ...e8(37), ...e8(35), ...e8(35), ...e8(32), ...e8(32)] },
+  { name: "Round bass: walk", patch: 1, voice: "round", steps: [...q4(33), ...q4(37), ...q4(40), ...q4(42), ...q4(38), ...q4(42), ...q4(45), ...q4(44)] },
+  { name: "Round bass: root-fifth", patch: 1, voice: "round", steps: [...q4(28), ...q4(35), ...q4(40), ...q4(35), ...q4(33), ...q4(40), ...q4(45), ...q4(40)] },
+  { name: "Round bass: funk", patch: 1, voice: "round", steps: [st(28, 6, false, true), 0, st(40, 5), 0, st(28, 6), st(28, 6), 0, st(40, 5, false, true), 0, st(38, 5), st(40, 5), 0,
+    st(28, 6, false, true), 0, st(31, 6), st(33, 6)] },
+  { name: "Round bass: ballad", patch: 1, voice: "round", steps: [...hold(28, 16), ...hold(24, 8), ...hold(26, 8)] },
+  { name: "Pluck sequence", patch: 6, steps: [52, 59, 64, 59, 55, 62, 67, 62, 48, 55, 60, 55, 50, 57, 62, 57].map(n => st(n, 8)) },
+  { name: "Sync arpeggio", patch: 4, steps: [53, 60, 65, 60, 53, 60, 65, 67, 55, 62, 67, 62, 55, 62, 67, 69].map(n => st(n, 11)) },
+  { name: "Fuzz synth riff", patch: 10, steps: [...hold(40, 3), st(43, 12), ...hold(45, 4), st(46, 16, true, true), st(45, 12), ...hold(43, 2), ...hold(40, 4)] },
+  { name: "Brass stabs", patch: 5, steps: [0, 0, 0, 0, st(67, 6, false, true), 0, 0, 0, 0, 0, st(67, 5), st(69, 6, false, true), 0, 0, 0, 0] },
 ];
 
 // ---------- state (kept in this browser) ----------
@@ -205,12 +234,13 @@ function newPattern(name = "New", patch = 0, steps = null) {
 }
 function fromStart(s) {
   const p = newPattern(s.name, s.patch, s.steps);
+  if (s.voice) p.patch = VOICES[s.voice].set.slice();
   p.bars = Math.max(1, s.steps.length / 16);
   return p;
 }
 function newBank() {
   return { name: "My synth", cur: 0, bpm: 120, root: 0, scale: "Minor", kn: { cutoff: 0.5, reso: 0.5, decay: 0.5, glide: 0, transpose: 10, level: 0.7 },
-    patterns: [fromStart(STARTS[0])] };
+    patterns: STARTS.slice(0, G.PATTERNS).map(fromStart) };
 }
 function load() {
   try { const s = JSON.parse(localStorage.getItem(STORE)); return s && Array.isArray(s.patterns) && s.patterns.length ? s : null; } catch (e) { return null; }
@@ -345,7 +375,10 @@ function renderSidebar() {
         el("button", { class: "btn small danger", disabled: state.patterns.length < 2, onclick: () => { state.patterns.splice(state.cur, 1); state.cur = Math.max(0, state.cur - 1); render(); } }, "Delete"))),
     el("section", { class: "panel" }, el("h2", {}, "Starting points"),
       el("div", { class: "lib" }, STARTS.map(s => el("button", { class: "litem", disabled: full, onclick: () => add(fromStart(s)), title: "Add as a new pattern" },
-        el("span", {}, s.name), el("span", { class: "by" }, G.BUILTIN[s.patch][0]))))));
+        el("span", {}, s.name), el("span", { class: "by" }, s.voice ? VOICES[s.voice].name : G.BUILTIN[s.patch][0])))),
+      el("div", { class: "row-btns" }, el("button", { class: "btn small", title: "Replace every pattern with the 20 starting points",
+        onclick: () => { if (!confirm("Replace all your patterns with the 20 starting points?")) return;
+          state.patterns = STARTS.slice(0, G.PATTERNS).map(fromStart); state.cur = 0; render(); } }, "Load all 20"))));
 }
 
 function renderToolbar() {
