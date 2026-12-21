@@ -36,6 +36,8 @@ as issues and pull requests.
 Four pages do everything in your browser (Chrome or Edge, Mac or Windows). Nothing is installed and nothing is
 uploaded.
 
+**[📖 Guide](https://scottlynn73.github.io/hx-effects-nam-lite/guide/)**: how to use everything, with worked examples.
+
 **[▶ Video tutorial](https://www.youtube.com/watch?v=yktLS1vPSZ4)**: how to set it up and run it, step by step.
 
 **[▶ NAM audition tutorial](https://youtu.be/CRfiC2H_AFI)**: trying TONE3000 captures on the unit with the audition

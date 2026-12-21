@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HX Effects NAM, Amps and Effects: Guide</title>
+<meta name="description" content="How to use the HX Effects NAM, Amps and Effects firmware and its web tools: install, NAM captures, amps and cabs, the new effects and global settings, the preset builder, snapshots, Command Center, NAM audition and the groove editor.">
+<style>
+  :root {
+    --bg: #f3f4f6; --panel: #ffffff; --ink: #1b1e24; --muted: #5d6470; --line: #d9dce2;
+    --accent: #c24a12; --accent-soft: #fbe9df; --warn: #8a5a00; --warn-soft: #fbf0d5;
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --r: 10px; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121418; --panel: #1b1e24; --ink: #eceef2; --muted: #a0a7b3; --line: #2e333c;
+      --accent: #f07a3c; --accent-soft: #3a2014; --warn: #f2c050; --warn-soft: #362a0f; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui);
+    padding: 0 max(16px, env(safe-area-inset-left, 0px)) 56px; }
+  a { color: var(--accent); }
+  code, kbd { font-family: var(--font-mono); font-size: .9em; overflow-wrap: anywhere; }
+  section { min-width: 0; overflow-wrap: break-word; }
+  .tscroll { overflow-x: auto; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
+  .charity { max-width: 1100px; margin: 0 auto 16px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px;
+    align-items: center; justify-content: space-between; background: var(--warn-soft); border-radius: 0 0 var(--r) var(--r); font-size: 14px; }
+  .charity .give { font-weight: 700; }
+  .layout { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+  details.toc summary { cursor: pointer; font-weight: 600; padding: 4px 8px; list-style: none; }
+  details.toc summary::-webkit-details-marker { display: none; }
+  nav.toc { position: sticky; top: 12px; align-self: start; font-size: 14px; max-height: calc(100vh - 24px); overflow: auto; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  nav.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+  nav.toc a:hover { background: var(--panel); color: var(--ink); }
+  nav.toc .ver { font: 600 12px/1.3 var(--font-mono); color: var(--accent); padding: 0 8px 8px; text-transform: uppercase; letter-spacing: .06em; }
+  main { display: grid; gap: 18px; min-width: 0; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 22px; }
+  section > :first-child { margin-top: 0; }
+  section > :last-child { margin-bottom: 0; }
+  h1 { margin: 0 0 6px; font-size: clamp(26px, 4.5vw, 36px); line-height: 1.15; }
+  h2 { margin: 0 0 10px; font-size: 22px; scroll-margin-top: 12px; }
+  h3 { margin: 18px 0 6px; font-size: 17px; }
+  .eyebrow { font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .lede { color: var(--muted); font-size: 17px; margin: 6px 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .links a { display: inline-block; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+    text-decoration: none; font-weight: 600; font-size: 14.5px; }
+  .links a:hover { border-color: var(--accent); }
+  .warning { padding: 10px 14px; border-radius: var(--r); background: var(--warn-soft); font-size: 14.5px; }
+  .warning b { color: var(--warn); }
+  .example { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 var(--r) var(--r) 0; margin: 12px 0; }
+  .example > b:first-child { display: block; margin-bottom: 4px; }
+  .example ol, .example ul { margin: 4px 0 0; padding-left: 22px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 3px 0; }
+  figure { margin: 10px 0; }
+  figure img { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); }
+  .muted { color: var(--muted); font-size: 14px; }
+  footer { max-width: 1100px; margin: 20px auto 0; color: var(--muted); font-size: 13.5px; text-align: center; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } nav.toc ol { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="charity"><span>Find these tools useful? I'm collecting for <a href="https://www.nordoff-robbins.org.uk/" target="_blank" rel="noopener">Nordoff and Robbins</a>, the UK's music therapy charity. Donations go straight to them.</span><a class="give" href="https://www.nordoff-robbins.org.uk/donate/" target="_blank" rel="noopener">Donate to Nordoff and Robbins</a></div>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <details class="toc" id="tocd" open><summary class="ver">☰ Contents · Guide v1.7.0</summary>
+  <ol>
+    <li><a href="#welcome">Welcome</a></li>
+    <li><a href="#start">Before you start</a></li>
+    <li><a href="#install">Install the firmware</a></li>
+    <li><a href="#builder">Preset builder</a></li>
+    <li><a href="#nam">NAM captures</a></li>
+    <li><a href="#amps">Amps, preamps and cabs</a></li>
+    <li><a href="#effects">The new effects</a></li>
+    <li><a href="#global">Global features</a></li>
+    <li><a href="#snapshots">Snapshots</a></li>
+    <li><a href="#commands">Command Center</a></li>
+    <li><a href="#audition">NAM audition</a></li>
+    <li><a href="#grooves">Groove editor</a></li>
+    <li><a href="#settings">Unit settings</a></li>
+    <li><a href="#limits">Limits and quirks</a></li>
+    <li><a href="#recovery">If something goes wrong</a></li>
+    <li><a href="#changes">What changed</a></li>
+  </ol>
+  </details>
+</nav>
+
+<main>
+<section id="welcome">
+  <span class="eyebrow">HX Effects · NAM, Amps and Effects · guide for v1.7.0</span>
+  <h1>Welcome</h1>
+  <p>Give the HX Effects you already own a longer, more useful life. This free project adds <b>NAM captures</b>
+    (Neural Amp Modeler), the <b>HX Stomp's amps, preamps and cabs</b> (already in the firmware but switched off), new
+    effects, a Global EQ, an input gate and a master volume. Free browser tools build presets, try captures and make
+    drum grooves. Nothing to buy.</p>
+  <p>Everything runs in Chrome or Edge on a Mac or Windows PC. You build the firmware yourself from Line 6's own file;
+    nothing is uploaded and no firmware is hosted.</p>
+  <ul class="links">
+    <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/">Setup page (firmware)</a></li>
+    <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/">Preset builder</a></li>
+    <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/">Groove editor</a></li>
+    <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/">NAM audition</a></li>
+    <li><a href="https://github.com/scottlynn73/hx-effects-nam-lite">GitHub</a></li>
+    <li><a href="https://www.youtube.com/watch?v=yktLS1vPSZ4" target="_blank" rel="noopener">▶ Setup video</a></li>
+    <li><a href="https://youtu.be/CRfiC2H_AFI" target="_blank" rel="noopener">▶ Audition video</a></li>
+  </ul>
+  <p class="muted">Made and maintained by <a href="https://github.com/scottlynn73">scottlynn73</a>, built on
+    <a href="https://github.com/nocaseguy/hx-stomp-nam-lite">nocaseguy's hx-stomp-nam-lite</a>.</p>
+  <div class="warning"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Modified firmware is at
+    your own risk and may void your warranty. HX Effects firmware <b>3.80.0 only</b>. Know how to go back to stock first
+    (<a href="#recovery">If something goes wrong</a>) and read the
+    <a href="https://github.com/scottlynn73/hx-effects-nam-lite#disclaimer">disclaimer</a>.</div>
+</section>
+
+<section id="start">
+  <h2>Before you start</h2>
+  <ul>
+    <li>An HX Effects (not an HX Stomp, Helix or POD Go).</li>
+    <li>Line 6's <b>HX Effects 3.80.0</b> firmware file, <code>HX_Effects_v3.80.0_0xd97239907.hxf</code>, from
+      line6.com/software. Keep it: it's also how you go back to stock.</li>
+    <li>HX Edit and Line 6 Updater installed, and a backup of your presets and IRs (HX Edit › File › Backup).</li>
+    <li>Chrome or Edge. <b>Quit HX Edit and Line 6 Updater</b> whenever a page talks to the unit over USB: they hold
+      the connection.</li>
+  </ul>
+  <p><b>Two footswitch modes</b> on the unit: <b>Stomp mode</b> (the switches turn blocks on and off) and <b>Preset
+    mode</b> (the switches pick presets, or snapshots). Press <kbd>MODE</kbd> to swap between them. In Preset mode, tap
+    <kbd>FS1</kbd> + <kbd>FS4</kbd> together to swap between picking presets and picking snapshots.</p>
+</section>
+
+<section id="install">
+  <h2>Install the firmware</h2>
+  <ol>
+    <li>Open the <a href="https://scottlynn73.github.io/hx-effects-nam-lite/">setup page</a>.</li>
+    <li>Pick a build (below).</li>
+    <li>Drop Line 6's <code>.hxf</code> file on it.</li>
+    <li>Click <b>Install on my HX Effects</b>. On Windows, if the page can't see the unit, click <b>Download your
+      firmware</b> and install it with Line 6 Updater › <b>Choose File</b>.</li>
+  </ol>
+  <p>It takes about two minutes and the unit restarts by itself.</p>
+  <div class="tscroll"><table>
+    <tr><th>Build</th><th>What's in it</th></tr>
+    <tr><td>NAM</td><td>NAM A2 Lite and Click (a metronome)</td></tr>
+    <tr><td>NAM + Amps</td><td>+ the HX Stomp's 111 amps, 112 preamps and 41 legacy (single-speaker-model) cabs</td></tr>
+    <tr><td>NAM + Amps + Effects</td><td>+ the new effects, including Drum Chapel, a drum machine</td></tr>
+  </table></div>
+  <p>Every build also has Real names, Lighter DSP, Master Volume, Global EQ, capture names, the input gate and a tuner
+    that shows sharps (<a href="#global">Global features</a>).</p>
+  <div class="example"><b>Check it worked</b>Add a block on the unit and open Distortion › Mono: NAM A2 Lite is there.
+    With the amps, Distortion has a new Amps group.</div>
+</section>
+
+<section id="builder">
+  <h2>Preset builder</h2>
+  <p>HX Edit can't edit NAM, the amps, the cabs or the new effects; the
+    <a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/">preset builder</a> can, and sends
+    presets straight to the unit. First set <b>Your unit runs</b> to the build you installed.</p>
+  <ul>
+    <li><b>Blocks</b>: click a place in the chain, then a model on the left. Drag to move. Drop a block below the line
+      for <b>path B</b>, a second, parallel signal chain. <b>Copy</b> / <b>Paste</b> (or <kbd>Ctrl/Cmd-C</kbd>,
+      <kbd>V</kbd>) also work between presets; <b>Clear all blocks</b> is under the chain.</li>
+    <li><b>Send to unit</b> writes the preset into a slot. <b>Open from unit</b> lists all 128 slots: click one to open
+      it, click an empty one to start a new preset there, or use <b>Copy a preset…</b> to copy a preset to another
+      slot.</li>
+    <li><b>Live edit</b>: knob turns and on/off go to the unit as you make them.</li>
+    <li><b>Save</b> / <b>Open</b> keep presets as files; <b>Export .hlx</b> makes an HX Edit file (no snapshots or
+      controllers).</li>
+  </ul>
+  <div class="example"><b>Worked example: a NAM preset from scratch</b>
+    <ol>
+      <li><b>Open from unit</b>, click an empty slot (say 3A).</li>
+      <li>Place 1: NAM A2 Lite, Model = your capture. Place 2: a cab. Place 3: Simple Delay. Place 4: Ganymede (a
+        reverb).</li>
+      <li>Click the delay; in its <b>On/off by</b> row set <b>Footswitch</b> = FS5. Do the same for the reverb with
+        FS6.</li>
+      <li><b>Send to unit</b>: it goes to 3A and loads.</li>
+    </ol></div>
+</section>
+
+<section id="nam">
+  <h2>NAM captures</h2>
+  <p>The unit keeps NAM captures in its <b>User IR slots</b>, the memory slots it normally uses for speaker impulse
+    responses (IRs). The <b>NAM A2 Lite</b> block (Distortion › Mono) plays one: its <b>Model</b> knob picks the slot
+    (1–21). Only A2 Lite captures fit; the setup page tells you if a file doesn't.</p>
+  <div class="example"><b>Worked example: a capture in slot 5</b>
+    <ol>
+      <li>Setup page, step 4: drop your <code>.nam</code> file, rename it so the first 9 characters tell it apart
+        (<i>JCM800 Crunch</i> shows as <i>JCM800 Cr</i>), and send it to slot 5.</li>
+      <li>On the unit, add NAM A2 Lite and turn <b>Model</b> to 5: it shows <i>JCM800 Cr</i>.</li>
+      <li>Start with <b>Input</b> at 5.0 and adjust if it feels too clean or too hot. Add a cab after it if the capture
+        is amp-only.</li>
+    </ol></div>
+  <p>Keep slot 21 free: the <a href="#audition">NAM audition page</a> uses it to try captures.</p>
+</section>
+
+<section id="amps">
+  <h2>Amps, preamps and cabs</h2>
+  <ul>
+    <li><b>Amps</b>: Distortion › Amps. <b>Preamps</b>: EQ › Preamps. Three amps and preamps per preset at most,
+      together.</li>
+    <li><b>Cabs</b>: EQ › Cabs, the HX Stomp's 41 legacy cabs with Mic, Distance and the rest. Two per preset, no dual
+      cabs. For a newer cab, put an IR block after the amp instead.</li>
+  </ul>
+  <div class="example"><b>Worked example: an amp and a cab</b>
+    <ol>
+      <li>Path A, place 1: <i>US Deluxe Nrm</i> (Distortion › Amps).</li>
+      <li>Place 2: <i>1x12 US Deluxe</i> (EQ › Cabs).</li>
+      <li>Place 3: any reverb.</li>
+      <li><b>Send to unit</b>.</li>
+    </ol></div>
+</section>
+
+<section id="effects">
+  <h2>The new effects</h2>
+  <p>They need the NAM + Amps + Effects build, except Click (every build). Each replaces a stock block; that block's
+    stereo version stays.</p>
+  <div class="tscroll"><table>
+    <tr><th>Effect</th><th>Where</th><th>What it is</th></tr>
+    <tr><td>Click</td><td>Delay › Mono</td><td>Metronome on tap tempo (every build)</td></tr>
+    <tr><td>Drum Chapel</td><td>Delay › Mono</td><td>Drum machine on tap tempo: grooves, seven kits (one sampled acoustic), your own grooves from the <a href="#grooves">groove editor</a>; the footswitch starts and stops it</td></tr>
+    <tr><td>Bolt, Rocket!</td><td>Distortion › Mono</td><td>Bit crusher with 16 shaping curves</td></tr>
+    <tr><td>Garrrry Tank</td><td>Distortion › Mono</td><td>Square-wave octave fuzz</td></tr>
+    <tr><td>Quality Polis</td><td>Distortion › Legacy</td><td>Tracking square-wave synth</td></tr>
+    <tr><td>Bam Crusher</td><td>Distortion › Mono</td><td>Sequenced bit crusher with stutters</td></tr>
+    <tr><td>Doom Chug</td><td>Distortion › Mono</td><td>Low drone generator</td></tr>
+    <tr><td>Pure Whitey</td><td>Distortion › Mono</td><td>Glitchy sampler with eight modes</td></tr>
+    <tr><td>Greasy Strangler</td><td>Pitch/Synth › Mono</td><td>Drone that follows your notes and holds the last one</td></tr>
+    <tr><td>Bethblahem</td><td>Pitch/Synth › Mono</td><td>Low theremin-style synth</td></tr>
+    <tr><td>Puggy Puncher</td><td>Delay › Mono</td><td>Slot-machine glitch on every step, in time with tap tempo</td></tr>
+  </table></div>
+  <p><b>Real names</b> (every build): blocks based on real gear show that gear's name, e.g. Scream 808 shows as
+    <i>Ibanez TS808</i>. Only names change; presets work the same.</p>
+</section>
+
+<section id="global">
+  <h2>Global features</h2>
+  <p>In every build. Global Settings › Ins/Outs, after Send/Retrn2; step through the screens with the right arrow.
+    Kept through power cycles.</p>
+  <div class="tscroll"><table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td>Master Volume</td><td>Level of everything the unit outputs, 0–100 %. <b>Shortcut:</b> hold <kbd>MODE</kbd>, press <kbd>FS3</kbd>; <kbd>MODE</kbd> again goes back.</td></tr>
+    <tr><td>Global EQ</td><td>EQ at the very end, for every preset: On/Off, Low and High Cut, Low/Mid/High (Freq, Q, Gain), Level, Reset EQ. Starts on and flat.</td></tr>
+    <tr><td>Input gate</td><td>Noise gate before your first block: On/Off, Threshold, Decay. Starts off.</td></tr>
+    <tr><td>Capture names</td><td>NAM's Model knob shows the slot's name instead of its number.</td></tr>
+    <tr><td>Lighter DSP</td><td>Same sound with about 14 % less processing power (DSP), so more blocks fit in a preset.</td></tr>
+    <tr><td>Tuner sharps</td><td>The tuner shows A# rather than Bb.</td></tr>
+  </table></div>
+  <div class="example"><b>Worked example: turn everything down for a quiet room</b>Hold <kbd>MODE</kbd>, press
+    <kbd>FS3</kbd>: Master Volume is on the second knob. Turn it to 40 %, press <kbd>MODE</kbd> to go back. Every
+    preset is now quieter, and stays so after power-off.</div>
+</section>
+
+<section id="snapshots">
+  <h2>Snapshots</h2>
+  <p>A snapshot is one setting of a preset: which blocks are on, and any knob you choose. Each preset has four. In the
+    preset builder, pick a snapshot in the <b>Snapshot</b> bar, then click blocks' power buttons for that snapshot.
+    Turn a knob on Snapshot 2–4 and it becomes <b>Per snapshot</b>. A NAM block keeps one capture in every snapshot:
+    use one NAM block per capture and switch them. <b>How snapshots work</b> in the builder walks through this example
+    and can send it to the unit.</p>
+  <figure><img src="../preset-builder/guide/snap3.jpg" alt="The Snapshot bar on LEAD, with the drive amp, delay and reverb on" loading="lazy">
+    <figcaption>LEAD: the drive capture, delay and reverb on; the clean capture off (dashed).</figcaption></figure>
+  <div class="example"><b>Worked example: four snapshots</b>
+    <div class="tscroll"><table>
+      <tr><th></th><th>CLEAN</th><th>CRUNCH</th><th>LEAD</th><th>AMBIENT</th></tr>
+      <tr><td>NAM, clean capture</td><td>on</td><td>off</td><td>off</td><td>on</td></tr>
+      <tr><td>NAM, drive capture</td><td>off</td><td>on</td><td>on</td><td>off</td></tr>
+      <tr><td>Simple Delay</td><td>off</td><td>off</td><td>on</td><td>on</td></tr>
+      <tr><td>Ganymede (reverb)</td><td>on</td><td>on</td><td>on</td><td>on, more Mix</td></tr>
+    </table></div>
+    On the unit, pick snapshots in Preset mode (tap <kbd>FS1</kbd> + <kbd>FS4</kbd> to get the snapshot switches), or
+    with footswitches in Stomp mode using <a href="#commands">Command Center</a>. Set the <b>Snpsht Mode</b> setting to
+    Latch so the unit stays on the snapshot switches (<a href="#settings">Unit settings</a>).</div>
+</section>
+
+<section id="commands">
+  <h2>Command Center</h2>
+  <p>In the preset builder's Snapshot bar. It gives a job to the footswitches (in Stomp mode), to the expression
+    pedals, and to <b>Instant commands</b>, which are sent by themselves when the preset or a snapshot loads. A command
+    can pick a snapshot or preset, run the looper, send MIDI, or type a computer hotkey. Each snapshot keeps its own
+    command settings; <b>Copy … to the others</b> fills the other three.</p>
+  <div class="example"><b>Worked example: four snapshots and two effects on the stomp switches</b>
+    <ol>
+      <li><b>Command Center</b> › Examples › <b>4 snapshots + 2 effects</b>: FS1–FS4 pick Snapshots 1–4.</li>
+      <li>Give two effect blocks FS5 and FS6 (each block's <b>On/off by</b> row). <b>Send to unit</b>.</li>
+      <li>On the unit, set the <b>Stomp Mode</b> setting to 6 Switch, so FS1 and FS4 are free.</li>
+      <li>In Stomp mode, FS1–FS4 change snapshot on every press; FS5 and FS6 switch the effects.</li>
+    </ol></div>
+  <p><b>Good to know</b></p>
+  <ul>
+    <li>Set <b>Release</b> to the same snapshot as <b>Press</b> (the examples do). Otherwise every second press does
+      nothing.</li>
+    <li><b>Press / Hold</b> gives one switch two snapshots: tap for one, hold for the other.</li>
+    <li>A switch with a command can't also turn a block on and off.</li>
+    <li>Pressing a command switch leaves its settings on the unit's screen. That's Line 6's own behaviour.</li>
+  </ul>
+</section>
+
+<section id="audition">
+  <h2>NAM audition</h2>
+  <p>The <a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/">NAM audition page</a> plays
+    <a href="https://www.tone3000.com" target="_blank" rel="noopener">TONE3000</a> captures on your unit while you play,
+    with no downloading or converting. Needs a free TONE3000 account.
+    <a href="https://youtu.be/CRfiC2H_AFI" target="_blank" rel="noopener">▶ Tutorial</a>.</p>
+  <div class="example"><b>Worked example: find a capture you like</b>
+    <ol>
+      <li>On the unit, set a NAM A2 Lite block's Model to slot 21 (the audition slot).</li>
+      <li>Sign in to TONE3000 on the page, pick a tone, click <b>Audition</b> on each capture and play.</li>
+      <li>Click <b>Keep</b> on the one you like: it's copied into a slot of its own (it asks before overwriting).</li>
+    </ol></div>
+</section>
+
+<section id="grooves">
+  <h2>Groove editor</h2>
+  <p>The <a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/">groove editor</a> makes up to 20
+    drum patterns for Drum Chapel in any time signature, previews them with the unit's kits and sends them to the unit
+    (it uses User IR slot 128). Needs the NAM + Amps + Effects build.</p>
+  <div class="example"><b>Worked example: your own groove</b>
+    <ol>
+      <li>Start from a rock beat, or draw kick, snare and hats on the sixteenth-note grid. Drop in a MIDI loop if you
+        have one.</li>
+      <li><b>Send to unit</b>.</li>
+      <li>On the unit, Drum Chapel: <b>Groove</b> = User, <b>Pattern</b> = your pattern. Tap tempo sets the speed.</li>
+    </ol></div>
+</section>
+
+<section id="settings">
+  <h2>Unit settings</h2>
+  <p>Line 6's own settings, on the unit at Global Settings › Switches. They matter for snapshots and Command
+    Center.</p>
+  <div class="tscroll"><table>
+    <tr><th>Setting</th><th>What it does</th></tr>
+    <tr><td>Stomp Mode</td><td>6 Switch: all six are stomp switches. 4 Switch: FS1 and FS4 become up/down.</td></tr>
+    <tr><td>Stomp Select</td><td>Whether touching or pressing a stomp switch selects its block for editing.</td></tr>
+    <tr><td>Preset Mode, Snpsht Mode (Snapshot)</td><td>Moment: back to Stomp mode after you pick. Latch: stays.</td></tr>
+    <tr><td>Up/Dn Switch</td><td>What FS1 and FS4 step through in Preset mode: banks, presets or snapshots.</td></tr>
+  </table></div>
+</section>
+
+<section id="limits">
+  <h2>Limits and quirks</h2>
+  <ul>
+    <li>HX Edit can't edit NAM, the amps, the cabs or the new effects ("code −8200"): use the unit or the preset
+      builder. Quit HX Edit when a web page uses the unit.</li>
+    <li>NAM: Model reaches IR slots 1–21; presets store the slot number, not the capture. NAM blocks per preset: three
+      (two with the NAM + Amps + Effects build).</li>
+    <li>Amps and preamps: three per preset, together. Cabs: two per preset, no dual cabs.</li>
+    <li>The input gate and Global EQ each need a free block place: a preset with all nine blocks before the split
+      (where path B branches off) plays without the gate, and all nine after the merge (where it rejoins) without the
+      EQ, until the next power-up.</li>
+    <li>Presets made with the preset builder before v1.7.0 only switch Snapshot 1 properly: open and send them
+      again.</li>
+    <li>Command Center: commands marked "not yet checked on a unit" follow the firmware's own tables but haven't been
+      confirmed on a unit.</li>
+  </ul>
+</section>
+
+<section id="recovery">
+  <h2>If something goes wrong</h2>
+  <p><b>The unit won't start</b> (Boot Failure, or stuck on the splash screen): power off, hold the right-arrow
+    (<kbd>&gt;</kbd>) button, power on and keep holding about three seconds. Then use <b>Rescue</b> at the bottom of the
+    <a href="https://scottlynn73.github.io/hx-effects-nam-lite/#recovery">setup page</a>, or Line 6 Updater with the
+    stock 3.80.0 file. Your presets, IRs and NAM captures survive.</p>
+  <p><b>A preset locks the unit up</b>: switch off and on. If it locks again while starting, hold <kbd>FS4</kbd> +
+    <kbd>FS5</kbd> as you switch on: it starts on 1A with Global Settings reset, presets kept. Keep 1A a simple preset
+    you trust.</p>
+</section>
+
+<section id="changes">
+  <h2>What changed</h2>
+  <div class="tscroll"><table>
+    <tr><th>Release</th><th>New</th></tr>
+    <tr><td>v1.7.0</td><td>Snapshots from the preset builder switch properly; Command Center; copy a preset to another slot; copy and paste blocks; Clear all blocks; this guide</td></tr>
+    <tr><td>v1.6.0</td><td>NAM audition page with TONE3000; snapshots guide; capture names in the preset builder</td></tr>
+    <tr><td>v1.5.0</td><td>Live editing in the preset builder; Doom Chug starts quieter</td></tr>
+    <tr><td>v1.4.0</td><td>Input gate; rename captures on the setup page</td></tr>
+    <tr><td>v1.3.0</td><td>Capture names, Global EQ, Master Volume and its shortcut, Lighter DSP, Real names in every build</td></tr>
+    <tr><td>v1.2.0</td><td>Cabs; Real names; amp and preamp footswitch LEDs</td></tr>
+    <tr><td>v1.1.0</td><td>Sampled acoustic kit and your own grooves for Drum Chapel</td></tr>
+    <tr><td>v1.0.0</td><td>NAM A2 Lite, the HX Stomp amps and preamps, the new effects</td></tr>
+  </table></div>
+  <p class="muted">Full notes on <a href="https://github.com/scottlynn73/hx-effects-nam-lite/releases">GitHub Releases</a>.</p>
+</section>
+</main>
+</div>
+<script>
+  // on a phone the contents list starts closed, so Welcome is on the first screen
+  if (matchMedia("(max-width: 820px)").matches) document.getElementById("tocd").open = false;
+</script>
+<footer>By <a href="https://github.com/scottlynn73">scottlynn73</a> · <a href="https://github.com/scottlynn73/hx-effects-nam-lite">GitHub</a> ·
+  Unofficial; not affiliated with Line 6 or Yamaha Guitar Group. Product names are trademarks of their owners.</footer>
+</body>
+</html>

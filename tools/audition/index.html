@@ -117,6 +117,7 @@
   <a class="to-page" id="toSetup" href="#">Firmware: setup page →</a>
   <a class="to-page" id="toBuilder" href="#">Presets: preset builder →</a>
   <a class="to-page" href="../groove-editor/">Grooves: groove editor →</a>
+  <a class="to-page" id="toGuide" href="../guide/">Guide →</a>
 </header>
 
 <div class="wrap">
@@ -167,6 +168,7 @@
 const LOCAL = location.pathname.includes("/tools/audition/");
 const WEB = LOCAL ? "../../web/" : "../";
 document.getElementById("toSetup").href = WEB;
+document.getElementById("toGuide").href = WEB + "guide/";
 document.getElementById("toBuilder").href = "../preset-builder/";
 
 // ---------- TONE3000 (https://www.tone3000.com/api) ----------
