@@ -110,6 +110,83 @@ static void build(void)
     built = 1;
 }
 
+/* ------------------------------------------------------------------ the kernel's read-only tables (bassguy_tables)
+   and constants (bassguy_consts): what the SHARC kernel reads, from these same floats. Notes 23..96 only (the voice
+   clamps to them), four words a note: period, 1 / period, the stiffness coefficient and its delay; the built-in
+   patches one setting a word. */
+#define BT_NOTE0 23
+#define BT_NNOTE 74
+enum { BT_BUILT = 0, BT_HDR = BT_BUILT + BASSGUY_BUILTINS * BG_NSET, BT_SMAX = BT_HDR + 4, BT_NOTE = BT_SMAX + BG_NSET,
+       BT_PK = BT_NOTE + 4 * BT_NNOTE, BT_LOSS = BT_PK + 4 * 128, BT_SLOSS = BT_LOSS + BG_TIMES, BT_ODEC = BT_SLOSS + BG_TIMES,
+       BT_GLD = BT_ODEC + BG_TIMES, BT_LC = BT_GLD + BG_TIMES, BT_LD = BT_LC + 32, BT_EC = BT_LD + 32, BT_MIDF = BT_EC + 32,
+       BT_TOPC = BT_MIDF + 32, BT_APC = BT_TOPC + 32, BT_CGT = BT_APC + NAPC + 1, BT_VELB = BT_CGT + 65, BT_VELA = BT_VELB + 4,
+       BT_WORDS = BT_VELA + 4 };
+static uint32_t TAB[BT_WORDS];
+static const int VELB[4] = { 0, -4, 3, 6 };            /* velocity's brightness steps */
+static const float VELA[4] = { 0.8f, 0.55f, 0.95f, 1.1f };   /* and its pluck amplitude */
+static float shape(float u);
+
+static uint32_t fbits(float f) { uint32_t u; memcpy(&u, &f, sizeof u); return u; }
+
+const uint32_t *bassguy_tables(uint32_t *nwords)
+{
+    int k, j;
+    static const float HDR[4] = { 0.5f, -0.5f, 7.0f, 1.0f };
+    build();
+    for (k = 0; k < BASSGUY_BUILTINS; k++)
+        for (j = 0; j < BG_NSET; j++)
+            TAB[BT_BUILT + k * BG_NSET + j] = BUILTIN[k].v[j];
+    for (k = 0; k < 4; k++) TAB[BT_HDR + k] = fbits(HDR[k]);
+    for (k = 0; k < BG_NSET; k++) TAB[BT_SMAX + k] = SET_MAX[k];
+    for (k = 0; k < BT_NNOTE; k++) {
+        TAB[BT_NOTE + 4 * k] = fbits(PER[BT_NOTE0 + k]);
+        TAB[BT_NOTE + 4 * k + 1] = fbits(INVP[BT_NOTE0 + k]);
+        TAB[BT_NOTE + 4 * k + 2] = fbits(DSA[BT_NOTE0 + k]);
+        TAB[BT_NOTE + 4 * k + 3] = fbits(DSD[BT_NOTE0 + k]);
+    }
+    for (k = 0; k < 128; k++) {
+        TAB[BT_PK + 4 * k] = fbits(BETA[k]);
+        TAB[BT_PK + 4 * k + 1] = fbits(IB1[k]);
+        TAB[BT_PK + 4 * k + 2] = fbits(IB2[k]);
+        TAB[BT_PK + 4 * k + 3] = fbits(PKF[k]);
+    }
+    for (k = 0; k < BG_TIMES; k++) {
+        TAB[BT_LOSS + k] = fbits(LOSS[k]);
+        TAB[BT_SLOSS + k] = fbits(SLOSS[k]);
+        TAB[BT_ODEC + k] = fbits(ODEC[k]);
+        TAB[BT_GLD + k] = fbits(GLD[k]);
+    }
+    for (k = 0; k < 32; k++) {
+        TAB[BT_LC + k] = fbits(LC[k]);
+        TAB[BT_LD + k] = fbits(LD[k]);
+        TAB[BT_EC + k] = fbits(EC[k]);
+        TAB[BT_MIDF + k] = fbits(MIDF[k]);
+        TAB[BT_TOPC + k] = fbits(TOPC[k]);
+    }
+    for (k = 0; k <= NAPC; k++) TAB[BT_APC + k] = fbits(APC[k]);
+    for (k = 0; k <= 64; k++) TAB[BT_CGT + k] = fbits(CGT[k]);
+    for (k = 0; k < 4; k++) {
+        TAB[BT_VELB + k] = (uint32_t)VELB[k];
+        TAB[BT_VELA + k] = fbits(VELA[k]);
+    }
+    if (nwords) *nwords = BT_WORDS;
+    return TAB;
+}
+
+/* the constants the kernel loads as immediates, in this order (bassguy_kernel.py names them) */
+const float *bassguy_consts(uint32_t *n)
+{
+    static float K[29];
+    build();
+    K[0] = (float)(1.0 / 127.0);  K[1] = 0.00083f;   K[2] = (float)(16.0 * 5.5 / RATE);  K[3] = 0.011f;
+    K[4] = 0.9885f;  K[5] = 1.0116f;  K[6] = 0.15f;   K[7] = 0.35f;    K[8] = 0.45f;    K[9] = 0.97f;
+    K[10] = 0.96f;   K[11] = 0.9985f; K[12] = LCUT;   K[13] = 0.02f;   K[14] = 0.9997f; K[15] = 1.6f;
+    K[16] = 0.6f;    K[17] = 0.1f;    K[18] = shape(0.1f);  K[19] = 0.12f;  K[20] = shape(0.12f);  K[21] = 0.7f;
+    K[22] = 63.99f;  K[23] = 0.3f;   K[24] = HPC;     K[25] = DLC;     K[26] = CLC;     K[27] = LSC;     K[28] = 0.8f;
+    if (n) *n = 29;
+    return K;
+}
+
 int bassguy_set_max(int k) { return k >= 0 && k < BG_NSET ? SET_MAX[k] : 0; }
 const uint8_t *bassguy_builtin(int p) { return BUILTIN[p < 0 ? 0 : p >= BASSGUY_BUILTINS ? BASSGUY_BUILTINS - 1 : p].v; }
 const char *bassguy_builtin_name(int p) { return BUILTIN[p < 0 ? 0 : p >= BASSGUY_BUILTINS ? BASSGUY_BUILTINS - 1 : p].name; }
@@ -201,8 +278,7 @@ typedef struct { int pv[BG_NSET]; int trans; float tone, pluck, human; } Ctl;
 
 static int bright_of(const BassGuyState *s, const Ctl *c)
 {
-    static const int VEL[4] = { 0, -4, 3, 6 };
-    int b = c->pv[BG_BRIGHT] + VEL[s->vel] + (int)((c->tone - 0.5f) * 20.0f);
+    int b = c->pv[BG_BRIGHT] + VELB[s->vel] + (int)((c->tone - 0.5f) * 20.0f);
     if (s->art == BG_ART_MUTE) b -= 8;
     if (s->art == BG_ART_GHOST) b -= 10;
     return clampi(b, 0, 31);
@@ -211,9 +287,8 @@ static int bright_of(const BassGuyState *s, const Ctl *c)
 /* a pluck: the string takes the note's period and one period of the pluck's shape */
 static void pluck(BassGuyState *s, const Ctl *c, float h)
 {
-    static const float VEL[4] = { 0.8f, 0.55f, 0.95f, 1.1f };
     int n = clampi((int)s->note + c->trans - 10, 23, 96), b, pk;
-    float amp = VEL[s->vel];
+    float amp = VELA[s->vel];
     b = bright_of(s, c) + (int)(h * 3.0f * rnd1(s));
     b = clampi(b, 0, 31);
     amp = amp * (1.0f + h * 0.15f * rnd1(s));

@@ -104,5 +104,7 @@ int bassguy_set_max(int k);
 const uint8_t *bassguy_builtin(int p);
 const char *bassguy_builtin_name(int p);
 float bassguy_period(int note);                     /* the note's period in samples */
+const uint32_t *bassguy_tables(uint32_t *nwords);   /* the kernel's read-only tables (bassguy.c has the layout) */
+const float *bassguy_consts(uint32_t *n);           /* the kernel's constants, in bassguy_kernel.py's order */
 
 #endif

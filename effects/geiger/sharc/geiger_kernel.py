@@ -2,6 +2,7 @@
 """geiger_kernel.py - build and check the Geiger kernel (geiger_kernel.asm) for the HX Effects SHARC.
 
 usage: geiger_kernel.py [-o out.asm] [--check] [--seconds S] [--place b2|b3]
+       geiger_kernel.py --spec [--seconds S]   (the overlay layout: two slots, curves in DDR2)
 
   --check   run it in ssim (tools/sharc) against the C reference (effects/geiger, through
             effects/out/libfx.so: `make -C effects out/libfx.so`), requiring every output word to be
@@ -323,8 +324,66 @@ def check(seconds=1.0, place='b2'):
     assert worst <= MAX_CYCLES, f'worst case {worst} cycles over the budget {MAX_CYCLES}'
 
 
+# ------------------------------------------------------------------ as an overlay (build_all.py, since 2026-12-22)
+# Bolt, Rocket! became an overlay to free its Block 3 room for Bass Guy. The same .asm, laid out by kernel_rig.Spec
+# (the same layout as above: SAVE, G_CALLS, constants, T_Q, T_QI, the slot table and slots), its curves read from
+# Blob 0 (DDR2) and two slots, as the other overlays have.
+OVL_NSLOTS = 2
+CURVES_CHECK = 0x3F0000                     # the check's; build_all.py places them inside Blob 0
+
+
+def place_curves(spec, addr):
+    """The curve tables at DDR2 `addr` (the kernel reads them there, and the check puts them there)."""
+    spec.extra_equ = [e for e in spec.extra_equ if not e.startswith('.equ T_CURVES,')] + [f'.equ T_CURVES, {addr:#x}']
+    spec.ext = [(addr, tables())]
+
+
+def make_spec(curves=CURVES_CHECK):
+    sys.path.insert(0, os.path.join(ROOT, 'effects', 'common'))
+    import kernel_rig as kr
+    q = [float(2 ** max(b - 1, 0)) for b in range(17)]
+    spec = kr.Spec('geiger', os.path.join(HERE, 'geiger_kernel.asm'), 'GEIGER_ENTRY', knobs=KNOB, int_knobs=INT_KNOBS,
+                   order=PARAM_ORDER, state=_ST, constants=constants(), nslots=OVL_NSLOTS,
+                   tables=(('T_Q', [fw(v) for v in q]), ('T_QI', [fw(float(np.float32(1.0) / np.float32(v))) for v in q])),
+                   max_cycles=MAX_CYCLES, extra_equ=[f'.equ TABLE, {TABLE}', f'.equ TSHIFT, {TABLE.bit_length() - 1}'])
+    spec.places['b2'] = (0xC4EF8, 0xC5554, 0xE4850)       # a Geiger-only placement, for the check
+    place_curves(spec, curves)
+    return spec
+
+
+SPEC = make_spec()
+
+CASES = [
+    dict(gain=6, rate=12000, bits=8, curve=0, tone=0.8, output=-6, mix=1.0, aa=0),        # the defaults
+    dict(gain=12, rate=6000, bits=4, curve=0, tone=0.7, output=-6, mix=1.0, aa=0),        # crush
+    dict(gain=24, rate=48000, bits=16, curve=4, tone=0.9, output=-9, mix=1.0, aa=1),      # fold
+    dict(gain=18, rate=3000, bits=6, curve=13, tone=0.35, output=-3, mix=1.0, aa=0),      # radio
+    dict(gain=36, rate=250, bits=1, curve=12, tone=0.0, output=12, mix=0.5, aa=1),        # extremes
+    dict(gain=0, rate=47000.5, bits=16, curve=7, tone=1.0, output=-36, mix=0.0, aa=1),    # mix 0: dry
+    dict(gain=50, rate=99999, bits=40, curve=30, tone=2.0, output=20, mix=3.0, aa=5),     # out of range
+] + [dict(gain=10, rate=9000, bits=5, curve=c, tone=0.6, output=-3, mix=0.8, aa=c & 1) for c in range(16)]
+
+
+def rnd_knobs(r):
+    return dict(gain=r.uniform(0, 36), rate=r.uniform(250, 48000), bits=r.randint(1, 16), curve=r.randint(0, 15),
+                tone=r.uniform(0, 1), output=r.uniform(-36, 12), mix=r.uniform(0, 1), aa=r.randint(0, 1))
+
+
+def check_spec(seconds=1.0, place='b2'):
+    import kernel_rig as kr
+    return kr.check(SPEC, place, CASES, rnd_knobs, seconds)
+
+
 def main():
     a = sys.argv[1:]
+    if '--spec' in a:                                  # the overlay layout (kernel_rig), alone
+        secs = float(a[a.index('--seconds') + 1]) if '--seconds' in a else 1.0
+        try:
+            check_spec(secs)
+        except AssertionError as ex:
+            sys.exit(f'geiger_kernel.py: SPEC CHECK FAILED: {ex}')
+        print('SPEC CHECK OK')
+        return
     place = a[a.index('--place') + 1] if '--place' in a else 'b2'
     if '-o' in a:
         src, *_ = assemble(place)
