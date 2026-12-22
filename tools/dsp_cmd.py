@@ -5,6 +5,9 @@ usage: dsp_cmd.py snap [N]               heartbeat (counter, PC, Probe calls) an
        dsp_cmd.py write ADDR VALUE       DSP DM(ADDR) = VALUE (careful)
        dsp_cmd.py endloop LO HI          if the interrupted PC is in LO..HI: end its hardware loop (CURLCNTR = 1)
        dsp_cmd.py regs [-o FILE]         every register of the interrupted code, and its PC stack (FILE: the raw words)
+       dsp_cmd.py time ADDR [VALUE] [N]  cycles for 16 back-to-back reads at ADDR, ADDR+1.. (with VALUE: writes of it;
+                                         careful), N times (op 4)
+       dsp_cmd.py stride ADDR STEP [N]   cycles for 16 reads at ADDR, ADDR+STEP, .. (op 5)
 """
 import os
 import struct
@@ -89,6 +92,13 @@ def main():
         elif a[0] == 'endloop' and len(a) == 3:
             r = command(u, 2, int(a[1], 16), int(a[2], 16))
             print('no acknowledgement' if r is None else ('loop ended' if r == 1 else 'PC not in range: nothing done'))
+        elif a[0] == 'time' and len(a) >= 2:
+            v = int(a[2], 0) if len(a) > 2 else 0
+            res = [command(u, 4, int(a[1], 16), v) for _ in range(int(a[3]) if len(a) > 3 else 5)]
+            print(f"{a[1]} {'writes' if v else 'reads'}: cycles for 16: {res}")
+        elif a[0] == 'stride' and len(a) >= 3:
+            res = [command(u, 5, int(a[1], 16), int(a[2], 0)) for _ in range(int(a[3]) if len(a) > 3 else 5)]
+            print(f"{a[1]} stride {a[2]}: cycles for 16 reads: {res}")
         elif a[0] == 'regs':
             out, w = regs(u)
             print('\n'.join(out))

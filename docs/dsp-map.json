@@ -10,6 +10,21 @@
    "samples": 38410,
    "seconds": 60.022507667541504,
    "base": "probe_only"
+  },
+  "pcs_base": {
+   "samples": 38406,
+   "seconds": 60.0192813873291,
+   "base": null
+  },
+  "pcs_glitz": {
+   "samples": 38412,
+   "seconds": 60.02378177642822,
+   "base": "pcs_base"
+  },
+  "pcs_dynplate": {
+   "samples": 38416,
+   "seconds": 60.026034116744995,
+   "base": "pcs_base"
   }
  },
  "functions": {
@@ -39,6 +54,10 @@
     "brit_plexi_nrm": {
      "share": 0.0,
      "delta": -0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.083,
+     "delta": 0.083
     }
    },
    "tags": []
@@ -133,6 +152,37 @@
     "fired_on": []
    }
   },
+  "0x8c5b2": {
+   "hex": "0x8c5b2",
+   "words": 27,
+   "kind": "isa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.021,
+     "delta": 0.021
+    }
+   },
+   "tags": []
+  },
+  "0x8c69f": {
+   "hex": "0x8c69f",
+   "words": 5,
+   "kind": "isa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.01,
+     "delta": 0.007
+    }
+   },
+   "tags": []
+  },
   "0x8c6a4": {
    "hex": "0x8c6a4",
    "words": 43,
@@ -141,6 +191,29 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": 0.003
+    },
+    "pcs_base": {
+     "share": 0.159
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.159
+    },
+    "pcs_dynplate": {
+     "share": 0.075,
+     "delta": -0.084
+    }
+   },
+   "tags": []
+  },
+  "0x8c6cf": {
+   "hex": "0x8c6cf",
+   "words": 5,
+   "kind": "isa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.016,
+     "delta": 0.016
     }
    },
    "tags": []
@@ -156,6 +229,17 @@
     "brit_plexi_nrm": {
      "share": 0.219,
      "delta": 0.045
+    },
+    "pcs_base": {
+     "share": 0.161
+    },
+    "pcs_glitz": {
+     "share": 0.161,
+     "delta": 0.0
+    },
+    "pcs_dynplate": {
+     "share": 0.234,
+     "delta": 0.073
     }
    },
    "tags": []
@@ -171,6 +255,17 @@
     "brit_plexi_nrm": {
      "share": 0.062,
      "delta": -0.008
+    },
+    "pcs_base": {
+     "share": 0.047
+    },
+    "pcs_glitz": {
+     "share": 0.073,
+     "delta": 0.026
+    },
+    "pcs_dynplate": {
+     "share": 0.068,
+     "delta": 0.021
     }
    },
    "tags": []
@@ -186,6 +281,29 @@
     "brit_plexi_nrm": {
      "share": 0.083,
      "delta": -0.008
+    },
+    "pcs_base": {
+     "share": 0.078
+    },
+    "pcs_glitz": {
+     "share": 0.094,
+     "delta": 0.016
+    },
+    "pcs_dynplate": {
+     "share": 0.094,
+     "delta": 0.016
+    }
+   },
+   "tags": []
+  },
+  "0x8c79f": {
+   "hex": "0x8c79f",
+   "words": 36,
+   "kind": "isa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.034,
+     "delta": 0.034
     }
    },
    "tags": []
@@ -231,6 +349,17 @@
     "brit_plexi_nrm": {
      "share": 0.023,
      "delta": -0.008
+    },
+    "pcs_base": {
+     "share": 0.01
+    },
+    "pcs_glitz": {
+     "share": 0.031,
+     "delta": 0.021
+    },
+    "pcs_dynplate": {
+     "share": 0.016,
+     "delta": 0.006
     }
    },
    "tags": []
@@ -250,11 +379,46 @@
     "brit_plexi_nrm": {
      "share": 7.879,
      "delta": 2.07
+    },
+    "pcs_base": {
+     "share": 5.941
+    },
+    "pcs_glitz": {
+     "share": 6.884,
+     "delta": 0.943
+    },
+    "pcs_dynplate": {
+     "share": 6.698,
+     "delta": 0.757
     }
    },
    "tags": [
     "audio"
    ]
+  },
+  "0x8cbf6": {
+   "hex": "0x8cbf6",
+   "words": 15,
+   "kind": "isa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.008,
+     "delta": 0.008
+    }
+   },
+   "tags": []
+  },
+  "0x8cc05": {
+   "hex": "0x8cc05",
+   "words": 51,
+   "kind": "isa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
   },
   "0x8cc38": {
    "hex": "0x8cc38",
@@ -291,6 +455,17 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": -0.0
+    },
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": 0.002
     }
    },
    "tags": []
@@ -334,6 +509,14 @@
     "brit_plexi_nrm": {
      "share": 0.586,
      "delta": 0.586
+    },
+    "pcs_glitz": {
+     "share": 0.323,
+     "delta": 0.323
+    },
+    "pcs_dynplate": {
+     "share": 0.112,
+     "delta": 0.112
     }
    },
    "tags": []
@@ -365,6 +548,14 @@
     "brit_plexi_nrm": {
      "share": 0.909,
      "delta": 0.909
+    },
+    "pcs_glitz": {
+     "share": 0.268,
+     "delta": 0.268
+    },
+    "pcs_dynplate": {
+     "share": 0.096,
+     "delta": 0.096
     }
    },
    "tags": []
@@ -380,6 +571,17 @@
     "brit_plexi_nrm": {
      "share": 0.034,
      "delta": -0.013
+    },
+    "pcs_base": {
+     "share": 0.042
+    },
+    "pcs_glitz": {
+     "share": 0.023,
+     "delta": -0.019
+    },
+    "pcs_dynplate": {
+     "share": 0.018,
+     "delta": -0.024
     }
    },
    "tags": []
@@ -395,6 +597,17 @@
     "brit_plexi_nrm": {
      "share": 0.01,
      "delta": 0.002
+    },
+    "pcs_base": {
+     "share": 0.026
+    },
+    "pcs_glitz": {
+     "share": 0.016,
+     "delta": -0.01
+    },
+    "pcs_dynplate": {
+     "share": 0.01,
+     "delta": -0.016
     }
    },
    "tags": []
@@ -410,6 +623,17 @@
     "brit_plexi_nrm": {
      "share": 0.851,
      "delta": -0.094
+    },
+    "pcs_base": {
+     "share": 0.935
+    },
+    "pcs_glitz": {
+     "share": 0.937,
+     "delta": 0.002
+    },
+    "pcs_dynplate": {
+     "share": 0.916,
+     "delta": -0.019
     }
    },
    "tags": []
@@ -425,6 +649,17 @@
     "brit_plexi_nrm": {
      "share": 0.0,
      "delta": -0.013
+    },
+    "pcs_base": {
+     "share": 0.01
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": -0.007
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": -0.005
     }
    },
    "tags": []
@@ -440,6 +675,17 @@
     "brit_plexi_nrm": {
      "share": 0.182,
      "delta": -0.052
+    },
+    "pcs_base": {
+     "share": 0.177
+    },
+    "pcs_glitz": {
+     "share": 0.18,
+     "delta": 0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.229,
+     "delta": 0.052
     }
    },
    "tags": []
@@ -448,6 +694,9 @@
    "hex": "0x8ce87",
    "words": 1,
    "kind": "isa",
+   "notes": [
+    "Process routine of primitive 0x102 (18 instances in Brit Plexi Nrm); runs on into the SIMD filter at 0x8ce8f."
+   ],
    "profiles": {
     "probe_only": {
      "share": 0.034
@@ -455,6 +704,17 @@
     "brit_plexi_nrm": {
      "share": 0.065,
      "delta": 0.031
+    },
+    "pcs_base": {
+     "share": 0.018
+    },
+    "pcs_glitz": {
+     "share": 0.039,
+     "delta": 0.021
+    },
+    "pcs_dynplate": {
+     "share": 0.031,
+     "delta": 0.013
     }
    },
    "tags": []
@@ -470,6 +730,17 @@
     "brit_plexi_nrm": {
      "share": 0.19,
      "delta": 0.109
+    },
+    "pcs_base": {
+     "share": 0.076
+    },
+    "pcs_glitz": {
+     "share": 0.148,
+     "delta": 0.072
+    },
+    "pcs_dynplate": {
+     "share": 0.081,
+     "delta": 0.005
     }
    },
    "tags": []
@@ -489,6 +760,17 @@
     "brit_plexi_nrm": {
      "share": 2.028,
      "delta": 1.424
+    },
+    "pcs_base": {
+     "share": 0.682
+    },
+    "pcs_glitz": {
+     "share": 1.242,
+     "delta": 0.56
+    },
+    "pcs_dynplate": {
+     "share": 0.682,
+     "delta": 0.0
     }
    },
    "tags": [
@@ -519,6 +801,17 @@
     "brit_plexi_nrm": {
      "share": 0.32,
      "delta": 0.057
+    },
+    "pcs_base": {
+     "share": 0.388
+    },
+    "pcs_glitz": {
+     "share": 0.341,
+     "delta": -0.047
+    },
+    "pcs_dynplate": {
+     "share": 0.344,
+     "delta": -0.044
     }
    },
    "tags": []
@@ -570,6 +863,17 @@
     "brit_plexi_nrm": {
      "share": 0.953,
      "delta": 0.005
+    },
+    "pcs_base": {
+     "share": 0.932
+    },
+    "pcs_glitz": {
+     "share": 0.955,
+     "delta": 0.023
+    },
+    "pcs_dynplate": {
+     "share": 0.961,
+     "delta": 0.029
     }
    },
    "tags": []
@@ -585,6 +889,17 @@
     "brit_plexi_nrm": {
      "share": 0.052,
      "delta": 0.0
+    },
+    "pcs_base": {
+     "share": 0.023
+    },
+    "pcs_glitz": {
+     "share": 0.078,
+     "delta": 0.055
+    },
+    "pcs_dynplate": {
+     "share": 0.036,
+     "delta": 0.013
     }
    },
    "tags": []
@@ -593,6 +908,9 @@
    "hex": "0x8d7f2",
    "words": 12,
    "kind": "isa",
+   "notes": [
+    "Process routine of primitives 0x80 (11x in Brit Plexi Nrm) and 0x225 (4x)."
+   ],
    "profiles": {
     "probe_only": {
      "share": 1.346
@@ -600,6 +918,17 @@
     "brit_plexi_nrm": {
      "share": 1.992,
      "delta": 0.646
+    },
+    "pcs_base": {
+     "share": 1.367
+    },
+    "pcs_glitz": {
+     "share": 1.82,
+     "delta": 0.453
+    },
+    "pcs_dynplate": {
+     "share": 1.705,
+     "delta": 0.338
     }
    },
    "tags": []
@@ -615,6 +944,17 @@
     "brit_plexi_nrm": {
      "share": 0.081,
      "delta": 0.034
+    },
+    "pcs_base": {
+     "share": 0.06
+    },
+    "pcs_glitz": {
+     "share": 0.07,
+     "delta": 0.01
+    },
+    "pcs_dynplate": {
+     "share": 0.065,
+     "delta": 0.005
     }
    },
    "tags": []
@@ -630,6 +970,49 @@
     "brit_plexi_nrm": {
      "share": 0.039,
      "delta": -0.003
+    },
+    "pcs_base": {
+     "share": 0.065
+    },
+    "pcs_glitz": {
+     "share": 0.047,
+     "delta": -0.018
+    },
+    "pcs_dynplate": {
+     "share": 0.044,
+     "delta": -0.021
+    }
+   },
+   "tags": []
+  },
+  "0x8d89f": {
+   "hex": "0x8d89f",
+   "words": 7,
+   "kind": "isa",
+   "profiles": {
+    "pcs_glitz": {
+     "share": 0.01,
+     "delta": 0.01
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": 0.005
+    }
+   },
+   "tags": []
+  },
+  "0x8d913": {
+   "hex": "0x8d913",
+   "words": 7,
+   "kind": "isa",
+   "profiles": {
+    "pcs_glitz": {
+     "share": 0.026,
+     "delta": 0.026
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": 0.005
     }
    },
    "tags": []
@@ -645,6 +1028,14 @@
     "brit_plexi_nrm": {
      "share": 0.016,
      "delta": 0.006
+    },
+    "pcs_glitz": {
+     "share": 0.034,
+     "delta": 0.034
+    },
+    "pcs_dynplate": {
+     "share": 0.016,
+     "delta": 0.016
     }
    },
    "tags": []
@@ -660,6 +1051,17 @@
     "brit_plexi_nrm": {
      "share": 0.333,
      "delta": 0.192
+    },
+    "pcs_base": {
+     "share": 0.169
+    },
+    "pcs_glitz": {
+     "share": 0.461,
+     "delta": 0.292
+    },
+    "pcs_dynplate": {
+     "share": 0.325,
+     "delta": 0.156
     }
    },
    "tags": []
@@ -675,6 +1077,17 @@
     "brit_plexi_nrm": {
      "share": 0.18,
      "delta": -0.078
+    },
+    "pcs_base": {
+     "share": 0.167
+    },
+    "pcs_glitz": {
+     "share": 0.26,
+     "delta": 0.093
+    },
+    "pcs_dynplate": {
+     "share": 0.245,
+     "delta": 0.078
     }
    },
    "tags": []
@@ -690,6 +1103,17 @@
     "brit_plexi_nrm": {
      "share": 0.06,
      "delta": 0.008
+    },
+    "pcs_base": {
+     "share": 0.055
+    },
+    "pcs_glitz": {
+     "share": 0.068,
+     "delta": 0.013
+    },
+    "pcs_dynplate": {
+     "share": 0.052,
+     "delta": -0.003
     }
    },
    "tags": []
@@ -705,6 +1129,17 @@
     "brit_plexi_nrm": {
      "share": 0.052,
      "delta": 0.026
+    },
+    "pcs_base": {
+     "share": 0.039
+    },
+    "pcs_glitz": {
+     "share": 0.044,
+     "delta": 0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.052,
+     "delta": 0.013
     }
    },
    "tags": []
@@ -720,6 +1155,17 @@
     "brit_plexi_nrm": {
      "share": 0.365,
      "delta": 0.164
+    },
+    "pcs_base": {
+     "share": 0.133
+    },
+    "pcs_glitz": {
+     "share": 0.255,
+     "delta": 0.122
+    },
+    "pcs_dynplate": {
+     "share": 0.213,
+     "delta": 0.08
     }
    },
    "tags": []
@@ -735,6 +1181,17 @@
     "brit_plexi_nrm": {
      "share": 0.362,
      "delta": 0.159
+    },
+    "pcs_base": {
+     "share": 0.18
+    },
+    "pcs_glitz": {
+     "share": 0.195,
+     "delta": 0.015
+    },
+    "pcs_dynplate": {
+     "share": 0.229,
+     "delta": 0.049
     }
    },
    "tags": []
@@ -762,6 +1219,17 @@
     "brit_plexi_nrm": {
      "share": 0.682,
      "delta": 0.208
+    },
+    "pcs_base": {
+     "share": 0.552
+    },
+    "pcs_glitz": {
+     "share": 0.596,
+     "delta": 0.044
+    },
+    "pcs_dynplate": {
+     "share": 0.544,
+     "delta": -0.008
     }
    },
    "tags": []
@@ -820,7 +1288,9 @@
    "kind": "isa",
    "role": "tube stage, smaller sibling",
    "notes": [
-    "Same division curve and structure as 0x8E241; 2.5% for Brit Plexi Nrm."
+    "Same division curve and structure as 0x8E241; 2.5% for Brit Plexi Nrm.",
+    "Process routine of primitive 0x801 (registry record 0x87, DM 0x20043d). Brit Plexi Nrm uses it 2 times.",
+    "Primitive 0x801: 3 inputs, 1 output, dm 27 words, pm 17; same calling convention as 0x8e241."
    ],
    "profiles": {
     "brit_plexi_nrm": {
@@ -971,7 +1441,9 @@
    "kind": "isa",
    "role": "tube stage (amp nonlinearity)",
    "notes": [
-    "Per sample y = c / (1 - k x) by RECIPS and two Newton steps, plus filtering passes; 7.1% of the DSP for Brit Plexi Nrm."
+    "Per sample y = c / (1 - k x) by RECIPS and two Newton steps, plus filtering passes; 7.1% of the DSP for Brit Plexi Nrm.",
+    "Process routine of primitive 0x800 (registry record 0x94, DM 0x2004a5). Brit Plexi Nrm uses it 7 times.",
+    "Calling convention (dispatcher 0x8cb37, node words 3..7): I15=routine, I0=instance state (dm 40 words for 0x800), I8, I1=inputs (16-sample buffers: port0 at I1, port1 at I1+0x10), I2=output. 16 samples per call, SIMD pairs (MODE1 PEYEN), 8 loop passes. First pass: y = in0 / (1 - k*in1), k = DM(0x10,I0); then an indirect call picked by DM(0x1f,I0) from a table at 0xc6b4f. Plexi: 2 inputs, 1 output, 22 init params, all 7 instances share defaults."
    ],
    "profiles": {
     "brit_plexi_nrm": {
@@ -995,6 +1467,97 @@
     "brit_plexi_nrm": {
      "share": 3.007,
      "delta": -0.251
+    },
+    "pcs_base": {
+     "share": 2.953
+    },
+    "pcs_glitz": {
+     "share": 3.21,
+     "delta": 0.257
+    },
+    "pcs_dynplate": {
+     "share": 3.098,
+     "delta": 0.145
+    }
+   },
+   "tags": []
+  },
+  "0x8e502": {
+   "hex": "0x8e502",
+   "words": 75,
+   "kind": "isa",
+   "notes": [
+    "Process routine of primitive 0x43c (reverb core piece); Glitz +2.1%.",
+    "0x43c = allpass diffuser chain (likely): settings = one coefficient (~0.66) + 5 short delay times (2-93 ms); circular buffers, no SIMD. Glitz uses 3: input diffusion + one per output side."
+   ],
+   "profiles": {
+    "pcs_glitz": {
+     "share": 2.143,
+     "delta": 2.143
+    }
+   },
+   "tags": []
+  },
+  "0x8e5d7": {
+   "hex": "0x8e5d7",
+   "words": 86,
+   "kind": "isa",
+   "notes": [
+    "Process routine of primitive 0x43e; Glitz +0.9%.",
+    "0x43e = multi-tap splitter (likely): 8 tap times 14-33 ms + 0.413, 1 in -> 10 outs feeding the tank; loops of 7/8."
+   ],
+   "profiles": {
+    "pcs_glitz": {
+     "share": 0.885,
+     "delta": 0.885
+    }
+   },
+   "tags": []
+  },
+  "0x8e62d": {
+   "hex": "0x8e62d",
+   "words": 84,
+   "kind": "isa",
+   "notes": [
+    "Process routine of primitive 0x43d; Glitz +1.5%.",
+    "0x43d = modulated delay (likely): 5 settings (delay ~15-100 ms, depth, ~0.0003). Glitz uses 3: one before the tank, one per output side."
+   ],
+   "profiles": {
+    "pcs_glitz": {
+     "share": 1.505,
+     "delta": 1.505
+    },
+    "pcs_dynplate": {
+     "share": 0.463,
+     "delta": 0.463
+    }
+   },
+   "tags": []
+  },
+  "0x8e6a9": {
+   "hex": "0x8e6a9",
+   "words": 120,
+   "kind": "isa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.851,
+     "delta": 0.851
+    }
+   },
+   "tags": []
+  },
+  "0x8e721": {
+   "hex": "0x8e721",
+   "words": 136,
+   "kind": "isa",
+   "notes": [
+    "Process routine of primitive 0x43f (reverb core, as in Plate/Room); Glitz +1.9%.",
+    "0x43f = 8-line feedback delay network, the reverb tank (likely): 10 in, 2 out; 8 delay times 70-104 ms, ~6 kHz damping, 0.264/0.825 gains; loops of 8. Plate/Room/Glitz share it."
+   ],
+   "profiles": {
+    "pcs_glitz": {
+     "share": 1.947,
+     "delta": 1.947
     }
    },
    "tags": []
@@ -1010,6 +1573,17 @@
     "brit_plexi_nrm": {
      "share": 0.25,
      "delta": -0.023
+    },
+    "pcs_base": {
+     "share": 0.258
+    },
+    "pcs_glitz": {
+     "share": 0.213,
+     "delta": -0.045
+    },
+    "pcs_dynplate": {
+     "share": 0.229,
+     "delta": -0.029
     }
    },
    "tags": []
@@ -1025,6 +1599,50 @@
     "brit_plexi_nrm": {
      "share": 0.023,
      "delta": 0.005
+    },
+    "pcs_base": {
+     "share": 0.008
+    },
+    "pcs_glitz": {
+     "share": 0.016,
+     "delta": 0.008
+    },
+    "pcs_dynplate": {
+     "share": 0.021,
+     "delta": 0.013
+    }
+   },
+   "tags": []
+  },
+  "0x8e9f2": {
+   "hex": "0x8e9f2",
+   "words": 6,
+   "kind": "isa",
+   "notes": [
+    "Primitive 0x9c76 (Dynamic Bloom, 5x) process: ISA stub into C code at 0x179fbb."
+   ],
+   "tags": []
+  },
+  "0x8e9f8": {
+   "hex": "0x8e9f8",
+   "words": 6,
+   "kind": "isa",
+   "notes": [
+    "Primitive 0x9c50 (Dynamic Hall core) process: ISA stub into C code at 0x179ff9; tree 10 fns, ~1.9k VISA parcels."
+   ],
+   "tags": []
+  },
+  "0x8ea04": {
+   "hex": "0x8ea04",
+   "words": 6,
+   "kind": "isa",
+   "notes": [
+    "Primitive 0x9c66 (Dynamic Room/Bloom core) process: ISA stub, saves state and CJUMPs to C code at 0x17a067; call tree 18 fns, ~3.7k VISA parcels, 25 indirect calls."
+   ],
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.018,
+     "delta": 0.018
     }
    },
    "tags": []
@@ -1052,6 +1670,17 @@
     "brit_plexi_nrm": {
      "share": 0.055,
      "delta": -0.005
+    },
+    "pcs_base": {
+     "share": 0.102
+    },
+    "pcs_glitz": {
+     "share": 0.073,
+     "delta": -0.029
+    },
+    "pcs_dynplate": {
+     "share": 0.078,
+     "delta": -0.024
     }
    },
    "tags": []
@@ -1067,6 +1696,17 @@
     "brit_plexi_nrm": {
      "share": 0.062,
      "delta": -0.04
+    },
+    "pcs_base": {
+     "share": 0.078
+    },
+    "pcs_glitz": {
+     "share": 0.089,
+     "delta": 0.011
+    },
+    "pcs_dynplate": {
+     "share": 0.075,
+     "delta": -0.003
     }
    },
    "tags": []
@@ -1082,6 +1722,17 @@
     "brit_plexi_nrm": {
      "share": 0.089,
      "delta": 0.024
+    },
+    "pcs_base": {
+     "share": 0.12
+    },
+    "pcs_glitz": {
+     "share": 0.076,
+     "delta": -0.044
+    },
+    "pcs_dynplate": {
+     "share": 0.12,
+     "delta": -0.0
     }
    },
    "tags": []
@@ -1097,6 +1748,17 @@
     "brit_plexi_nrm": {
      "share": 0.008,
      "delta": -0.002
+    },
+    "pcs_base": {
+     "share": 0.008
+    },
+    "pcs_glitz": {
+     "share": 0.005,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": -0.003
     }
    },
    "tags": []
@@ -1115,6 +1777,17 @@
     "brit_plexi_nrm": {
      "share": 0.458,
      "delta": -0.013
+    },
+    "pcs_base": {
+     "share": 0.526
+    },
+    "pcs_glitz": {
+     "share": 0.414,
+     "delta": -0.112
+    },
+    "pcs_dynplate": {
+     "share": 0.487,
+     "delta": -0.039
     }
    },
    "tags": []
@@ -1130,6 +1803,17 @@
     "brit_plexi_nrm": {
      "share": 0.018,
      "delta": 0.005
+    },
+    "pcs_base": {
+     "share": 0.013
+    },
+    "pcs_glitz": {
+     "share": 0.013,
+     "delta": 0.0
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": -0.008
     }
    },
    "tags": []
@@ -1142,6 +1826,17 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": 0.003
+    },
+    "pcs_base": {
+     "share": 0.016
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": -0.013
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.016
     }
    },
    "tags": []
@@ -1157,6 +1852,17 @@
     "brit_plexi_nrm": {
      "share": 0.01,
      "delta": -0.008
+    },
+    "pcs_base": {
+     "share": 0.081
+    },
+    "pcs_glitz": {
+     "share": 0.005,
+     "delta": -0.076
+    },
+    "pcs_dynplate": {
+     "share": 0.008,
+     "delta": -0.073
     }
    },
    "tags": []
@@ -1172,6 +1878,17 @@
     "brit_plexi_nrm": {
      "share": 0.914,
      "delta": 0.026
+    },
+    "pcs_base": {
+     "share": 0.89
+    },
+    "pcs_glitz": {
+     "share": 0.893,
+     "delta": 0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.799,
+     "delta": -0.091
     }
    },
    "tags": []
@@ -1348,6 +2065,21 @@
     "fired_on": []
    }
   },
+  "0x16fba2": {
+   "hex": "0x16fba2",
+   "words": 2153,
+   "kind": "visa",
+   "notes": [
+    "Dynamic Plate's main engine: compiled C (VISA), 865 instructions, 16 loops, no SIMD; 9.3% of the DSP alone (pcs_dynplate). Also reached from Dynamic Room's core (0x17a067)."
+   ],
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 9.335,
+     "delta": 9.335
+    }
+   },
+   "tags": []
+  },
   "0x171be4": {
    "hex": "0x171be4",
    "words": 718,
@@ -1395,6 +2127,17 @@
     "brit_plexi_nrm": {
      "share": 59.912,
      "delta": -22.058
+    },
+    "pcs_base": {
+     "share": 81.9
+    },
+    "pcs_glitz": {
+     "share": 72.231,
+     "delta": -9.669
+    },
+    "pcs_dynplate": {
+     "share": 66.31,
+     "delta": -15.59
     }
    },
    "tags": [
@@ -1409,6 +2152,29 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": 0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x172ac2": {
+   "hex": "0x172ac2",
+   "words": 114,
+   "kind": "visa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.003
     }
    },
    "tags": []
@@ -1420,6 +2186,19 @@
    "notes": [
     "DDR move scan: not movable (rel branch out 0x172b73)"
    ],
+   "profiles": {
+    "pcs_base": {
+     "share": 0.008
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.008
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.008
+    }
+   },
    "tags": [
     "tw22"
    ],
@@ -1452,6 +2231,17 @@
     "brit_plexi_nrm": {
      "share": 0.013,
      "delta": 0.005
+    },
+    "pcs_base": {
+     "share": 0.016
+    },
+    "pcs_glitz": {
+     "share": 0.013,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.01,
+     "delta": -0.006
     }
    },
    "tags": []
@@ -1467,6 +2257,17 @@
     "brit_plexi_nrm": {
      "share": 0.01,
      "delta": -0.003
+    },
+    "pcs_base": {
+     "share": 0.008
+    },
+    "pcs_glitz": {
+     "share": 0.01,
+     "delta": 0.002
+    },
+    "pcs_dynplate": {
+     "share": 0.003,
+     "delta": -0.005
     }
    },
    "tags": []
@@ -1479,6 +2280,17 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": 0.003
+    },
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.003
     }
    },
    "tags": []
@@ -1506,6 +2318,10 @@
     "brit_plexi_nrm": {
      "share": 0.008,
      "delta": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": 0.003
     }
    },
    "tags": []
@@ -1521,6 +2337,79 @@
     "brit_plexi_nrm": {
      "share": 0.0,
      "delta": -0.003
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x17359f": {
+   "hex": "0x17359f",
+   "words": 118,
+   "kind": "visa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x173641": {
+   "hex": "0x173641",
+   "words": 121,
+   "kind": "visa",
+   "profiles": {
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x1737b7": {
+   "hex": "0x1737b7",
+   "words": 127,
+   "kind": "visa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.005
+    }
+   },
+   "tags": []
+  },
+  "0x173836": {
+   "hex": "0x173836",
+   "words": 663,
+   "kind": "visa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.01
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.01
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.01
     }
    },
    "tags": []
@@ -1533,6 +2422,36 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": 0.003
+    },
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x173d93": {
+   "hex": "0x173d93",
+   "words": 191,
+   "kind": "visa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.005
     }
    },
    "tags": []
@@ -1545,6 +2464,17 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": 0.003
+    },
+    "pcs_base": {
+     "share": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.005
     }
    },
    "tags": []
@@ -1575,6 +2505,17 @@
     "brit_plexi_nrm": {
      "share": 0.016,
      "delta": 0.011
+    },
+    "pcs_base": {
+     "share": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.008,
+     "delta": 0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.016,
+     "delta": 0.011
     }
    },
    "tags": []
@@ -1590,6 +2531,10 @@
     "brit_plexi_nrm": {
      "share": 0.034,
      "delta": 0.018
+    },
+    "pcs_glitz": {
+     "share": 0.026,
+     "delta": 0.026
     }
    },
    "tags": []
@@ -1603,6 +2548,17 @@
      "share": 0.003
     },
     "brit_plexi_nrm": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": -0.0
+    },
+    "pcs_dynplate": {
      "share": 0.0,
      "delta": -0.003
     }
@@ -1632,6 +2588,17 @@
     "brit_plexi_nrm": {
      "share": 0.068,
      "delta": 0.006
+    },
+    "pcs_base": {
+     "share": 0.078
+    },
+    "pcs_glitz": {
+     "share": 0.109,
+     "delta": 0.031
+    },
+    "pcs_dynplate": {
+     "share": 0.062,
+     "delta": -0.016
     }
    },
    "tags": []
@@ -1647,6 +2614,17 @@
     "brit_plexi_nrm": {
      "share": 0.187,
      "delta": 0.013
+    },
+    "pcs_base": {
+     "share": 0.213
+    },
+    "pcs_glitz": {
+     "share": 0.135,
+     "delta": -0.078
+    },
+    "pcs_dynplate": {
+     "share": 0.177,
+     "delta": -0.036
     }
    },
    "tags": []
@@ -1662,6 +2640,17 @@
     "brit_plexi_nrm": {
      "share": 0.008,
      "delta": -0.002
+    },
+    "pcs_base": {
+     "share": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.005,
+     "delta": 0.0
+    },
+    "pcs_dynplate": {
+     "share": 0.01,
+     "delta": 0.005
     }
    },
    "tags": []
@@ -1681,6 +2670,17 @@
     "brit_plexi_nrm": {
      "share": 0.008,
      "delta": -0.0
+    },
+    "pcs_base": {
+     "share": 0.016
+    },
+    "pcs_glitz": {
+     "share": 0.01,
+     "delta": -0.006
+    },
+    "pcs_dynplate": {
+     "share": 0.005,
+     "delta": -0.011
     }
    },
    "tags": [
@@ -1698,6 +2698,17 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": -0.02
+    },
+    "pcs_base": {
+     "share": 0.018
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": -0.015
+    },
+    "pcs_dynplate": {
+     "share": 0.008,
+     "delta": -0.01
     }
    },
    "tags": []
@@ -1713,6 +2724,17 @@
     "brit_plexi_nrm": {
      "share": 0.0,
      "delta": -0.008
+    },
+    "pcs_base": {
+     "share": 0.013
+    },
+    "pcs_glitz": {
+     "share": 0.005,
+     "delta": -0.008
+    },
+    "pcs_dynplate": {
+     "share": 0.008,
+     "delta": -0.005
     }
    },
    "tags": []
@@ -1727,6 +2749,17 @@
     },
     "brit_plexi_nrm": {
      "share": 0.008,
+     "delta": 0.003
+    },
+    "pcs_base": {
+     "share": 0.01
+    },
+    "pcs_glitz": {
+     "share": 0.005,
+     "delta": -0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.013,
      "delta": 0.003
     }
    },
@@ -1743,6 +2776,17 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": -0.007
+    },
+    "pcs_base": {
+     "share": 0.013
+    },
+    "pcs_glitz": {
+     "share": 0.008,
+     "delta": -0.005
+    },
+    "pcs_dynplate": {
+     "share": 0.008,
+     "delta": -0.005
     }
    },
    "tags": []
@@ -1782,6 +2826,60 @@
     "brit_plexi_nrm": {
      "share": 0.099,
      "delta": 0.01
+    },
+    "pcs_base": {
+     "share": 0.094
+    },
+    "pcs_glitz": {
+     "share": 0.083,
+     "delta": -0.011
+    },
+    "pcs_dynplate": {
+     "share": 0.091,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x1757ca": {
+   "hex": "0x1757ca",
+   "words": 269,
+   "kind": "visa",
+   "profiles": {
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": 0.003
+    }
+   },
+   "tags": []
+  },
+  "0x175a7e": {
+   "hex": "0x175a7e",
+   "words": 162,
+   "kind": "visa",
+   "profiles": {
+    "pcs_base": {
+     "share": 0.003
+    },
+    "pcs_glitz": {
+     "share": 0.0,
+     "delta": -0.003
+    },
+    "pcs_dynplate": {
+     "share": 0.0,
+     "delta": -0.003
+    }
+   },
+   "tags": []
+  },
+  "0x176b68": {
+   "hex": "0x176b68",
+   "words": 8,
+   "kind": "visa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.003,
+     "delta": 0.003
     }
    },
    "tags": []
@@ -1797,6 +2895,10 @@
     "brit_plexi_nrm": {
      "share": 0.01,
      "delta": -0.016
+    },
+    "pcs_glitz": {
+     "share": 0.026,
+     "delta": 0.026
     }
    },
    "tags": []
@@ -1871,6 +2973,17 @@
     "brit_plexi_nrm": {
      "share": 0.055,
      "delta": -0.013
+    },
+    "pcs_base": {
+     "share": 0.008
+    },
+    "pcs_glitz": {
+     "share": 0.042,
+     "delta": 0.034
+    },
+    "pcs_dynplate": {
+     "share": 0.01,
+     "delta": 0.002
     }
    },
    "tags": []
@@ -1886,6 +2999,10 @@
     "brit_plexi_nrm": {
      "share": 0.005,
      "delta": 0.002
+    },
+    "pcs_dynplate": {
+     "share": 0.003,
+     "delta": 0.003
     }
    },
    "tags": []
@@ -1904,6 +3021,18 @@
     "k": 26,
     "fired_on": []
    }
+  },
+  "0x17a067": {
+   "hex": "0x17a067",
+   "words": 86,
+   "kind": "visa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 0.049,
+     "delta": 0.049
+    }
+   },
+   "tags": []
   },
   "0x17a69e": {
    "hex": "0x17a69e",
@@ -1947,6 +3076,10 @@
     "brit_plexi_nrm": {
      "share": 0.003,
      "delta": -0.002
+    },
+    "pcs_glitz": {
+     "share": 0.01,
+     "delta": 0.01
     }
    },
    "tags": []
@@ -2054,6 +3187,10 @@
     "brit_plexi_nrm": {
      "share": 0.0,
      "delta": -0.003
+    },
+    "pcs_glitz": {
+     "share": 0.003,
+     "delta": 0.003
     }
    },
    "tags": []
@@ -2182,6 +3319,10 @@
     "brit_plexi_nrm": {
      "share": 0.01,
      "delta": -0.006
+    },
+    "pcs_glitz": {
+     "share": 0.008,
+     "delta": 0.008
     }
    },
    "tags": []
@@ -2224,6 +3365,10 @@
     "brit_plexi_nrm": {
      "share": 0.01,
      "delta": -0.003
+    },
+    "pcs_glitz": {
+     "share": 0.008,
+     "delta": 0.008
     }
    },
    "tags": []
@@ -2264,6 +3409,30 @@
     "fired_on": []
    }
   },
+  "0x17b78f": {
+   "hex": "0x17b78f",
+   "words": 254,
+   "kind": "visa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 1.294,
+     "delta": 1.294
+    }
+   },
+   "tags": []
+  },
+  "0x17b88d": {
+   "hex": "0x17b88d",
+   "words": 97,
+   "kind": "visa",
+   "profiles": {
+    "pcs_dynplate": {
+     "share": 1.926,
+     "delta": 1.926
+    }
+   },
+   "tags": []
+  },
   "0x600000": {
    "hex": "0x600000",
    "words": 1955,
@@ -2274,6 +3443,17 @@
     },
     "brit_plexi_nrm": {
      "share": 0.065,
+     "delta": 0.005
+    },
+    "pcs_base": {
+     "share": 0.005
+    },
+    "pcs_glitz": {
+     "share": 0.065,
+     "delta": 0.06
+    },
+    "pcs_dynplate": {
+     "share": 0.01,
      "delta": 0.005
     }
    },

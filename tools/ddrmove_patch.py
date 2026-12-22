@@ -55,8 +55,12 @@ def as_visa(src, at):
     return ps
 
 
-TGT = re.compile(r'(?:JUMP|CALL|DO|CJUMP)\s*\(?(?:PC,\s*)?(0x[0-9a-f]+)', re.I)
+TGT = re.compile(r'(?:JUMP|CALL|DO|CJUMP)\s*(?:\(PC,\s*(0x[0-9a-f]+)\)|\(?(0x[0-9a-f]+))', re.I)
 EXIT = re.compile(r'^(JUMP \(M14,I12\)|RTS|RTI|JUMP 0x[0-9a-f]+|JUMP \(PC, 0x[0-9a-f]+\))', re.I)
+
+
+def tg(t):
+    return [a or b for a, b in TGT.findall(t)]
 
 
 def move_one(old, lo, hi, dst, mark):
@@ -75,8 +79,15 @@ def move_one(old, lo, hi, dst, mark):
         io = vd.decode(old.sw, x)
         L = len(io.parcels)
         t = io.text or ''
+        assert t and not t.startswith('??'), f'{x:#x} undecoded instruction (could be PC-relative)'
         rest = TGT.sub('T', t)
         hits = [int(v, 16) for v in re.findall(r'0x[0-9a-f]+', rest, re.I) if lo <= int(v, 16) <= hi + 1]
+        # a PC-relative branch out of the body (a call into ISA code, say) becomes absolute, same length
+        outs = [int(v, 16) for v in REL.findall(t) if not lo <= int(v, 16) <= hi]
+        if outs:
+            assert L == 3 and len(REL.findall(t)) == 1, f'{x:#x} relative branch out: {t}'
+            ps = as_visa(REL.sub(f'{outs[0]:#x}', t), x + delta)
+            body[x - lo:x - lo + 3] = ps
         if hits:
             assert len(hits) == 1 and L == 3, f'{x:#x} address constant: {t}'
             v = hits[0]
@@ -90,7 +101,7 @@ def move_one(old, lo, hi, dst, mark):
     while x <= hi:
         io, ic = vd.decode(old.sw, x), vd.decode(cmap, y)
         assert len(io.parcels) == len(ic.parcels), f'{x:#x} length'
-        to, tc = TGT.findall(io.text or ''), TGT.findall(ic.text or '')
+        to, tc = tg(io.text or ''), tg(ic.text or '')
         assert len(to) == len(tc), f'{x:#x} text'
         for a_, b_ in zip(to, tc):
             a_, b_ = int(a_, 16), int(b_, 16)
@@ -157,6 +168,10 @@ def main():
         if tag in (3, 1):
             for j in range(cnt):
                 own3[addr + j] = (i, tag, addr)
+    entries = {l + j for l, _, _ in moved for j in range(3)}
+    for adr in [x for x in want_sw if own3[x][1] != 3]:       # zero-filled stretches (tag 1) keep their zeros
+        assert adr not in entries, f'entry {adr:#x} is in a zero-fill record'
+        del want_sw[adr]
     for adr, v in want_sw.items():
         i, tag, b = own3[adr]
         assert tag == 3, hex(adr)
