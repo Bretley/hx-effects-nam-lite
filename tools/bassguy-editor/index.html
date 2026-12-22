@@ -232,6 +232,31 @@ const STARTS = [
     ...N(33, 4, { a: ART.slide }), ...N(31, 4)] },
 ];
 
+// style loops (original lines written for this page in the manner of a style; verse and chorus as separate patterns)
+const bar4 = (roots, f) => roots.flatMap(f);
+const disco = end => [...N(31, 2, { v: 2 }), st(43, 6, 1), GH(31), ...N(34, 2), ...N(38, 2), GH(38), ...end];
+const STYLES = [
+  { name: "Grunge verse", patch: 0, steps: bar4([28, 31, 36, 33], r => [...N(r, 2, { v: 2 }), ...rest(4), ...N(r, 2), ...rest(6), GH(r), st(r, 4)]) },
+  { name: "Grunge chorus", patch: 2, steps: bar4([28, 31, 36, 33], r => [...N(r, 2, { g: 11, v: 3 }), ...rep(N(r, 2, { g: 11 }), 7)]) },
+  { name: "Fifties boogie (12 bars)", patch: 0, steps: [33, 33, 33, 33, 38, 38, 33, 33, 28, 38, 33, 28].flatMap(r =>
+    [0, 4, 7, 9, 10, 9, 7, 4].flatMap((d, i) => N(r + d, 2, { g: 12, v: i === 0 ? 2 : 0 }))) },
+  { name: "Hard rock verse", patch: 1, steps: [...rep(N(33, 2, { g: 12 }), 6), ...rest(2), ...N(31, 2), ...rep(N(33, 2, { g: 12 }), 4), ...N(38, 4, { g: 10, v: 2 }),
+    ...rest(2), ...N(31, 2)] },
+  { name: "Hard rock stabs", patch: 1, steps: [...N(38, 2, { v: 3 }), ...rest(2), ...N(38, 2), ...rest(2), ...N(31, 2, { v: 3 }), ...rest(2), ...N(31, 2), ...rest(2),
+    ...rep(N(33, 2, { g: 12 }), 8)] },
+  { name: "Metal chug", patch: 2, steps: bar4([28, 28, 33, 28], r => [MU(r), MU(r), ...N(r, 2, { v: 3 }), MU(r), MU(r), ...N(r + 3, 2), MU(r), MU(r),
+    ...N(r + 2, 2), ...N(r, 2), MU(r), MU(r)]) },
+  { name: "Metal chorus", patch: 2, steps: [...N(28, 16, { v: 3 }), ...N(36, 16), ...N(31, 16), ...N(30, 16, { a: ART.vibrato })] },
+  { name: "Disco-funk ostinato", patch: 0, steps: [...disco([st(41, 8), ...N(43, 2, { g: 8 }), ...N(38, 2), GH(31), ...rest(1)]),
+    ...disco([...N(36, 2), ...N(38, 2, { a: ART.hammer }), ...N(34, 2, { a: ART.slide }), GH(31)])] },
+  { name: "Noise-rock lurch", patch: 2, steps: [...rest(1), ...N(28, 3, { v: 3 }), MU(28), ...N(29, 2, { a: ART.slide }), ...N(31, 3), GH(31), ...N(28, 2), MU(28),
+    ...N(34, 2, { a: ART.slide }), ...N(33, 3), MU(33), MU(33), ...N(28, 4, { a: ART.vibrato }), ...rest(2), GH(28), ...N(29, 4, { a: ART.slide })] },
+  { name: "Noise-rock pound", patch: 2, steps: [28, 29, 34, 33].flatMap(r => [...N(r, 2, { g: 10, v: 3 }), ...rep(N(r, 2, { g: 10 }), 3), ...rep([MU(r), GH(r)], 4)]) },
+  { name: "Orchestral hip-hop", patch: 0, steps: bar4([33, 29, 38, 28], r => [...N(r, 6, { v: 2 }), ...N(r, 2, { v: 1 }), ...N(r, 4), ...rest(2), ...N(r + 12, 2, { g: 8, v: 2 })]) },
+  { name: "Orchestral hip-hop lift", patch: 0, steps: bar4([29, 31, 33, 28], r => [...N(r, 8, { v: 2 }), ...N(r + 7, 4, { a: ART.slide }), ...N(r + 12, 4, { a: ART.vibrato })]) },
+];
+[...STARTS, ...STYLES].forEach(s => { if (!s.steps.length || s.steps.length % 16 || s.steps.length > G.MAX_LEN) throw new Error(s.name + ": " + s.steps.length + " steps"); });
+
 // ---------- state (kept in this browser) ----------
 const STORE = "bassguy-editor-v1";
 let state = load() || newBank();
@@ -384,7 +409,14 @@ function renderSidebar() {
         el("span", {}, s.name), el("span", { class: "by" }, G.BUILTIN[s.patch][0])))),
       el("div", { class: "row-btns" }, el("button", { class: "btn small", title: `Replace every pattern with the ${STARTS.length} starting points`,
         onclick: () => { if (!confirm(`Replace all your patterns with the ${STARTS.length} starting points?`)) return;
-          state.patterns = STARTS.slice(0, G.PATTERNS).map(fromStart); state.cur = 0; render(); } }, `Load all ${STARTS.length}`))));
+          state.patterns = STARTS.slice(0, G.PATTERNS).map(fromStart); state.cur = 0; render(); } }, `Load all ${STARTS.length}`))),
+    el("section", { class: "panel" }, el("h2", {}, "Style loops"),
+      el("p", { class: "mg" }, "Original lines in the manner of a style, with verse and chorus as separate patterns."),
+      el("div", { class: "lib" }, STYLES.map(s => el("button", { class: "litem", disabled: full, onclick: () => add(fromStart(s)), title: "Add as a new pattern" },
+        el("span", {}, s.name), el("span", { class: "by" }, G.BUILTIN[s.patch][0])))),
+      el("div", { class: "row-btns" }, el("button", { class: "btn small", title: `Replace every pattern with the ${STYLES.length} style loops`,
+        onclick: () => { if (!confirm(`Replace all your patterns with the ${STYLES.length} style loops?`)) return;
+          state.patterns = STYLES.slice(0, G.PATTERNS).map(fromStart); state.cur = 0; render(); } }, `Load all ${STYLES.length}`))));
 }
 
 function renderToolbar() {
