@@ -12,9 +12,9 @@ Where the numbers come from (2026-12-01, HANDOVER "Phase 4 sweep"): the full swe
 model's worst reading over the base without the rewrites (sweep-noise plus sweep-corners, as Phase 2 used) less what
 its noise reading dropped by is its estimated worst now; Phase 2's rule then gives the charge: worst / 0.70, rounded
 up to 25 units, wherever that is lower than the stock charge (never raised). The table, tools/fair_costs.json
-(model -> [stock charge, new charge]), holds every such model: 478 of the 678 the sweeps read. Not checked at the
+(model -> [stock charge, new charge]), holds every such model: 477 of the 678 the sweeps read (478 until Phaze Eko became Bass Guy's host). Not checked at the
 corners (the user chose play tests instead): a knob setting heavier than the noise point could use more than its
-charge allows here. Left out: the twelve models our builds take over (LEFT_OUT; the sweep read our code in some,
+charge allows here. Left out: the thirteen models our builds take over (LEFT_OUT; the sweep read our code in some,
 and their charges are ours), and every model the sweep did not read.
 
 Checks, all before anything is written: every listed model has exactly one row in the table in use, holding its
@@ -43,7 +43,8 @@ COSTS = {k: tuple(v) for k, v in json.load(open(os.path.join(ROOT, 'tools', 'fai
 # the stock blocks our builds take over (NAM, Click and the overlay effects): their charges are ours
 LEFT_OUT = {'HD2_DelayModChorusEchoMono', 'HD2_DistRegalBassDIMono', 'HD2_DistMegaphoneMono', 'HD2_PitchTwinHarmonyMono',
             'HD2_DelaySweepEchoMono', 'HD2_DistTycoctaviaFuzzMono', 'HD2_DistBitcrusherMono', 'HD2_DM4OctaveFuzz',
-            'HD2_DistXenomorphFuzzMono', 'HD2_DistPocketFuzzMono', 'VIC_DelayRatchetMono', 'VIC_PitchBoctaverMono'}
+            'HD2_DistXenomorphFuzzMono', 'HD2_DistPocketFuzzMono', 'VIC_DelayRatchetMono', 'VIC_PitchBoctaverMono',
+            'L6PhazeEko'}   # Bass Guy's host (2026-12-22)
 
 
 def live_table(e0):

@@ -1,4 +1,26 @@
-# Bass Guy: plan (Step 1 draft, 2026-12-21)
+# Bass Guy: plan (Step 1 draft, 2026-12-21; decisions and the reference, 2026-12-22)
+
+## Decided and built (2026-12-22)
+
+- **Host: Phaze Eko** (the unit loses Phaze Eko). **Fallback: silence.** **Editor: its own page**
+  (tools/bassguy-editor), not a mode of the Synth Guy editor.
+- **Three sounds only** (your choice): **Finger** (clean, SVT-style), **Pick**, **Driven** (TS50B-style). No slap,
+  pop, upright or fretless. Finger is fitted by measurement to your clean sample (one low C held 1.15 s), Driven to
+  your driven one; Pick is not fitted to a recording yet.
+- **The reference** is `effects/bassguy/` (bassguy.c/.h); `out/demo_bassguy DIR` renders the demos and checks the
+  tuning (every note within 5 cents once the pluck has settled); `demo_bassguy fit OUT.wav BPM v0..v15` renders one
+  held C1 with a patch, for fitting. No SHARC kernel, no image yet.
+- **What changed from the draft below** (the reference is the authority):
+  - a patch is **16 settings, one a sample** (tech, pluck, bright, sustain, damp, human, slide, comp, low, mid, midf,
+    top, drive, clean, level, pickup), so the steps start at **348** (1,700 steps);
+  - a step: note 7 bits | gate - 1 4 bits | velocity 2 bits | articulation 3 bits (normal, mute, ghost, slide,
+    hammer, vibrato) | **tie** (bit 16: held into the next step; a long note is a chain of ties);
+  - knobs: Time, Pattern, Tone, Drive, Pluck, Humanise, Transpose (-10..+10, as Synth Guy's), Level, Patch (0..3);
+  - the voice adds **a pickup comb** (the pickup's position shapes the harmonics), **string stiffness** (four
+    allpasses: the upper partials run sharp, 0.3-1.7 % on the low C, as your clean sample's), a pitch settle (a pluck
+    starts ~20 cents sharp), a 4:1 feed-forward compressor, a two-pole 48 Hz low cut, and the tone stack after the
+    drive, as on an amp.
+
 
 A bass-player block: plays a bass line drawn on a page, in time with tap tempo, mixed over the guitar, and meant to
 pass for a real bass through a PA. Plucked-string (Karplus-Strong) synthesis with real players' articulations and a

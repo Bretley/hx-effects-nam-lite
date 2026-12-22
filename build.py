@@ -24,7 +24,7 @@ Scream 808 as "Ibanez TS808"; tools/real_names.py, checked: only the names chang
 preset stores its blocks by model, never by name.
 Every flavour has nocaseguy's bit-exact DSP rewrites, ported to the HX Effects by tools/dsp_opt_port.py (43 groups:
 amps, distortion, shared kernels, ISA reverbs; proven in ssim by tools/dsp_opt_prove.py; tools/dsp_opt_apply.py
-checks them), then lower DSP charges for the 478 blocks the rewrites made lighter (tools/fair_costs.py, checked:
+checks them), then lower DSP charges for the 477 blocks the rewrites made lighter (tools/fair_costs.py, checked:
 only those charges change). His patch list is tools/dsp_opt/patch.json (from his repo, branch dsp-opt-patch-list;
 see tools/dsp_opt/README.md); --dsp-opt PATH reads another copy.
 Every flavour also has (since 2026-12-05; each checked byte by byte and run in an ARM emulator):

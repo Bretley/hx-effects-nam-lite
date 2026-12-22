@@ -407,6 +407,7 @@ class Flow:
         self.slotw, self.nslots, self.entry, self.max_cycles = spec.slotw, spec.nslots, f'OVL_ENTRY_{name}', 20000
         self.places = SPEC.places
         self.i3, self.ref_setup = getattr(spec, 'i3', None), getattr(spec, 'ref_setup', None)
+        self.i3_of = getattr(spec, 'i3_of', None)       # one host entry per instance (Bass Guy)
 
     def assemble(self, place):
         src = 0x3E0000
@@ -422,7 +423,7 @@ class Flow:
         for _, spec, kplace, _ in self.members:
             all_syms.update(spec.assemble(kplace)[2])
         self.pm_view = (code48, ninsn)
-        self.garbage = [(cfg['data0'], cfg['data0'] + ndata)]
+        self.garbage = [(cfg['data0'], cfg['data0'] + ndata)] + [g for _, spec, _, _ in self.members for g in getattr(spec, 'garbage', [])]
         self.ext = [e for _, spec, _, _ in self.members for e in getattr(spec, 'ext', [])]
         self.extra_writes = [w for _, spec, _, _ in self.members for w in getattr(spec, 'extra_writes', [])] + [
             (cfg['data0'], cfg['data0'] + ndata), (cfg['code_n'], cfg['code_n'] + ninsn * 3 // 2), (sdata[0], sdata[1]),

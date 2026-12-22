@@ -25,7 +25,7 @@ for p in ('tools', 'tools/sharc', 'effects/metronome/sharc', 'effects/geiger/sha
           'effects/commander/sharc', 'effects/corrupt/sharc', 'effects/ottobit/sharc', 'effects/syntax/sharc',
           'effects/doomchug/sharc', 'effects/purewhitey/sharc', 'effects/greasy/sharc', 'effects/drumchapel/sharc',
           'effects/drumchapel', 'effects/bethblahem/sharc', 'effects/puggy/sharc', 'effects/hostprobe/sharc',
-          'effects/synthguy/sharc', 'effects/synthguy', '.'):
+          'effects/synthguy/sharc', 'effects/synthguy', 'effects/bassguy/sharc', 'effects/bassguy', '.'):
     sys.path.insert(0, os.path.join(ROOT, p))
 os.environ['NAM_DEVICE'] = 'effects'
 import build_all  # noqa: E402
@@ -63,6 +63,10 @@ if OVL:                                               # what the build set: the 
             assert 'samples' not in OVL or OVL['samples']['addr'] == samp_at
         if n == 'synthguy' and OVL.get('synthguy'):      # its read-only tables, where the build put them
             mod.place_tables(mod.SPEC, OVL['synthguy']['tables'])
+        if n == 'bassguy' and OVL.get('bassguy'):
+            mod.place_tables(mod.SPEC, OVL['bassguy']['tables'])
+        if n == 'geiger':                                # Geiger as an overlay (since 2026-12-22): its curves in Blob 0
+            mod.place_curves(mod.SPEC, OVL['curves'])
         OVL_MEMBERS.append((n.upper(), mod.SPEC, 'b3', f'{n.upper()}_ENTRY'))
     ovl_stub_kernel.configure(code_n=OVL['code_n'], data0=OVL['data0'], members=OVL['members'], meter=OVL.get('meter', False))
 
@@ -241,10 +245,16 @@ if OVL:
         check(sgo['tables'] == OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp) and sgo['words'] == len(sg_tab)
               and f'.equ T_SGT, {sgo["tables"]:#x}' in importlib.import_module('synthguy_kernel').SPEC.extra_equ,
               f'Synth Guy tables: {len(sg_tab)} words at DDR2 {sgo["tables"]:#x} (after Drum Chapel\'s, the kernel\'s T_SGT)')
-    o_words, o_cfg = ovl_stub_kernel.layout(OVL_MEMBERS, OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp) + len(sg_tab))
-    want_pad = curves + dc_bank + dc_samp + sg_tab + o_words
+    bgo = OVL.get('bassguy')
+    bg_tab = importlib.import_module('bassguy_kernel').table_words() if bgo else []
+    if bgo:
+        check(bgo['tables'] == OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp) + len(sg_tab) and bgo['words'] == len(bg_tab)
+              and f'.equ T_BGT, {bgo["tables"]:#x}' in importlib.import_module('bassguy_kernel').SPEC.extra_equ,
+              f'Bass Guy tables: {len(bg_tab)} words at DDR2 {bgo["tables"]:#x} (after Synth Guy\'s, the kernel\'s T_BGT)')
+    o_words, o_cfg = ovl_stub_kernel.layout(OVL_MEMBERS, OVL['curves'] + len(curves) + len(dc_bank) + len(dc_samp) + len(sg_tab) + len(bg_tab))
+    want_pad = curves + dc_bank + dc_samp + sg_tab + bg_tab + o_words
     what = ("Geiger's curves, Drum Chapel's grooves" + (" and samples" if dc_samp else "") if gr else "Geiger's curves") + \
-        (", Synth Guy's tables" if sg_tab else "")
+        (", Synth Guy's tables" if sg_tab else "") + (", Bass Guy's tables" if bg_tab else "")
     check(b0[t: t + len(want_pad)] == want_pad and o_cfg['members'] == OVL['members'],
           f'Blob 0 carries {what} and the overlays at {t:#x} ({len(want_pad)} words), as assembled')
     check(ctab == t + len(want_pad), '  right before the last composite table')
@@ -294,8 +304,9 @@ for k in FX:
     kern = build_all.Kernel(b)
     kern.set_place(*man[k]['place'])
     _, k_secs, k_syms, _, _ = kern.assemble()
+    ent = f'OVL_ENTRY_{k.upper()}' if b == 'ovl_stub' else build_all.EFFECTS[k]['entry']   # an overlay: through the stub
     owners.append((build_all.EFFECTS[k]['display'] + (f' ({b})' if b != k else ''), [] if b in done else k_secs,
-                   k_syms[build_all.EFFECTS[k]['entry']], man[k]['primitive']))
+                   k_syms[ent], man[k]['primitive']))
     done.add(b)
 used = {}                                             # byte -> owner, for the overlap check
 for who, secs, ent, prim in owners:

@@ -87,6 +87,7 @@
     <li><a href="#audition">NAM audition</a></li>
     <li><a href="#grooves">Groove editor</a></li>
     <li><a href="#synthguy">Synth Guy editor</a></li>
+    <li><a href="#bassguy">Bass Guy editor</a></li>
     <li><a href="#settings">Unit settings</a></li>
     <li><a href="#limits">Limits and quirks</a></li>
     <li><a href="#recovery">If something goes wrong</a></li>
@@ -110,6 +111,7 @@
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/">Preset builder</a></li>
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/">Groove editor</a></li>
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a></li>
+    <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/bassguy-editor/">Bass Guy editor</a></li>
     <li><a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/">NAM audition</a></li>
     <li><a href="https://github.com/scottlynn73/hx-effects-nam-lite">GitHub</a></li>
     <li><a href="https://www.youtube.com/watch?v=yktLS1vPSZ4" target="_blank" rel="noopener">▶ Setup video</a></li>
@@ -228,7 +230,7 @@
     <tr><th>Effect</th><th>Where</th><th>What it is</th></tr>
     <tr><td>Click</td><td>Delay › Mono</td><td>Metronome on tap tempo (every build)</td></tr>
     <tr><td>Drum Chapel</td><td>Delay › Mono</td><td>Drum machine on tap tempo: grooves, seven kits (one sampled acoustic), your own grooves from the <a href="#grooves">groove editor</a>; the footswitch starts and stops it</td></tr>
-    <tr><td>Bolt, Rocket!</td><td>Distortion › Mono</td><td>Bit crusher with 16 shaping curves</td></tr>
+    <tr><td>Bolt, Rocket!</td><td>Distortion › Mono</td><td>Bit crusher with 16 shaping curves (two in a preset at once)</td></tr>
     <tr><td>Garrrry Tank</td><td>Distortion › Mono</td><td>Square-wave octave fuzz</td></tr>
     <tr><td>Quality Polis</td><td>Distortion › Legacy</td><td>Tracking square-wave synth</td></tr>
     <tr><td>Bam Crusher</td><td>Distortion › Mono</td><td>Sequenced bit crusher with stutters (two in a preset at once)</td></tr>
@@ -238,6 +240,7 @@
     <tr><td>Bethblahem</td><td>Pitch/Synth › Mono</td><td>Low theremin-style synth</td></tr>
     <tr><td>Puggy Puncher</td><td>Delay › Mono</td><td>Slot-machine glitch on every step, in time with tap tempo</td></tr>
     <tr><td>Synth Guy</td><td>Delay › Mono</td><td>Synth sequencer on tap tempo: plays your lines from the <a href="#synthguy">Synth Guy editor</a></td></tr>
+    <tr><td>Bass Guy</td><td>Delay › Mono</td><td>Electric bass player on tap tempo: plays your bass lines from the <a href="#bassguy">Bass Guy editor</a> in three sounds (Finger, Pick, Driven)</td></tr>
   </table></div>
   <p><b>Real names</b> (every build): blocks based on real gear show that gear's name, e.g. Scream 808 shows as
     <i>Ibanez TS808</i>. Only names change; presets work the same.</p>
@@ -373,6 +376,47 @@
   <p><b>Knobs on the unit:</b> Time (tap tempo), Pattern, Patch (Pattern = each pattern's own sound, or force a built-in
     one), Cutoff, Reso, Decay, Glide, Transpose (−10..+10 semitones), Level. Cutoff, Reso and Decay offset the
     pattern's own settings, so the middle is the sound you made.</p>
+</section>
+
+<section id="bassguy">
+  <h2>Bass Guy editor</h2>
+  <p><b>Bass Guy</b> is a bass player that plays along with you: an electric bass on tap tempo, in Delay › Mono (in
+    place of the Phaze Eko), mixed over your guitar. It plays the bass lines you write in the
+    <a href="https://scottlynn73.github.io/hx-effects-nam-lite/bassguy-editor/">Bass Guy editor</a>, up to 20, kept in
+    User IR slot 119. Needs the NAM + Amps + Effects build. An empty slot 119 plays nothing.</p>
+  <p><b>Three sounds</b>: <b>Finger</b> (round and clean, through a tube bass amp), <b>Pick</b> (brighter, with a click
+    on every note) and <b>Driven</b> (a pushed, gritty bass amp; <b>Clean lows under drive</b> keeps the bottom end clean if you want it). Each pattern keeps its
+    own copy of the sound, and every setting can be changed in the editor.</p>
+  <figure><img src="bass1.jpg" alt="The Bass Guy editor: the patterns on the left, the Motown walk line on the piano roll" loading="lazy">
+    <figcaption>The editor: your patterns on the left, the roll with its Velocity, Articulation and Gate rows, and the
+      tempo and knobs above it.</figcaption></figure>
+  <p><b>Starting points</b>: a new bank starts with 16 lines (Rock eighths, Motown walk, Funk ghosts, Reggae drop,
+    Gallop, Doom crawl…). <b>Style loops</b> adds 12 more, written in the manner of a style, verse and chorus as separate
+    patterns: grunge, a 12-bar fifties boogie, hard rock, metal, disco-funk, noise-rock and orchestral hip-hop. Each
+    list's <b>Load all</b> button replaces your patterns with it.</p>
+  <div class="example"><b>Worked example: your first bass line on the unit</b>
+    <ol>
+      <li>Open the editor in Chrome or Edge. Pick <b>Motown walk</b> in the pattern list and press play.</li>
+      <li>Quit HX Edit. Click <b>Send to unit</b>: it shows what slot 119 holds now, then <b>Write slot 119</b>.</li>
+      <li>On the unit, add <b>Bass Guy</b> (Delay › Mono), set <b>Pattern</b> to the line's number and tap the
+        tempo. Turn <b>Level</b> to sit it under your guitar.</li>
+    </ol></div>
+  <h3>Writing a bass line</h3>
+  <ul>
+    <li><b>Click</b> the roll to put a note on a sixteenth; <b>drag right</b> to let it ring longer; click a note to
+      remove it. One note at a time, as on one string.</li>
+    <li><b>Velocity</b> sets how hard each note is plucked. <b>Articulation</b> mutes a note (short and dull), makes it
+      a <b>ghost</b> note (a dead thud), <b>slides</b> it into the next note, <b>hammers</b> it on (no new pluck) or adds
+      <b>vibrato</b>.</li>
+    <li><b>Time</b> and <b>bars</b> set the length; highlighted rows are in the Key and Scale you pick above (a guide
+      only).</li>
+    <li>Under the roll, change the pattern's sound: <b>Hands</b> (fingers or pick, where you pluck, brightness,
+      humanise), <b>String</b> (sustain, how notes end, slide time, pickup), <b>Amp</b> (compressor, drive, level) and
+      the <b>Tone stack</b> (bass, mid, mid frequency, treble cut).</li>
+  </ul>
+  <p><b>Knobs on the unit:</b> Time (tap tempo), Pattern, Patch (Pattern = each pattern's own sound, or force Finger,
+    Pick or Driven), Tone, Drive, Pluck, Humanise, Transpose (−10..+10 semitones), Level. Tone, Drive, Pluck and
+    Humanise offset the pattern's own settings, so the middle is the sound you made.</p>
 </section>
 
 <section id="settings">

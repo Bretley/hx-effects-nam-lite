@@ -824,6 +824,8 @@ function renderRecovery() {
       "Grooves: groove editor →"),
     el("a", { class: "panel to-setup", href: "../synthguy-editor/", title: "Synth lines for Synth Guy, sent to the unit" },
       "Synth: Synth Guy editor →"),
+    el("a", { class: "panel to-setup", href: "../bassguy-editor/", title: "Bass lines for Bass Guy, sent to the unit" },
+      "Bass: Bass Guy editor →"),
     el("a", { class: "panel to-setup", href: "../audition/", title: "Try TONE3000 captures on the unit while you play" },
       "Captures: NAM audition →"),
     el("a", { class: "panel to-setup", href: WEB + "guide/", title: "How to use everything, with worked examples" }, "Guide →"));
@@ -869,7 +871,7 @@ function renderHeader() {
     el("label", { class: "fw-pick", title: "Real gear names (Mandarin Rocker as OrangeRockerverb), as every build shows them (from the setup page or build.py). Untick for an image without them. Presets are the same either way." },
       el("input", { type: "checkbox", id: "realNames", checked: !!ui.realNames,
         onchange: e => { ui.realNames = e.target.checked; save(); setModels(state.build); render(); } }), "Real names"),
-    el("label", { class: "fw-pick", title: "Every build (setup page or build.py) has nocaseguy's faster DSP code and charges 478 blocks less (most amps, preamps, cabs and drives, and many effects): count the same here, so presets that fit aren't refused. Untick for stock firmware or an older image." },
+    el("label", { class: "fw-pick", title: "Every build (setup page or build.py) has nocaseguy's faster DSP code and charges 477 blocks less (most amps, preamps, cabs and drives, and many effects): count the same here, so presets that fit aren't refused. Untick for stock firmware or an older image." },
       el("input", { type: "checkbox", id: "fairCosts", checked: !!ui.fairCosts,
         onchange: e => { ui.fairCosts = e.target.checked; save(); setModels(state.build); render(); } }), "Lower charges"),
     el("div", { class: "spacer" }),
