@@ -45,23 +45,25 @@ page.
 
 <table>
 <tr>
-<td width="20%" valign="top">
+<td width="33%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/"><img src="docs/images/setup-page.jpg" alt="The setup page"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/">Setup page</a></b>: makes the firmware from Line 6's
 file, installs it over USB, and converts and sends your NAM captures.
 </td>
-<td width="20%" valign="top">
+<td width="33%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/"><img src="docs/images/preset-builder.jpg" alt="The preset builder"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/preset-builder/">Preset builder</a></b>: builds presets
 with NAM, the amps, the cabs and the effects (HX Edit can't) and sends them to the unit.
 </td>
-<td width="20%" valign="top">
+<td width="33%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/"><img src="docs/images/groove-editor.jpg" alt="The groove editor"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/groove-editor/">Groove editor</a></b>: designs up to 20
 drum patterns for Drum Chapel in any time signature, sixteenth by sixteenth, previews them with the unit's kits, takes
 MIDI loops, and sends them to the unit (the Groove knob's User setting).
 </td>
-<td width="20%" valign="top">
+</tr>
+<tr>
+<td width="33%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/"><img src="docs/images/synthguy-editor.jpg" alt="The Synth Guy editor"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/synthguy-editor/">Synth Guy editor</a></b>: draws up to 20
 synth lines on a piano roll for Synth Guy (a synth sequencer block on tap tempo), each with its own sound from 11
@@ -69,7 +71,15 @@ built-in patches you can change, previews them exactly as the unit plays them, a
 slot 120). Starts with 20 lines: slow minor-key ones, rock basses and classic synth lines
 (<a href="https://scottlynn73.github.io/hx-effects-nam-lite/guide/#synthguy">guide</a>).
 </td>
-<td width="20%" valign="top">
+<td width="33%" valign="top">
+<a href="https://scottlynn73.github.io/hx-effects-nam-lite/bassguy-editor/"><img src="docs/images/bassguy-editor.jpg" alt="The Bass Guy editor"></a><br>
+<b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/bassguy-editor/">Bass Guy editor</a></b>: writes up to 20
+bass lines for Bass Guy (an electric bass player block on tap tempo), with velocity, mutes, ghost notes, slides,
+hammer-ons and vibrato, each in Finger, Pick or Driven sound you can change, previews them exactly as the unit plays
+them, and sends them to the unit (User IR slot 119). Starts with 16 lines, plus 12 style loops
+(<a href="https://scottlynn73.github.io/hx-effects-nam-lite/guide/#bassguy">guide</a>).
+</td>
+<td width="33%" valign="top">
 <a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/"><img src="docs/images/audition.jpg" alt="The NAM audition page"></a><br>
 <b><a href="https://scottlynn73.github.io/hx-effects-nam-lite/audition/">NAM audition</a></b>: sign in to
 <a href="https://www.tone3000.com">TONE3000</a>, pick a tone, and hear its captures on the unit while you play, each
@@ -97,7 +107,7 @@ Prefer a terminal? The same firmware can be built and flashed from this repo: se
 |---|---|
 | **NAM** | NAM A2 Lite, Click (metronome) |
 | **NAM + Amps** | the above + the HX Stomp's 111 amps and 112 preamps + its 41 legacy cabs (EQ → Cabs) |
-| **NAM + Amps + Effects** | the above + Bolt, Rocket!, Garrrry Tank, Quality Polis, Bam Crusher, Doom Chug, Drum Chapel (a drum machine), Synth Guy (a synth sequencer) and more |
+| **NAM + Amps + Effects** | the above + Bolt, Rocket!, Garrrry Tank, Quality Polis, Bam Crusher, Doom Chug, Drum Chapel (a drum machine), Synth Guy (a synth sequencer), Bass Guy (a bass player) and more |
 
 **NAM A2 Lite** (Distortion → Mono, in place of the mono Regal Bass DI): up to three per preset (two in NAM + Amps +
 Effects). Model picks the User IR slot holding the capture (1–21); Input ±20 dB; Bass, Mid, Treble and Presence
@@ -121,12 +131,13 @@ reading the unit's log.
 | Effect | Where | What it is |
 |---|---|---|
 | Click | Delay → Mono (Mod/Chorus Echo) | Metronome, synced to tap tempo (in every build) |
-| Bolt, Rocket! | Distortion → Mono (Megaphone) | Bit crusher with 16 shaping curves |
+| Bolt, Rocket! | Distortion → Mono (Megaphone) | Bit crusher with 16 shaping curves (two in a preset at once) |
 | Garrrry Tank | Distortion → Mono (Xenomorph Fuzz) | Square-wave octave fuzz |
 | Quality Polis | Distortion → Legacy (Octave Fuzz) | Tracking square-wave synth |
 | Bam Crusher | Distortion → Mono (Bitcrusher) | Sequenced bit crusher with stutters (two in a preset at once) |
 | Doom Chug | Distortion → Mono (Pocket Fuzz) | Low drone generator |
 | Synth Guy | Delay → Mono (Vintage Swell) | Synth sequencer on tap tempo: plays the lines from the Synth Guy editor (User IR slot 120), 11 built-in sounds |
+| Bass Guy | Delay → Mono (Phaze Eko) | Electric bass player on tap tempo: plays the bass lines from the Bass Guy editor (User IR slot 119) in Finger, Pick or Driven sounds |
 
 **Real names** (in every build, from the setup page or `build.py`):
 every block

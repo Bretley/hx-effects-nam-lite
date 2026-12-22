@@ -267,6 +267,8 @@
       grooves to the unit.</p>
     <p class="lede to-builder">Draw synth lines for Synth Guy (a synth sequencer block, on tap tempo) on a piano roll in the
       <a class="synth-link" href="synthguy-editor/">Synth Guy editor</a>: eleven built-in sounds, each one yours to change.</p>
+    <p class="lede to-builder">Write bass lines for Bass Guy (an electric bass player block, on tap tempo) in the
+      <a class="bass-link" href="bassguy-editor/">Bass Guy editor</a>: Finger, Pick and Driven sounds, 28 starting lines.</p>
     <p class="lede to-builder">Try captures from <a href="https://www.tone3000.com" target="_blank" rel="noopener">TONE3000</a>
       without downloading or converting anything: the <a class="audition-link" href="audition/">NAM audition page</a> puts a
       tone's captures on the unit while you play, one after another, and keeps the ones you like.</p>
@@ -344,7 +346,8 @@
       <label><input type="radio" name="build" value="full" checked><span><b>NAM + Amps + Effects</b> (everything)
         <small>The above, plus the extra effects, including <b>Drum Chapel, a basic drum machine</b> that follows tap
         tempo (grooves, seven kits, one of them sampled acoustic drums). The others: Bolt, Rocket!, Garrrry Tank,
-        Quality Polis, Bam Crusher, Doom Chug, Pure Whitey, Greasy Strangler, Bethblahem and Puggy Puncher.</small></span></label>
+        Quality Polis, Bam Crusher, Doom Chug, Pure Whitey, Greasy Strangler, Bethblahem, Puggy Puncher, Synth Guy (a synth
+        sequencer) and Bass Guy (a bass player).</small></span></label>
     </div>
     <div class="includes" id="allBuilds">
       <p><b>Every build also includes:</b></p>
@@ -591,7 +594,7 @@
       <tbody>
         <tr><td><b>Drum Chapel</b></td><td><span class="path">Delay › Mono</span>. A basic drum machine that follows tap
           tempo: pick a groove and a kit (seven, one with sampled acoustic drums). The footswitch starts and stops it.</td></tr>
-        <tr><td><b>Bolt, Rocket!</b></td><td><span class="path">Distortion › Mono</span>. Bit crusher with 16 shaping curves.</td></tr>
+        <tr><td><b>Bolt, Rocket!</b></td><td><span class="path">Distortion › Mono</span>. Bit crusher with 16 shaping curves (two in a preset at once).</td></tr>
         <tr><td><b>Garrrry Tank</b></td><td><span class="path">Distortion › Mono</span>. Square-wave octave fuzz.</td></tr>
         <tr><td><b>Quality Polis</b></td><td><span class="path">Distortion › Legacy</span>. A square-wave synth that follows
           what you play.</td></tr>
@@ -607,6 +610,9 @@
         <tr><td><b>Synth Guy</b></td><td><span class="path">Delay › Mono</span>. A synth sequencer on tap tempo: plays
           the lines you draw in the <a class="synth-link" href="synthguy-editor/">Synth Guy editor</a> (User IR slot 120), each with
           its own sound.</td></tr>
+        <tr><td><b>Bass Guy</b></td><td><span class="path">Delay › Mono</span>. An electric bass player on tap tempo: plays
+          the bass lines you write in the <a class="bass-link" href="bassguy-editor/">Bass Guy editor</a> (User IR slot 119),
+          in Finger, Pick or Driven sounds.</td></tr>
       </tbody>
     </table>
     <ul class="plain">
@@ -717,6 +723,8 @@
     document.querySelectorAll("a.audition-link").forEach(a => { a.href = "../tools/audition/"; });
   if (location.pathname.includes("/web/"))
     document.querySelectorAll("a.synth-link").forEach(a => { a.href = "../tools/synthguy-editor/"; });
+  if (location.pathname.includes("/web/"))
+    document.querySelectorAll("a.bass-link").forEach(a => { a.href = "../tools/bassguy-editor/"; });
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/spark-md5/3.0.2/spark-md5.min.js"></script>
 <script>
@@ -726,7 +734,7 @@
   var STOCK_MD5 = "7c2ebdf1bffb6bcc5f89dda97f91e40c";
   var NAMES = { nam: "HX_Effects_v3.80.0_NAM.hxf", amps: "HX_Effects_v3.80.0_NAM_Amps.hxf", full: "HX_Effects_v3.80.0_NAM_Amps_Effects.hxf" };
   var LABELS = { nam: "NAM only", amps: "NAM + Amps", full: "NAM + Amps + Effects" };
-  var PLAYED = { full: true };     // builds of the current recipes played on a unit (2026-12-21: full 76378643, Synth Guy, Bam Crusher 2 slots; nam 25630486 and amps 7a110d06 not yet)
+  var PLAYED = { full: true };     // builds of the current recipes played on a unit (2026-12-22: full 0224f4de, Bass Guy, Bolt, Rocket! as an overlay; nam 25630486 and amps 7a110d06 not yet)
   var OUT_NAME = NAMES.full, choice = "full";
   function picked() {
     var r = document.querySelector('input[name="build"]:checked');
