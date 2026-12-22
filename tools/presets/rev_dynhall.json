@@ -1,0 +1,1 @@
+{"name": "PCS DynHall", "blocks": [{"pos": 1, "model": "HD2_DistMegaphoneMono", "on": true, "values": [1, 0.25]}, {"pos": 2, "model": "VIC_ReverbRotatingStereo", "on": true}]}

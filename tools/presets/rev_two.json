@@ -1,0 +1,1 @@
+{"name": "PCS Two", "blocks": [{"pos": 1, "model": "HD2_DistMegaphoneMono", "on": true, "values": [1, 0.25]}, {"pos": 2, "model": "HD2_ReverbPlateStereo", "on": true}, {"pos": 3, "model": "HD2_ReverbSearchlightsStereo", "on": true}]}
