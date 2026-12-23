@@ -35,12 +35,12 @@ class Reader:
         w = [self.tag, addr, n, self.tag ^ addr ^ n ^ KEY]
         if self.swap_rq:
             w = [hs(x) for x in w]
-        for b in TX:
+        for b in TX[:1]:                        # one frame is enough: the DSP sees it within an exchange (both: 2x pokes)
             for k in (3, 2, 1, 0):              # the tag last
                 self.u.poke(b + 4 * (RQ + k), w[k])
 
-    def get_reply(self, addr, n):
-        for b in RX:
+    def get_reply(self, addr, n, frames=RX):
+        for b in frames:
             raw = struct.unpack('<124I', mw.peek(self.u, b + 4 * RP, 4 * 124))
             for sw in ((False, True) if self.swap_rp is None else (self.swap_rp,)):
                 w = [hs(x) for x in raw] if sw else list(raw)
@@ -53,13 +53,19 @@ class Reader:
         return None
 
     def read_chunk(self, addr, n, timeout=0.3):
-        for _ in range(3):
+        """a request is lost now and then (a frame rebuilt over it): ask again after a few interrupt periods; after
+        that, the old patient tries"""
+        self.retries = getattr(self, 'retries', 0)
+        for k in range(12):
             self.poke_req(addr, n)
-            t = time.time() + timeout
-            while time.time() < t:
-                d = self.get_reply(addr, n)
+            t = time.perf_counter() + (0.006 if k < 9 else timeout)
+            i = 0
+            while time.perf_counter() < t:
+                d = self.get_reply(addr, n, RX[i & 1:(i & 1) + 1] if self.swap_rp is not None else RX)
+                i += 1
                 if d is not None:
                     return d
+            self.retries += 1
         return None
 
     def read(self, addr, n):
