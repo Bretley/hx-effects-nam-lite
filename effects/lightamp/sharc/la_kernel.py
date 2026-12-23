@@ -231,22 +231,38 @@ class Tables:
             out += [u32(w) for w in rec]
         return out + [syms['K_END']] + [0] * (ST_SIZE - 1)
 
-    def words(self, base, buf, syms, ext=(0, 0, 0), ddr=0):
+    def words(self, base, buf, syms, ext=(0, 0, 0), ddr=0, cold=None):
+        """Header + body at base. With cold (an address, DDR2): the parts read only at the take and on a knob change
+        (reset, knob programs, constants) go there instead, as self.cold_words; the body keeps what every call
+        reads (tick, chain, pool)."""
         md = self.md
         self.pool, self.arrays = [md.pool[k] for k in range(md.npool)], {}
         self.consts, self.cidx = [], {}
         reset, knobs, tick = self.program(md.reset, syms), self.program(md.knobs, syms), self.program(md.tick, syms)
         chain = self.chain(buf, syms)
-        a_reset = base + HDR
-        a_knobs = a_reset + len(reset)
-        a_tick = a_knobs + len(knobs)
-        a_chain = a_tick + len(tick)
-        a_pool = a_chain + len(chain)
-        a_consts = a_pool + len(self.pool)
+        if cold is not None:
+            a_tick = base + HDR
+            a_chain = a_tick + len(tick)
+            a_pool = a_chain + len(chain)
+            a_reset = cold
+            a_knobs = a_reset + len(reset)
+            a_consts = a_knobs + len(knobs)
+        else:
+            a_reset = base + HDR
+            a_knobs = a_reset + len(reset)
+            a_tick = a_knobs + len(knobs)
+            a_chain = a_tick + len(tick)
+            a_pool = a_chain + len(chain)
+            a_consts = a_pool + len(self.pool)
         kw = list(KNOB_WORDS[:md.nparams]) + [0] * (12 - md.nparams)
         hdr = [md.nparams, md.nwords] + kw + [a_reset, a_knobs, a_tick, a_chain, buf + BSTRIDE * md.out + 1, a_pool,
                                               len(self.consts), a_consts] + list(ext) + [0]
-        body = reset + knobs + tick + chain + self.pool + self.consts
+        if cold is not None:
+            body = tick + chain + self.pool
+            self.cold_words = reset + knobs + self.consts
+        else:
+            body = reset + knobs + tick + chain + self.pool + self.consts
+            self.cold_words = []
         body += [0] * (len(body) & 1)                     # the load copies pairs (and at least 4 words)
         hdr += [ddr, len(body), 0]
         assert len(hdr) == HDR and len(body) >= 4         # (+22 slot table, +23 NSTATE, +24 C_BASE, +25 call count,
@@ -342,6 +358,9 @@ class EngineSpec(kr.Spec):
 # (reference), 11 reference valid, 12 its slot, 13 constants changed (count), 14 the call count then, 15 the XOR then,
 # 16 the instance (I0) at the last re-claim.
 LA_DEBUG = bool(os.environ.get('LA_DEBUG'))
+# LA_COLD: DDR2 address for each model's reset, knob programs and constants (read at the take and on a knob change
+# only); unset or 'off': everything stays in the table body (Block 3)
+LA_COLD = None if os.environ.get('LA_COLD', '0x326000').lower() in ('', 'off', 'none') else int(os.environ.get('LA_COLD', '0x326000'), 0)
 DBG_HOOKS = {
     '    // DBG_CLAIM': """    R15 = DM(LADBG + 2);
     R15 = R15 + 1;
@@ -449,22 +468,27 @@ class SharedEngine:
         hot_end = a
         t0 = self.tables_at.get(place)
         if t0 is None and data0 < 0xD0000 <= code:       # data in Block 2, code in Block 3: the tables end where
-            n_tab = sum(len(m.tab.words(0, 0, _Lenient({}))) for m in self.models)    # the code starts
+            n_tab = sum(len(m.tab.words(0, 0, _Lenient({}), cold=LA_COLD)) for m in self.models)    # the code starts
             t0 = 0xE0000 + (code - 0xE0000) * 3 // 2 - n_tab
         tabs, a = [], (hot_end if t0 is None else t0)
-        sends = []                                        # [(address, words)]: the bodies, sent by the ARM at start-up
+        sends, colds = [], []                             # [(address, words)]: the bodies, sent by the ARM at start-up
+        cold = LA_COLD
         for m in self.models:
             u = m.name.upper()
             base = a
-            w = m.tab.words(base, buf, syms, (ts[u], m.nstate, m.tab.cbase))
+            w = m.tab.words(base, buf, syms, (ts[u], m.nstate, m.tab.cbase), cold=cold)
             sends.append((base + HDR, w[HDR:]))
+            if cold is not None:
+                colds.append((cold, m.tab.cold_words))
+                cold += len(m.tab.cold_words) + (len(m.tab.cold_words) & 1)
             tabs.append((f'LAMODEL_{u}', base, w[:HDR] + [0] * (len(w) - HDR)))    # the body: zeros until loaded
             m.extra_writes = [('XSAVE', self.XS), ('RSAVE', 32), ('LABUF', NBUF * BSTRIDE), (base + 25, base + 26), (base + 28, base + 29),
                               (base + HDR, base + len(w))]
             if LA_DEBUG:
                 m.extra_writes.append(('LADBG', 26))
             a += len(w)
-        self.sends[place] = sends + [(addr - 1, [1]) for addr, _ in sends]     # then each "loaded" word (+28)
+        self.cold_end = cold
+        self.sends[place] = colds + sends + [(addr - 1, [1]) for addr, _ in sends]     # then each "loaded" word (+28)
         self.tables_end = a
         secs = [hot, tabs] if t0 is not None else [hot + tabs]
         return code, data0, secs, (hot_end if t0 is not None else a)

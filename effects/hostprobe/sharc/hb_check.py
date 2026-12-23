@@ -36,7 +36,7 @@ def main():
     sim.call(syms['HB_INSTALL'])
     say(sim.dm[syms['HB_ON']] == 1, 'install: HB_ON set')
     say(sim.u[U_IMASK] == 0x8045F81F and not sim.u[U_IRPTL] & 0x10 and sim.u[U_MODE2] & 0x20, 'install: IMASK +bit 4, latch cleared, TIMEN')
-    say(sim.u[U_TPERIOD] == H['HB_PERIOD'], 'install: period 45M/64')
+    say(sim.u[U_TPERIOD] == H['HB_PERIOD'], f"install: period {H['HB_PERIOD']}")
 
     sim.dm[M['MB_RXA']], sim.dm[M['MB_RXB']], sim.dm[M['MB_TXA']], sim.dm[M['MB_TXB']] = RXA, RXB, TXA, TXB
     sim.dm[M['MB_RXLEN']] = sim.dm[M['MB_TXLEN']] = 256
