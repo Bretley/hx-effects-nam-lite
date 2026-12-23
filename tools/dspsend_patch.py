@@ -3,7 +3,7 @@
 
 usage: python tools/dspsend_patch.py IMAGE.hxf --test [--cmd 0x14]
        python tools/dspsend_patch.py IMAGE.hxf --lightamp build/all_..._manifest.json
-       python tools/dspsend_patch.py IMAGE.hxf --blob 0xC4000:words.bin [--blob ...]
+       python tools/dspsend_patch.py IMAGE.hxf --blob 0xC4000:words.bin [--blob ...] [--sends SENDS.json]
 
 --lightamp: the light amp engine's table bodies (build_all.py with LIGHTAMP=...: the manifest's lightamp.sends,
 each body then each model's "loaded" word); the image must hold zeros where each goes.
@@ -273,6 +273,10 @@ def main():
             ad, path = a[k + 1].split(':', 1)
             raw = open(path, 'rb').read()
             blocks.append((int(ad, 0), list(struct.unpack('<%dI' % (len(raw) // 4), raw))))
+    for k, x in enumerate(a):
+        if x == '--sends':                                  # [[address, [words]], ...], sent in this order
+            import json
+            blocks += [(int(ad), list(ws)) for ad, ws in json.load(open(a[k + 1]))]
     la = None
     if '--lightamp' in a:
         import json

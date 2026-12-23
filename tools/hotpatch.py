@@ -44,7 +44,9 @@ def words_of(img):
         lo = (p - 0x100000) & 1
         v, m = out.get(n, (0, 0))
         out[n] = (v | (h << (16 * lo)), m | (1 << lo))
-    return out                                      # internal memory only: our patches load nothing into DDR2
+    for a, v in img.ext.items():                    # DDR2 (code moved there or stock VISA we hook): whole words
+        out[a] = (v, 3)
+    return out
 
 
 def plan(base, patched):
