@@ -434,6 +434,8 @@ class SharedEngine:
             hot.append(('LADBG', a, [0] * 26)); a += 26
         hot.append(('SAVE', a, [0] * 21)); a += 21
         hot.append(('XSAVE', a, [0] * self.XS)); a += self.XS
+        a += a & 1                                        # R0-R15, S0-S15 as SIMD pairs (even addresses)
+        hot.append(('RSAVE', a, [0] * 32)); a += 32
         buf = a
         hot.append(('LABUF', a, [0] * (NBUF * BSTRIDE))); a += NBUF * BSTRIDE
         ts = {}
@@ -457,7 +459,7 @@ class SharedEngine:
             w = m.tab.words(base, buf, syms, (ts[u], m.nstate, m.tab.cbase))
             sends.append((base + HDR, w[HDR:]))
             tabs.append((f'LAMODEL_{u}', base, w[:HDR] + [0] * (len(w) - HDR)))    # the body: zeros until loaded
-            m.extra_writes = [('XSAVE', self.XS), ('LABUF', NBUF * BSTRIDE), (base + 25, base + 26), (base + 28, base + 29),
+            m.extra_writes = [('XSAVE', self.XS), ('RSAVE', 32), ('LABUF', NBUF * BSTRIDE), (base + 25, base + 26), (base + 28, base + 29),
                               (base + HDR, base + len(w))]
             if LA_DEBUG:
                 m.extra_writes.append(('LADBG', 26))

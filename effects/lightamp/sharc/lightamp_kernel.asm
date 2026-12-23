@@ -29,52 +29,36 @@
 
 // ENTRIES (la_kernel.py: one stub per model: MODE1 saved, SIMD off, I9 = the model's table, then la_go)
 la_go:
-    DM(SAVE + 1) = R0;
-    DM(SAVE + 2) = R1;
-    DM(SAVE + 3) = R2;
-    DM(SAVE + 4) = R3;
-    DM(SAVE + 5) = R4;
-    DM(SAVE + 6) = R5;
-    DM(SAVE + 7) = R6;
-    DM(SAVE + 8) = R7;
-    DM(SAVE + 9) = R8;
-    DM(SAVE + 10) = R9;
-    DM(SAVE + 11) = R10;
-    DM(SAVE + 12) = R11;
-    DM(SAVE + 13) = R12;
-    DM(SAVE + 14) = R13;
-    DM(SAVE + 15) = R14;
-    DM(SAVE + 16) = R15;
-    DM(SAVE + 17) = I4;
-    DM(SAVE + 18) = I3;
-    DM(SAVE + 19) = I1;
-    DM(SAVE + 20) = I2;
-    DM(XSAVE + 0) = I5;
+    DM(SAVE + 17) = I4;                 // R0-R15 and S0-S15 saved 4 a cycle: SIMD (R and S as a pair) on both
+    DM(XSAVE + 20) = M4;                // buses (DM: pairs 0, 2, ..; PM: pairs 1, 3, ..), at RSAVE
     DM(XSAVE + 1) = I8;
     DM(XSAVE + 2) = M8;
+    L1 = 0; L2 = 0; L3 = 0; L4 = 0; L5 = 0; L8 = 0;
+    I4 = RSAVE;
+    I8 = RSAVE + 2;
+    M4 = 4;
+    M8 = 4;
+    BIT CLR MODE1 IRPTEN;               // no interrupt while SIMD is on (one corrupted PEy's registers, 2026-12-17)
+    BIT SET MODE1 PEYEN;
+    DM(SAVE + 18) = I3;                 // (still one PE: PEYEN takes an instruction)
+    DM(I4, M4) = R0, PM(I8, M8) = R1;
+    DM(I4, M4) = R2, PM(I8, M8) = R3;
+    DM(I4, M4) = R4, PM(I8, M8) = R5;
+    DM(I4, M4) = R6, PM(I8, M8) = R7;
+    DM(I4, M4) = R8, PM(I8, M8) = R9;
+    DM(I4, M4) = R10, PM(I8, M8) = R11;
+    DM(I4, M4) = R12, PM(I8, M8) = R13;
+    DM(I4, M4) = R14, PM(I8, M8) = R15;
+    BIT CLR MODE1 PEYEN;
+    DM(SAVE + 19) = I1;                 // (still both PEs)
+    BIT SET MODE1 IRPTEN;
+    DM(SAVE + 20) = I2;
+    DM(XSAVE + 0) = I5;
     DM(XSAVE + 19) = M1;
-    DM(XSAVE + 20) = M4;                // (M4, M0, M2, M3: operand offsets, fetched as DM(Mn, I3))
-    DM(XSAVE + 21) = M0;
+    DM(XSAVE + 21) = M0;                // (M4, M0, M2, M3: operand offsets, fetched as DM(Mn, I3))
     DM(XSAVE + 22) = M2;
     DM(XSAVE + 23) = M3;
     M1 = 1;
-    DM(XSAVE + 3) = S0;
-    DM(XSAVE + 4) = S1;
-    DM(XSAVE + 5) = S2;
-    DM(XSAVE + 6) = S3;
-    DM(XSAVE + 7) = S4;
-    DM(XSAVE + 8) = S5;
-    DM(XSAVE + 9) = S6;
-    DM(XSAVE + 10) = S7;
-    DM(XSAVE + 11) = S8;
-    DM(XSAVE + 12) = S9;
-    DM(XSAVE + 13) = S10;
-    DM(XSAVE + 14) = S11;
-    DM(XSAVE + 15) = S12;
-    DM(XSAVE + 16) = S13;
-    DM(XSAVE + 17) = S14;
-    DM(XSAVE + 18) = S15;                  // S0-S15: the stage loops use them
-    L1 = 0; L2 = 0; L3 = 0; L4 = 0; L5 = 0; L8 = 0;
     M8 = 0;
 
     // ---- this instance's slot (I3), as Corrupt
@@ -239,24 +223,24 @@ k_pw:
     IF NE JUMP k_pw;
 
 k_exit:
-    R0 = DM(SAVE + 1);
-    R1 = DM(SAVE + 2);
-    R2 = DM(SAVE + 3);
-    R3 = DM(SAVE + 4);
-    R4 = DM(SAVE + 5);
-    R5 = DM(SAVE + 6);
-    R6 = DM(SAVE + 7);
-    R7 = DM(SAVE + 8);
-    R8 = DM(SAVE + 9);
-    R9 = DM(SAVE + 10);
-    R10 = DM(SAVE + 11);
-    R11 = DM(SAVE + 12);
-    R12 = DM(SAVE + 13);
-    R13 = DM(SAVE + 14);
-    R14 = DM(SAVE + 15);
-    R15 = DM(SAVE + 16);
+    I4 = RSAVE;
+    I8 = RSAVE + 2;
+    M4 = 4;
+    M8 = 4;
+    BIT CLR MODE1 IRPTEN;
+    BIT SET MODE1 PEYEN;
+    I3 = DM(SAVE + 18);                 // (still one PE)
+    R0 = DM(I4, M4), R1 = PM(I8, M8);
+    R2 = DM(I4, M4), R3 = PM(I8, M8);
+    R4 = DM(I4, M4), R5 = PM(I8, M8);
+    R6 = DM(I4, M4), R7 = PM(I8, M8);
+    R8 = DM(I4, M4), R9 = PM(I8, M8);
+    R10 = DM(I4, M4), R11 = PM(I8, M8);
+    R12 = DM(I4, M4), R13 = PM(I8, M8);
+    R14 = DM(I4, M4), R15 = PM(I8, M8);
+    BIT CLR MODE1 PEYEN;
+    NOP;                                // (still both PEs)
     I4 = DM(SAVE + 17);
-    I3 = DM(SAVE + 18);
     I1 = DM(SAVE + 19);
     I2 = DM(SAVE + 20);
     I5 = DM(XSAVE + 0);
@@ -268,22 +252,6 @@ k_exit:
     M2 = DM(XSAVE + 22);
     M3 = DM(XSAVE + 23);
     I9 = DM(XSAVE + 24);
-    S0 = DM(XSAVE + 3);
-    S1 = DM(XSAVE + 4);
-    S2 = DM(XSAVE + 5);
-    S3 = DM(XSAVE + 6);
-    S4 = DM(XSAVE + 7);
-    S5 = DM(XSAVE + 8);
-    S6 = DM(XSAVE + 9);
-    S7 = DM(XSAVE + 10);
-    S8 = DM(XSAVE + 11);
-    S9 = DM(XSAVE + 12);
-    S10 = DM(XSAVE + 13);
-    S11 = DM(XSAVE + 14);
-    S12 = DM(XSAVE + 15);
-    S13 = DM(XSAVE + 16);
-    S14 = DM(XSAVE + 17);
-    S15 = DM(XSAVE + 18);
     MODE1 = DM(SAVE + 0);
     NOP;
     RTS (LR);
@@ -685,27 +653,42 @@ g_st:
     I4 = R1;
     NOP;
 
-s_gain:                                 // y = x g  (2 instructions a sample)
+s_gain:                                 // y = x g: SIMD, a pair of samples a cycle (load on DM, store on PM)
     R2 = DM(5, I5);
     CALL g_opv;
-    F8 = PASS F0;
-    F0 = DM(I1, 1);
-    LCNTR = 16, DO sg_e UNTIL LCE;
-    F1 = F0 * F8, F0 = DM(I1, 1);
+    F8 = PASS F0, S8 = R0;              // g in both PEs
+    I8 = I2;                            // (I8 is free in a stage: k_stage loads it again; M8 back to 0 at the end)
+    M4 = 2;
+    BIT CLR MODE1 IRPTEN;               // no interrupt while SIMD is on
+    BIT SET MODE1 PEYEN;
+    M8 = 2;                             // (still one PE)
+    F0 = DM(I1, M4);                    // x0 x1
+    F1 = F0 * F8, F0 = DM(I1, M4);
+    LCNTR = 7, DO sg_e UNTIL LCE;
 sg_e:
-    DM(I2, 1) = F1;
-    RTS;
+    F1 = F0 * F8, F0 = DM(I1, M4), PM(I8, M8) = F1;
+    PM(I8, M8) = F1;
+    BIT CLR MODE1 PEYEN;
+    RTS (DB);
+    M8 = 0;                             // (still both PEs)
+    BIT SET MODE1 IRPTEN;
 
-s_add:                                  // y = x + x2
+s_add:                                  // y = x + x2: SIMD, x on DM and x2 on PM, a pair every two cycles
     R2 = DM(2, I5);
-    I4 = R2;
-    LCNTR = 16, DO sa_e UNTIL LCE;
-    F0 = DM(I1, 1);
-    F1 = DM(I4, 1);
-    F0 = F0 + F1;
+    I8 = R2;
+    M4 = 2;
+    BIT CLR MODE1 IRPTEN;
+    BIT SET MODE1 PEYEN;
+    M8 = 2;                             // (still one PE)
+    F0 = DM(I1, M4), F1 = PM(I8, M8);
+    LCNTR = 8, DO sa_e UNTIL LCE;
+    F2 = F0 + F1, F0 = DM(I1, M4), F1 = PM(I8, M8);
 sa_e:
-    DM(I2, 1) = F0;
-    RTS;
+    DM(I2, M4) = F2;
+    BIT CLR MODE1 PEYEN;
+    RTS (DB);
+    M8 = 0;                             // (still both PEs)
+    BIT SET MODE1 IRPTEN;
 
 // Multiply-and-add in one instruction takes its multiplier's inputs from F0-F3 and F4-F7, its adder's from
 // F8-F11 and F12-F15: the loops below keep the coefficients there, with R4, R5 (the bases) parked in S4, S5.
@@ -948,61 +931,59 @@ st3_e:
 
 s_hclip:                                // hard clip at +-K with an offset, first-order antiderivative anti-aliasing
     M4 = DM(5, I5);                     // o: K, 0.5 K K, offset, count word, sum word; st: u1 f1
-    M2 = DM(6, I5);
+    M2 = DM(6, I5);                     // (24 instructions a sample, no branch: both results made, one kept)
     M3 = DM(7, I5);
     R2 = DM(9, I5);
     R1 = R2 + R4;
-    F8 = DM(M4, I3);                    // K
-    F9 = DM(M2, I3);                    // H
-    F10 = DM(M3, I3);                   // offset
     I4 = R1;
     S4 = R4;
     S5 = R5;
     F15 = DM(0, I4);                    // the sum
-    CALL g_st;
-    F6 = DM(0, I4);                     // u1
-    F7 = DM(1, I4);                     // f1
-    R11 = 0;                            // samples outside +-K (added to the count word at the end)
-    F4 = 2.0;
+    CALL g_st;                          // (uses R4: before K)
+    F12 = DM(0, I4);                    // u1
+    F13 = DM(1, I4);                    // f1
+    F4 = DM(M4, I3);                    // K
+    F14 = DM(M3, I3);                   // offset (H loads into F14 each sample, then the offset again)
     F5 = 0.5;
-    F0 = DM(I1, 1);
+    F10 = 1.0e-5;                       // LA_EPS
+    F11 = 2.0;
+    I4 = 0;                             // samples outside +-K (I4 counts them: MODIFY needs no data register)
+    F8 = DM(I1, M1);
+    // Multiply-and-add pairs: the multiplier's inputs F0-F3 x F4-F7, the adder's F8-F11 and F12-F15. |d| <= eps
+    // is decided once, into SZ (BTST of eps - |d|'s sign bit: the float steps between leave the shifter's flag
+    // alone): it picks the divisor (2 for a small |d|: no inf or NaN) and the result.
     LCNTR = 16, DO hc_e UNTIL LCE;
-    F0 = F0 + F10;                      // u
-    F2 = F5 * F0;
-    F1 = ABS F0;
-    F2 = F2 * F0;                       // 0.5 u u
-    F3 = F8 * F1;
-    F3 = F3 - F9;                       // K |u| - H
-    COMP(F1, F8);
-    IF GT R2 = R3;                      // f
-    IF GT R11 = R11 + 1;
-    F3 = ABS (F0 - F6);                 // |d|
-    F14 = 1.0e-5;                       // LA_EPS (R11 counts: no register to keep it in)
-    COMP(F3, F14);
-    IF LE JUMP hc_mid;
-    F1 = F0 - F6;                       // d
-    F12 = RECIPS F1;                    // cf_recip(d): RECIPS and three Newton steps
-    F13 = F12 * F1;
-    F14 = F4 - F13;
-    F12 = F12 * F14;
-    F13 = F13 * F14;
-    F14 = F4 - F13;
-    F12 = F12 * F14;
-    F13 = F13 * F14;
-    F14 = F4 - F13;
-    F12 = F12 * F14;
-    F13 = F2 - F7;                      // f - f1
-    F12 = F13 * F12;                    // (f - f1) / d
-hc_tail:
-    F12 = F12 - F10, R6 = R0;           // u1 = u
-    F1 = ABS F12, R7 = R2;              // f1 = f
-    F15 = F15 + F1, F0 = DM(I1, 1);
+    F8 = F8 + F14, F14 = DM(M2, I3);    // u; H
+    F0 = ABS F8, R1 = R8;               // |u|; u for the multiplier
+    F6 = F1 * F5, F3 = F8 + F12, F9 = F8 - F12;    // 0.5 u; u + u1; d
+    F8 = F1 * F6, F12 = ABS F9;         // 0.5 u u; |d|
+    F7 = F0 * F4, F2 = F10 - F12;       // K |u|; eps - |d|
+    BTST R2 BY 31;                      // SZ: |d| <= eps
+    F7 = F7 - F14, F14 = DM(M3, I3);    // K |u| - H; the offset
+    COMP(F0, F4), S12 = R1;             // u kept for u1
+    IF GT F8 = PASS F7, MODIFY(I4, M1); // f; a sample outside +-K
+    IF SZ F9 = PASS F11;
+    F0 = RECIPS F9, R7 = R9;            // cf_recip(d): RECIPS and three Newton steps
+    F12 = F0 * F7, F2 = F8 - F13, R13 = R8;        // f - f1; f1 = f
+    F3 = F3 * F5, F6 = F11 - F12, R1 = R12;        // the limit 0.5 (u + u1)
+    F12 = F1 * F6;
+    F0 = F0 * F6, F6 = F11 - F12, R1 = R12;
+    F12 = F1 * F6;
+    F0 = F0 * F6, F6 = F11 - F12;
+    F7 = F0 * F6;
+    F9 = F2 * F7;                       // (f - f1) / d
+    F3 = CLIP F3 BY F4;                 // the limit clamped to +-K
+    IF SZ F9 = PASS F3;                 // |d| small: the limit
+    F9 = F9 - F14, R12 = S12;           // y; u1 = u
+    F9 = ABS F9, DM(I2, M1) = F9;
 hc_e:
-    DM(I2, 1) = F12;
+    F15 = F9 + F15, F8 = DM(I1, M1);
     R4 = S4;
     R5 = S5;
-    DM(0, I4) = F6;
-    DM(1, I4) = F7;
+    R11 = I4;
+    CALL g_st;
+    DM(0, I4) = F12;
+    DM(1, I4) = F13;
     R2 = DM(9, I5);
     R1 = R2 + R4;
     I4 = R1;
@@ -1016,14 +997,6 @@ hc_e:
     RTS (DB);
     DM(0, I4) = F0;
     NOP;
-hc_mid:                                 // u near u1: the limit 0.5 (u + u1), clamped to +-K
-    F13 = F0 + F6;
-    F13 = F5 * F13;
-    F14 = -F8;
-    JUMP hc_tail (DB);
-    F13 = MIN(F13, F8);
-    F12 = MAX(F13, F14);
-
 
 s_df1:                                  // y = b0 x + b1 x1 - a1 y1  (direct form; st: x1 y1)  (5 a sample)
     M4 = DM(5, I5);
@@ -1093,110 +1066,104 @@ sbb_e:
     NOP;
 
 s_softq:                                // soft clip: y = (u + u1) / (sqrt(1 + u^2) + q1) - c1, u = x + offset
-    R2 = DM(5, I5);                     // st: u1 q1 c1
-    CALL g_opv;
-    F8 = PASS F0;                       // offset
+    R2 = DM(5, I5);                     // st: u1 q1 c1  (27 instructions a sample: constants in registers,
+    CALL g_opv;                         // multiplies paired with adds where the register quarters allow)
+    F15 = PASS F0;                      // offset
     CALL g_st;
-    F9 = DM(0, I4);                     // u1
-    F10 = DM(1, I4);                    // q1
-    F11 = DM(2, I4);                    // c1
+    F14 = DM(0, I4);                    // u1
+    F13 = DM(1, I4);                    // q1 (c1 loads each sample)
+    S4 = R4;
+    S5 = R5;
+    F7 = 0.5;
+    R6 = 0x5F3759DF;
+    F9 = 1.5;
+    F10 = 2.0;
+    F11 = 1.0;
+    F8 = DM(I1, M1);
     LCNTR = 16, DO ssq_e UNTIL LCE;
-    F0 = DM(I1, 1);
-    F0 = F0 + F8;                       // u
-    F1 = F0 * F0;
-    F6 = 1.0;
-    F1 = F6 + F1;                       // a = 1 + u u
-    F14 = 0.5;                          // la_rsqrt(a), inline
-    F14 = F14 * F1;
-    R12 = LSHIFT R1 BY -1;
-    R13 = 0x5F3759DF;
-    R12 = R13 - R12;
-    F13 = F12 * F12;
-    F13 = F14 * F13;
-    F2 = 1.5;
-    F2 = F2 - F13;
-    F12 = F12 * F2;
-    F13 = F12 * F12;
-    F13 = F14 * F13;
-    F2 = 1.5;
-    F2 = F2 - F13;
-    F12 = F12 * F2;
-    F7 = F1 * F12;                      // q = a rsqrt(a)
-    F1 = F7 + F10;                      // q + q1
-    F12 = RECIPS F1;                    // cf_recip, inline
-    F13 = F12 * F1;
-    F14 = 2.0;
-    F14 = F14 - F13;
-    F12 = F12 * F14;
-    F13 = F13 * F14;
-    F14 = 2.0;
-    F14 = F14 - F13;
-    F12 = F12 * F14;
-    F13 = F13 * F14;
-    F14 = 2.0;
-    F14 = F14 - F13;
-    F12 = F12 * F14;
-    F2 = F0 + F9;                       // u + u1
-    F2 = F2 * F12;
-    F2 = F2 - F11;
-    F9 = PASS F0;
-    F10 = PASS F7;
+    F8 = F8 + F15;                      // u
+    F12 = F8 * F8;
+    F0 = F11 + F12;                     // a = 1 + u u
+    F4 = F0 * F7, F3 = F8 + F14;        // 0.5 a; u + u1
+    R1 = LSHIFT R0 BY -1;               // la_rsqrt(a), inline
+    R1 = R6 - R1, R14 = R8;             // u1 = u
+    F2 = F1 * F1;
+    F12 = F2 * F4;
+    F5 = F9 - F12;
+    F1 = F1 * F5;
+    F2 = F1 * F1;
+    F12 = F2 * F4;
+    F5 = F9 - F12;
+    F1 = F1 * F5;
+    F2 = F0 * F1;                       // q = a rsqrt(a)
+    F4 = F2 + F13, R13 = R2;            // q + q1; q1 = q
+    F1 = RECIPS F4;                     // cf_recip, inline
+    F12 = F1 * F4;
+    F5 = F10 - F12, R2 = R12;
+    F12 = F2 * F5;
+    F1 = F1 * F5, F5 = F10 - F12, R2 = R12;
+    F12 = F2 * F5;
+    F1 = F1 * F5, F5 = F10 - F12;
+    F5 = F1 * F5;
+    F3 = F3 * F5, F2 = DM(2, I4);       // (u + u1) / (q + q1); c1
+    F3 = F3 - F2, F8 = DM(I1, M1);
 ssq_e:
-    DM(I2, 1) = F2;
-    DM(0, I4) = F9;
+    DM(I2, M1) = F3;
+    R4 = S4;
+    R5 = S5;
+    DM(0, I4) = F14;
     RTS (DB);
-    DM(1, I4) = F10;
+    DM(1, I4) = F13;
     NOP;
 
 s_softlo:                               // lo = b0 u + b1 lx + p ly; y = (u - lo) + lo / sqrt(1 + (lo it)^2)
-    M4 = DM(5, I5);                     // o: b0 b1 p it; st: lx ly
-    M2 = DM(6, I5);
+    M4 = DM(5, I5);                     // o: b0 b1 p it; st: lx ly  (20 instructions a sample: the next sample's
+    M2 = DM(6, I5);                     // b1 lx and p ly made in this one's free multiplier slots)
     M3 = DM(7, I5);
     M0 = DM(8, I5);
     CALL g_st;
-    F8 = DM(M4, I3);
-    F9 = DM(M2, I3);
-    F10 = DM(M3, I3);
-    F11 = DM(M0, I3);
-    F6 = DM(0, I4);                     // lx
-    F7 = DM(1, I4);                     // ly
     S4 = R4;
     S5 = R5;
-    F4 = 1.0;
-    F5 = 0.5;
-    F15 = 1.5;
-    R13 = 0x5F3759DF;
-    F0 = DM(I1, 1);                     // u
+    F5 = DM(M2, I3);                    // b1
+    F6 = DM(M3, I3);                    // p
+    F4 = DM(M4, I3);                    // b0 (loads again each sample: F4 holds 0.5 a in between)
+    F2 = DM(0, I4);                     // lx
+    F14 = F2 * F5;                      // b1 lx
+    F2 = DM(1, I4);                     // ly
+    F15 = F2 * F6;                      // p ly
+    F3 = 0.5;
+    F9 = 1.5;
+    F10 = 1.0;
+    R11 = 0x5F3759DF;
+    F0 = DM(I1, M1);                    // u
     LCNTR = 16, DO ssl_e UNTIL LCE;
-    F1 = F8 * F0;
-    F2 = F9 * F6;
-    F1 = F1 + F2;
-    F2 = F10 * F7;
-    F1 = F1 + F2;                       // lo
-    F2 = F1 * F11, R6 = R0;             // w; lx = u
-    F2 = F2 * F2, R7 = R1;              // ly = lo
-    F3 = F4 + F2;                       // 1 + w w
-    R12 = LSHIFT R3 BY -1;              // la_rsqrt, inline (ordered so no step waits on the one before)
-    R12 = R13 - R12;
-    F14 = F5 * F3;
-    F2 = F12 * F12;
-    F2 = F14 * F2;
-    F2 = F15 - F2;
-    F12 = F12 * F2;
-    F3 = F0 - F1;                       // u - lo
-    F2 = F12 * F12;
-    F2 = F14 * F2;
-    F2 = F15 - F2;
-    F12 = F12 * F2;
-    F2 = F1 * F12;                      // lo rsqrt
-    F3 = F3 + F2, F0 = DM(I1, 1);
+    F12 = F0 * F4, R8 = R0;             // b0 u
+    F12 = F12 + F14, F7 = DM(M0, I3);   // it
+    F13 = F12 + F15, S6 = R0;           // lo; lx = u
+    F12 = F13 * F7, R2 = R13;           // w
+    F12 = F12 * F12;
+    F7 = F10 + F12;                     // 1 + w w
+    R1 = LSHIFT R7 BY -1;               // la_rsqrt, inline
+    R1 = R11 - R1;
+    F4 = F3 * F7, F8 = F8 - F13;        // 0.5 a; u - lo
+    F7 = F1 * F1;
+    F12 = F4 * F7;
+    F14 = F0 * F5, F7 = F9 - F12;       // the next sample's b1 lx
+    F1 = F1 * F7;
+    F7 = F1 * F1;
+    F12 = F4 * F7;
+    F15 = F2 * F6, F7 = F9 - F12;       // the next sample's p ly
+    F1 = F1 * F7;
+    F12 = F13 * F1, F4 = DM(M4, I3);    // lo rsqrt; b0
+    F8 = F8 + F12, F0 = DM(I1, M1);
 ssl_e:
-    DM(I2, 1) = F3;
+    DM(I2, M1) = F8;
     R4 = S4;
     R5 = S5;
-    DM(0, I4) = F6;
+    R2 = S6;
+    DM(0, I4) = F2;
     RTS (DB);
-    DM(1, I4) = F7;
+    DM(1, I4) = F13;
     NOP;
 
 s_delay1:                               // y = the last sample's x
