@@ -58,11 +58,16 @@ int main(int argc, char **argv)
     wf.Format.nAvgBytesPerSec = rate * 4 * ch;
     wf.Format.cbSize = 22;
     wf.Samples.wValidBitsPerSample = 24;
-    wf.dwChannelMask = 0;
     wf.SubFormat = SUBTYPE_PCM_;
     REFERENCE_TIME per = 0;
     IAudioClient_GetDevicePeriod(ac, NULL, &per);
-    hr = IAudioClient_Initialize(ac, AUDCLNT_SHAREMODE_EXCLUSIVE, 0, per * 4, per * 4, (WAVEFORMATEX *)&wf, NULL);
+    /* The device's channel mask (usbaudio_patch.py: 0x3, front left/right) first, then none (older images). */
+    static const DWORD masks[] = {0x3, 0};
+    for (int m = 0; m < 2; m++) {
+        wf.dwChannelMask = masks[m];
+        hr = IAudioClient_Initialize(ac, AUDCLNT_SHAREMODE_EXCLUSIVE, 0, per * 4, per * 4, (WAVEFORMATEX *)&wf, NULL);
+        if (SUCCEEDED(hr)) break;
+    }
     if (FAILED(hr)) return die("initialize exclusive", hr);
     IAudioCaptureClient *cc = NULL;
     hr = IAudioClient_GetService(ac, &IID_IAudioCaptureClient, (void **)&cc);
