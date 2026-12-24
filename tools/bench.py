@@ -11,6 +11,8 @@ usage: python tools/bench.py COMMAND ...      (python tools/bench.py help COMMAN
   dsp read ADDR [N] [-o FILE]     N DSP words (normal-word address; FILE: raw LE words)
   dsp write ADDR VALUE..          DM(ADDR..) = VALUE.. (careful), read back
   dsp snap|regs|time|stride|endloop ...   the heartbeat's own commands             -> dsp_cmd.py
+  load [SECONDS] [--top N]        DSP load: the share of heartbeat samples outside the idle loop, and (--top) the
+                                  functions the samples fell in (firmware/dsp_map.json); no table, no flash
   presets baseline|check|accept   the preset guardrail                                 -> preset_health.py
   preset ...                      read / send / list presets                           -> preset_send.py
   ir ...                          User IR slots                                        -> ir_upload.py
@@ -45,7 +47,11 @@ FORWARD = {                       # command -> (script, argv prefix)
     'reset': ('hx_reset.py', []),
 }
 DSP_CMD = {'snap', 'regs', 'time', 'stride', 'endloop'}
-HB_CNT = 0xE7A11                  # the resident heartbeat's interrupt counter (hbresident_patch.py: HB_DATA + 0x11)
+HB_CNT = 0xE7A11                  # the resident heartbeat's interrupt counter (hbresident_patch.py: HB_DATA + 0x11);
+                                  # HB_PC, the interrupted PC, follows it
+IDLE = ((0x172769, 0x1729AE),)    # the VISA idle loop: its samples sit on two PCs (0x172996/7), a spin
+DISPATCH = (0x8CB37, 0x8CBB8)     # the ISA audio-graph dispatcher: its samples spread over the function, so work
+                                  # (docs/dsp-heaps-findings.md counted it with the idle loop)
 
 
 def run(script, argv):
@@ -96,6 +102,47 @@ def status():
         d.u.close()
 
 
+def load(argv):
+    import collections
+    secs = float(argv[0]) if argv and not argv[0].startswith('-') else 10.0
+    top = int(argv[argv.index('--top') + 1]) if '--top' in argv else 0
+    d = dsp_client()
+    pcs, last, t = [], None, time.time()
+    try:
+        while time.time() - t < secs:
+            cnt, pc = d.read(HB_CNT, 2)
+            if cnt != last:                              # a new interrupt: a new sample
+                last = cnt
+                pcs.append(pc & 0x1FFFFFF)               # ISA PCs can carry bit 25
+    finally:
+        d.u.close()
+    n = len(pcs)
+    if n < 50 or len(set(pcs)) < 2:
+        sys.exit(f'load: {n} samples, {len(set(pcs))} distinct PCs: no resident heartbeat answering?')
+    idle = sum(any(a <= p < b for a, b in IDLE) for p in pcs)
+    err = 200 * (0.25 / n) ** 0.5
+    disp = sum(DISPATCH[0] <= p < DISPATCH[1] for p in pcs)
+    print(f'DSP load {100 * (n - idle) / n:.1f}% (+/- {err:.1f}), idle loop {100 * idle / n:.1f}%, of the load the graph '
+          f'dispatcher {100 * disp / n:.1f}%: {n} samples in {secs:.0f} s')
+    if top:
+        import dsp_map
+        m = dsp_map.load(missing_ok=True)
+        if not m:
+            sys.exit('load --top: no firmware/dsp_map.json (tools/dsp_map.py build IMAGE)')
+        starts = sorted((f['addr'], f['end'], f) for f in m['functions'].values())
+        import bisect
+        keys = [a for a, _, _ in starts]
+        by = collections.Counter()
+        for p in pcs:
+            i = bisect.bisect_right(keys, p) - 1
+            f = starts[i][2] if i >= 0 and starts[i][0] <= p < starts[i][1] else None
+            by[f['addr'] if f else None] += 1
+        fns = {f['addr']: f for _, _, f in starts}
+        for a, c in by.most_common(top):
+            label = dsp_map.short(fns[a]) if a is not None else '(outside every mapped function)'
+            print(f'{100 * c / n:5.1f}%  {label}')
+
+
 def dsp(argv):
     if argv[:1] and argv[0] in DSP_CMD:
         return run('dsp_cmd.py', argv)
@@ -144,6 +191,8 @@ def main():
         print(ast.get_docstring(ast.parse(open(os.path.join(HERE, mod), encoding='utf-8').read())))
     elif cmd == 'status':
         status()
+    elif cmd == 'load':
+        load(rest)
     elif cmd in FORWARD:
         script, pre = FORWARD[cmd]
         run(script, pre + rest)
