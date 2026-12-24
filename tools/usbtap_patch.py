@@ -38,6 +38,12 @@ REGS = ('R0', 'R1', 'R3', 'I0', 'I1', 'I2', 'I3', 'I4')
 IN_A, IN_B = -0x120, -0xC0       # SPORT0A / SPORT0B receive buffers, same index as SPORT4A's (all on PCG B)
 
 
+LOOPBACK = os.environ.get('USBTAP_LOOPBACK') == '1'   # test: USB channels 3-4 = what the PC plays on 1-2
+LINK_IN = (0xC4620, 0xC46A0, 0xC4720)    # SPORT2A: the link from the ARM (what the PC plays), 3 x 128 words
+FCNT = D + 9                     # loopback test: frame counter
+LAST = D + 10                    # the link buffer filled last: the loop runs several times a block, copy once
+
+
 def stub_src():
     a0, a1, a2 = OUT_A
     l0, l1, l2 = LINK
@@ -57,15 +63,22 @@ def stub_src():
           f'I2 = {l2:#x}', f'R1 = {l1:#x}', 'COMP(R0, R1)', 'IF LT JUMP @dst',
           f'I2 = {l0:#x}', f'R1 = {l2:#x}', 'COMP(R0, R1)', 'IF LT JUMP @dst',
           f'I2 = {l1:#x}',
-          '@dst R3 = 0x10']
+          f'@dst R0 = DM({LAST:#x})', 'R1 = I2', 'COMP(R0, R1)', 'IF EQ JUMP @done',
+          f'DM({LAST:#x}) = R1', 'R3 = 0x10']
+    if LOOPBACK:        # I1 = the SPORT2A buffer with the destination's index (both links run off one clock)
+        s += ['R0 = I2', f'R1 = {LINK[0] - LINK_IN[0]:#x}', 'R0 = R0 - R1', 'I1 = R0']
     s += ['@loop R0 = DM(I0,1)', 'R1 = 1', 'R0 = R0 OR R1', 'DM(I2,1) = R0',
           'R0 = DM(I0,1)', 'DM(I2,1) = R0',
-          'R0 = DM(I1,1)', 'DM(I2,1) = R0',
-          'R0 = DM(I1,1)', 'DM(I2,1) = R0',
-          'R0 = DM(I3,1)', 'DM(I2,1) = R0', 'R0 = DM(I3,1)', 'DM(I2,1) = R0',
+          'R0 = DM(I1,1)', 'DM(I2,1) = R0']
+    if LOOPBACK:        # slot 3 = a frame counter (<< 8), then skip the PC frame's other 7 words
+        s += [f'R0 = DM({FCNT:#x})', 'R1 = 0x100', 'R0 = R0 + R1', f'DM({FCNT:#x}) = R0', 'DM(I2,1) = R0',
+              'R0 = I1', 'R1 = 0x7', 'R0 = R0 + R1', 'I1 = R0']
+    else:
+        s += ['R0 = DM(I1,1)', 'DM(I2,1) = R0']
+    s += ['R0 = DM(I3,1)', 'DM(I2,1) = R0', 'R0 = DM(I3,1)', 'DM(I2,1) = R0',
           'R0 = DM(I4,1)', 'DM(I2,1) = R0', 'R0 = DM(I4,1)', 'DM(I2,1) = R0',
           'R3 = R3 - 1', 'IF NE JUMP @loop']
-    s += [f'{r} = DM({SAVE + k:#x})' for k, r in enumerate(REGS)]
+    s += [f'@done {REGS[0]} = DM({SAVE:#x})'] + [f'{r} = DM({SAVE + k:#x})' for k, r in enumerate(REGS) if k]
     s += [SITE_TEXT, f'JUMP {BACK:#x}']            # the displaced instruction, then on
     return s
 
@@ -169,7 +182,7 @@ def build(base):
     rec3 = [3, len(pp), STUB] + [pp[2 * k] << 16 | pp[2 * k + 1] for k in range(len(pp) // 2)]
     e2n = pa.inject_sharc_ldr_blocks(struct.pack('<%dI' % len(w), *w), rec3 + pa.pack_init_l32(D, [0] * (D_END - D)))
     new, _, _ = l6ia.rebuild_archive(arc, {2: l6ia.swap32(e2n)})
-    stem = os.path.splitext(os.path.basename(base))[0] + '_UsbTap'
+    stem = os.path.splitext(os.path.basename(base))[0] + ('_UsbTapLoop' if LOOPBACK else '_UsbTap')
     image, out = os.path.join(ROOT, 'build', stem + '.l6ia'), os.path.join(ROOT, 'build', stem + '.hxf')
     open(image, 'wb').write(new)
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'hxf.py'), 'pack', image, out, '--donor', STOCK],
