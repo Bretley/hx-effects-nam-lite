@@ -67,3 +67,5 @@ words lost) and `tools/uareset_count.py` (which site calls the error callback an
 
 **Not done:** playback from the PC into the DSP. The SP2A buffers are filled from USB, but nothing mixes them into
 the outputs yet.
+Windows still lists "Speakers (HX Effects)" and may make it the default playback device when the pedal is first
+plugged in; anything sent there is silent. Set your normal output device back as the default.
