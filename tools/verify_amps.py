@@ -112,7 +112,9 @@ for c in man['memwin_changes'] + man['amp_changes']:
     allowed |= set(range(o, o + c['length']))
 d0 = {i for i in range(len(e0o)) if e0n[i] != e0o[i]}
 check(d0 <= allowed, f'inside {BASE}\'s part: {len(d0)} bytes differ, all in the {len(man["memwin_changes"])} memory-window and {len(man["amp_changes"])} amp changes or the header')
-e0b, chb, infob = build_amps.entry0(e0o, e3, man['amps'], PRE)
+OVR = man.get('amp_costs') or {}       # amps a custom amp (build_all.py --with claudia) has taken over: their cost is its own
+COSTS = {a: ((ag.COSTS[a][0], OVR[a]) if a in OVR else ag.COSTS[a]) for a in ag.COSTS}
+e0b, chb, infob = build_amps.entry0(e0o, e3, man['amps'], PRE, costs=OVR or None)
 check(e0b == e0n and infob == SEG, f'Entry 0 is exactly: {BASE} -> memory window -> amp changes -> the new segment')
 
 print('3. the boot stage will load it')
@@ -146,7 +148,7 @@ stock_rows = [struct.unpack_from('<IHHI', stock_rows_b, 12 * i) for i in range(A
 n = SEG['rows']
 rows = [struct.unpack_from('<IHHI', seg, 12 * i) for i in range(n)]
 amp_rows = rows[A.TAB1_CNT:]
-want = [(pa.find_model(info, a)['words'][2], ag.COSTS[a][0], 0, ag.COSTS[a][1]) for a in ALL]
+want = [(pa.find_model(info, a)['words'][2], COSTS[a][0], 0, COSTS[a][1]) for a in ALL]
 check(seg[:12 * A.TAB1_CNT] == stock_rows_b and amp_rows == want and n == A.TAB1_CNT + len(ALL),
       f'{A.TAB1_CNT} rows of {BASE} byte for byte, then {len(man["amps"])} amp row(s)'
       + (f' and {len(PRE)} preamp row(s)' if PRE else '') + f': {amp_rows}')
@@ -157,7 +159,7 @@ if os.path.isfile(stomp_path):
     s0 = bytes(pa.get_entry_swapped(sarc, 0))
     sinfo = pa.parse_entry3_full(bytes(pa.get_entry_swapped(sarc, 3)))
     good = []
-    for a in ALL:
+    for a in [a for a in ALL if a not in OVR]:
         sidx = pa.find_model(sinfo, a)['words'][2]
         row = struct.pack('<IHHI', sidx, ag.COSTS[a][0], 0, ag.COSTS[a][1])
         o = s0.find(row)
@@ -488,12 +490,13 @@ if man.get('base'):
     Gs = graphs.Graphs(fw.App(stock_path))
     io_, ib_ = Gs.info, G.info
     same3 = all(pa.find_model(io_, a_)['words'] == pa.find_model(ib_, a_)['words'] and
-                pa.find_model(io_, a_)['params'] == pa.find_model(ib_, a_)['params'] for a_ in ALL)
+                pa.find_model(io_, a_)['params'] == pa.find_model(ib_, a_)['params'] for a_ in ALL if a_ not in OVR)
     same4 = all(Gs.blob(pa.find_model(io_, a_)['blob_index']) == G.blob(pa.find_model(ib_, a_)['blob_index']) and
-                Gs.need(Gs.root(a_)) == G.need(G.root(a_)) for a_ in ALL)
+                Gs.need(Gs.root(a_)) == G.need(G.root(a_)) for a_ in ALL if a_ not in OVR)
     harn = all(Gs.members(Gs.root(h)) == G.members(G.root(h)) for h in ('HD2_AppAmpHarness', 'HD2_AppAmpCabHarness'))
     check(same3 and same4 and harn, f'the base leaves every amp{" and preamp" if PRE else ""} as on stock: its model and parameters (Entry 3), its graph '
-          f'and memory need (Entry 4), and the amp container itself')
+          f'and memory need (Entry 4), and the amp container itself'
+          + (f' (except {", ".join(OVR)}: a custom amp in its place, checked by the base\'s verifier)' if OVR else ''))
 
 print('ALL OK' if ok else 'PROBLEMS')
 sys.exit(0 if ok else 1)

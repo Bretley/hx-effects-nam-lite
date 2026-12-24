@@ -52,11 +52,11 @@ def run(*args):
     return r.stdout
 
 
-def entry0(e0_stock, e3, amps, preamps=(), cabs=()):
+def entry0(e0_stock, e3, amps, preamps=(), cabs=(), costs=None):
     """(Entry 0 bytes, in-place changes, segment info) for the lists of amp, preamp and cab model names."""
     e0 = mp.apply(e0_stock)
     ch = ap.runtime_changes(e0, e3)
-    more, seg, info = ag.plan(e0, e3, amps, preamps, cabs)
+    more, seg, info = ag.plan(e0, e3, amps, preamps, cabs, costs)
     ch += more
     if cabs:
         ch += cg.code_changes(ap.entry0(e0, ch))
@@ -119,7 +119,10 @@ def main():
     assert pa.select_device(arc) is pa.EFFECTS_DSP, 'not the HX Effects firmware'
     e3 = bytes(pa.get_entry_swapped(arc, 3))
     e0_stock = bytes(pa.get_entry_swapped(arc, 0))
-    e0, ch, info = entry0(e0_stock, e3, ag.SETS[name], preamps)
+    costs = None                          # a custom amp in an amp's place (build_all.py --with claudia): its own cost
+    if base_check and len(base_check) > 1 and base_check[1].endswith('.json'):
+        costs = json.load(open(os.path.join(HERE, base_check[1]))).get('amp_costs')
+    e0, ch, info = entry0(e0_stock, e3, ag.SETS[name], preamps, costs=costs)
     arc, _, _ = l6ia.rebuild_archive(arc, {0: e0})
     open(image, 'wb').write(arc)
     if 'ALL OK' not in run(os.path.join('tools', 'l6ia_verify.py'), image):
@@ -127,7 +130,7 @@ def main():
     run(os.path.join('tools', 'hxf.py'), 'pack', image, out, '--donor', STOCK)
     man = dict(output=os.path.relpath(out, HERE), output_md5=hashlib.md5(open(out, 'rb').read()).hexdigest(),
                stock_md5=STOCK_MD5, base=base_rel, base_md5=base_md5, base_check=base_check,
-               memwin=True, set=name, amps=ag.SETS[name], preamps=preamps, segment=info,
+               memwin=True, set=name, amps=ag.SETS[name], preamps=preamps, segment=info, amp_costs=costs,
                entry0_growth=len(e0) - len(e0_stock),
                memwin_changes=[dict(address=va, length=len(new), what=what) for va, new, what in mp.changes()],
                amp_changes=[dict(address=va, length=len(new), what=what) for va, new, what in ch])
@@ -146,7 +149,7 @@ def main():
         return
     # the cabs image: the same base, the same amps and preamps, plus the cabs
     arc, _ = pa.load_l6ia_from_any(src)
-    e0c, chc, infoc = entry0(e0_stock, e3, ag.SETS[name], preamps, cabs)
+    e0c, chc, infoc = entry0(e0_stock, e3, ag.SETS[name], preamps, cabs, costs=costs)
     amp_sites = {(va, new) for va, new, _ in ch}
     arc, _, _ = l6ia.rebuild_archive(arc, {0: e0c})
     image_c = os.path.join(build, f'amps_{name_pre}_cabs{tag}.l6ia')
@@ -157,7 +160,7 @@ def main():
     run(os.path.join('tools', 'hxf.py'), 'pack', image_c, out_c, '--donor', STOCK)
     man_c = dict(output=os.path.relpath(out_c, HERE), output_md5=hashlib.md5(open(out_c, 'rb').read()).hexdigest(),
                  stock_md5=STOCK_MD5, base=base_rel, base_md5=base_md5, base_check=base_check, memwin=True, set=name,
-                 amps=ag.SETS[name], preamps=preamps, cabs=cabs, segment=infoc,
+                 amps=ag.SETS[name], preamps=preamps, cabs=cabs, segment=infoc, amp_costs=costs,
                  amps_manifest=os.path.relpath(os.path.join(build, f'amps_{name_pre}{tag}_manifest.json'), HERE),
                  amps_output=man['output'], amps_md5=man['output_md5'], entry0_growth=len(e0c) - len(e0_stock),
                  cab_changes=[dict(address=va, length=len(new), what=what, new=new.hex()) for va, new, what in chc

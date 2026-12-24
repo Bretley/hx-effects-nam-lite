@@ -18,6 +18,13 @@
 //           0 heartbeat count, 1..16 R0-R15, 17..32 I0-I15, 33..48 M0-M15, 49..64 L0-L15, 65..80 B0-B15,
 //           81 MODE1, 82 ASTATX, 83 MODE2, 84 IMASK, 85 IRPTL, 86 STKYX, 87 LADDR, 88 CURLCNTR, 89 LCNTR,
 //           90 PC stack depth, 91.. the PC stack top first (the first 3 are this code's own returns)
+//     op 4  16 back-to-back reads (b = 0) or writes of b (b != 0) at a, a+1, ..: result the EMUCLK cycles they took
+//           (with the two EMUCLK reads; time an internal address too for the baseline)
+//     op 5  16 reads at a, a+b, a+2b, ..: result the EMUCLK cycles they took
+//     op 6  b words (1..120) from the frame's words 72.. to DM(a), a, a+1, ..; frame word 71 must hold their 32-bit
+//           sum plus the tag: result b, else 0 and nothing written (tools/hotpatch.py: code and data without a flash)
+//     op 7  b pairs (1..60) {address, value} from words 72..: DM(address) = value, all in one run (hooks switched
+//           together); word 71 = the sum of the 2b words: result b, else 0 and nothing written
 //     other ops: result 0xffffffff
 // PC sampling (silent, read over USB): when DDR2 holds a bucket table at HB_PTAB (tools/pcs_blob.py's layout: magic,
 // N, N sorted starts; sent at start-up by dspsend_patch.py --blob), every run counts the interrupted PC (bit 25, the
@@ -297,12 +304,191 @@ c_ack2:
 c_op3:
     R4 = 3;
     COMP(R1, R4);
-    IF NE JUMP c_bad;
+    IF NE JUMP c_op4;
     DM(CMD_T) = R0;
     CALL rd_run;
     R0 = DM(CMD_T);
     R1 = 3;
     R5 = REG_DUMP;                      // result: where the dump is
+    JUMP c_ack;
+c_op4:
+    R4 = 4;
+    COMP(R1, R4);
+    IF NE JUMP c_op5;
+    I4 = R2;                            // op 4: time 16 accesses at a
+    R3 = PASS R3;
+    IF NE JUMP c_op4w;
+    R4 = EMUCLK;
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R2 = DM(I4, 1);
+    R5 = EMUCLK;
+    JUMP c_op4e;
+c_op4w:
+    R4 = EMUCLK;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    DM(I4, 1) = R3;
+    R5 = EMUCLK;
+c_op4e:
+    R5 = R5 - R4;
+    R1 = 4;
+    JUMP c_ack;
+c_op5:
+    R4 = 5;
+    COMP(R1, R4);
+    IF NE JUMP c_op6;
+    R4 = M4;                            // op 5: time 16 reads at stride b (M4 kept)
+    DM(CMD_T) = R4;
+    I4 = R2;
+    M4 = R3;
+    R4 = EMUCLK;
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R2 = DM(I4, M4);
+    R5 = EMUCLK;
+    R5 = R5 - R4;
+    R4 = DM(CMD_T);
+    M4 = R4;
+    R1 = 5;
+    JUMP c_ack;
+c_op6:                                  // op 6: b words (1..120) from this RX frame's words 72.. to DM(a); frame
+    R4 = 6;                             // word 71 = their 32-bit sum, or nothing is written (result 0)
+    COMP(R1, R4);
+    IF NE JUMP c_op7;
+    R5 = 0;
+    R4 = PASS R3;
+    IF LE JUMP c_op6e;
+    R4 = 120;
+    COMP(R3, R4);
+    IF GT JUMP c_op6e;
+    DM(CMD_T + 1) = R0;                 // tag
+    R4 = M4;
+    DM(CMD_T) = R4;
+    R4 = I4;                            // I4 = the frame + CMD_RQ
+    R1 = CMD_RQ - 72;
+    R4 = R4 - R1;
+    I4 = R4;                            // the payload
+    R1 = DM(-1, I4);                    // its sum
+    R0 = 0;
+    R4 = R3;
+c6_sum:
+    R5 = DM(I4, 1);
+    R0 = R0 + R5;
+    R4 = R4 - 1;
+    IF NE JUMP c6_sum;
+    R5 = DM(CMD_T + 1);                 // + the tag: a frame the ARM has since cleared (zeros) never passes
+    R0 = R0 + R5;
+    R5 = 0;
+    COMP(R0, R1);
+    IF NE JUMP c6_end;
+    R4 = I4;
+    R4 = R4 - R3;
+    I4 = R4;                            // the payload again
+    R2 = R2 - R4;
+    R2 = R2 - 1;
+    M4 = R2;                            // DM(M4, I4) after the post-increment = a + k
+    R4 = R3;
+c6_wr:
+    R0 = DM(I4, 1);
+    DM(M4, I4) = R0;
+    R4 = R4 - 1;
+    IF NE JUMP c6_wr;
+    R5 = R3;                            // result: the count
+c6_end:
+    R4 = DM(CMD_T);
+    M4 = R4;
+    R0 = DM(CMD_T + 1);
+c_op6e:
+    R1 = 6;
+    JUMP c_ack;
+c_op7:                                  // op 7: b pairs (1..60) {address, value} from words 72..: DM(address) =
+    R4 = 7;                             // value, all in this run; word 71 = the sum of the 2b words, or nothing
+    COMP(R1, R4);                       // is written (result 0)
+    IF NE JUMP c_bad;
+    R5 = 0;
+    R4 = PASS R3;
+    IF LE JUMP c_op7e;
+    R4 = 60;
+    COMP(R3, R4);
+    IF GT JUMP c_op7e;
+    DM(CMD_T + 1) = R0;
+    R4 = I4;
+    R1 = CMD_RQ - 72;
+    R4 = R4 - R1;
+    I4 = R4;
+    R1 = DM(-1, I4);
+    R0 = 0;
+    R4 = R3 + R3;
+c7_sum:
+    R5 = DM(I4, 1);
+    R0 = R0 + R5;
+    R4 = R4 - 1;
+    IF NE JUMP c7_sum;
+    R5 = DM(CMD_T + 1);
+    R0 = R0 + R5;
+    R5 = 0;
+    COMP(R0, R1);
+    IF NE JUMP c7_end;
+    R4 = I4;
+    R4 = R4 - R3;
+    R4 = R4 - R3;
+    R2 = R4;                            // the pairs
+    R4 = R3;
+c7_wr:
+    I4 = R2;
+    R0 = DM(0, I4);                     // address
+    R1 = DM(1, I4);                     // value
+    I4 = R0;
+    DM(0, I4) = R1;
+    R0 = 2;
+    R2 = R2 + R0;
+    R4 = R4 - 1;
+    IF NE JUMP c7_wr;
+    R5 = R3;
+c7_end:
+    R0 = DM(CMD_T + 1);
+c_op7e:
+    R1 = 7;
     JUMP c_ack;
 c_bad:
     R5 = 0xFFFFFFFF;

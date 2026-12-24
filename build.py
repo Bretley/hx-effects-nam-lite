@@ -106,6 +106,9 @@ def main():
         final += '_HostProbe'
     if '--dsprig' in extra:
         final += '_DspRig'
+    for _amp, _tag in (('claudia', '_Claudia'), ('friedegg', '_FriedEgg'), ('twofold', '_Twofold')):
+        if '--with' in extra and _amp in extra[extra.index('--with') + 1].split(','):
+            final += _tag
     for script, image in REFS:
         if '--quick' in argv and os.path.isfile(os.path.join(HERE, image)):
             print(f'(--quick: using the existing {image})')

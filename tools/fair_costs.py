@@ -45,6 +45,11 @@ LEFT_OUT = {'HD2_DelayModChorusEchoMono', 'HD2_DistRegalBassDIMono', 'HD2_DistMe
             'HD2_DelaySweepEchoMono', 'HD2_DistTycoctaviaFuzzMono', 'HD2_DistBitcrusherMono', 'HD2_DM4OctaveFuzz',
             'HD2_DistXenomorphFuzzMono', 'HD2_DistPocketFuzzMono', 'VIC_DelayRatchetMono', 'VIC_PitchBoctaverMono',
             'L6PhazeEko'}   # Bass Guy's host (2026-12-22)
+# a stock block a custom block takes over only when it is built in: model -> (our block, the charge it is given); the
+# model is left alone when its row holds that charge (taken over), and lowered as usual otherwise
+TAKEN_IF = {'HD2_AmpTweedBluesBrt': ('Claudia', 700),      # build_all.py --with claudia (CLAUDIA_COST)
+            'HD2_AmpPlacaterClean': ('Fried Egg', 1000),  # build_all.py --with friedegg (FRIEDEGG_COST)
+            'HD2_AmpTweedBluesNrm': ('Twofold', 1200)}    # build_all.py --with twofold (TWOFOLD_COST)
 
 
 def live_table(e0):
@@ -81,6 +86,9 @@ def plan(e0, e3):
             missing.append(model)
             continue
         assert len(hit) == 1, f'{model}: {len(hit)} rows'
+        if model in TAKEN_IF and hit[0][3] == TAKEN_IF[model][1] != old:
+            print(f'{model}: {TAKEN_IF[model][0]} in its place (charge {hit[0][3]}), left alone')
+            continue
         if hit[0][3] != old:
             raise SystemExit(f'{model}: charge {hit[0][3]} in this image, not the stock {old}; nothing written')
         out.append((model, idx, hit[0][4], old, new))

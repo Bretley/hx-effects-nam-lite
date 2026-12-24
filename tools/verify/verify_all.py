@@ -120,8 +120,8 @@ def e0_rows(img, name):
     A = pa.EFFECTS_E0
     segs = pa._parse_e0_segments_any(e0)
     fo = lambda va, ln=4: pa._e0_vaddr_to_foff(segs, va, ln)
-    t1 = next(struct.unpack_from('<IHHI', e0, fo(A.TAB1_BASE + 12 * i, 12)) for i in range(A.TAB1_CNT)
-              if struct.unpack_from('<I', e0, fo(A.TAB1_BASE + 12 * i))[0] == idx)
+    t1 = next((struct.unpack_from('<IHHI', e0, fo(A.TAB1_BASE + 12 * i, 12)) for i in range(A.TAB1_CNT)
+               if struct.unpack_from('<I', e0, fo(A.TAB1_BASE + 12 * i))[0] == idx), None)   # None: an amp (listed later)
     t2 = next(bytes(e0[fo(A.TAB2_BASE + 44 * i, 44): fo(A.TAB2_BASE + 44 * i, 44) + 44]) for i in range(A.TAB2_CNT)
               if struct.unpack_from('<I', e0, fo(A.TAB2_BASE + 44 * i))[0] == idx)
     return t1, t2
@@ -164,7 +164,8 @@ for k in FX:
     E = build_all.EFFECTS[k]
     g, mg = model(allimg, man[k]['model'])
     gmeta = dict(g['meta'])
-    cat = (pa.find_model(pa.parse_entry3_full(pa.get_entry_swapped(stock, 3)), E['takeover'])['meta'].get('category'), 'mono')
+    smeta = pa.find_model(pa.parse_entry3_full(pa.get_entry_swapped(stock, 3)), E['takeover'])['meta']
+    cat = (smeta.get('category'), smeta.get('subcategory') if E.get('amp') else 'mono')
     check(g['display'] == E['display'] and gmeta.get('category') == cat[0] and gmeta.get('subcategory') == cat[1],
           f'{man[k]["model"]} (model {mg["model_id"]}) is {g["display"]}, {gmeta.get("category")} > {gmeta.get("subcategory")}')
     if E.get('meta_drop') or E.get('meta_type'):     # a host whose DSP owns its on/off (Ratchet): bypassed like any block
@@ -192,8 +193,9 @@ for k in FX:
     short = E.get('short', E['display']).encode()
     nk = len(g['params'])
     counts = (nk - 2, nk, nk) if E.get('sync') else (nk, nk, nk)
-    check(t1[3] == man[k]['dsp_cost'] and struct.unpack_from('<3I', t2, 24) == counts and t2[4:4 + len(short)] == short,
-          f'  Entry 0: dsp_cost {t1[3]}, counts {struct.unpack_from("<3I", t2, 24)}, short name {t2[4:20].rstrip(bytes(1))!r}')
+    check((t1 is None if E.get('amp') else t1[3] == man[k]['dsp_cost']) and struct.unpack_from('<3I', t2, 24) == counts
+          and t2[4:4 + len(short)] == short,
+          f'  Entry 0: dsp_cost {"(an amp: in the Amps list, build_amps.py)" if t1 is None else t1[3]}, counts {struct.unpack_from("<3I", t2, 24)}, short name {t2[4:20].rstrip(bytes(1))!r}')
     fe = struct.unpack_from('<I', t2, 36)[0]          # 1 = followEnable: the unit keeps the block running when off
     check(fe == (1 if 'followEnable' in gmeta else 0),
           f'  Entry 0 follow-enable word {fe}, matching its metadata (0: the footswitch bypasses it)')
@@ -228,6 +230,14 @@ for cid in range(0x6001c1, 0x6001c1 + len(order)):
         check(sdr == want_sdr, f'  {who}: its member asks for {sdr:#x} SDRAM words ({want_sdr:#x})')
 want = {0x6001c1 + j: man[k]['primitive'] for j, k in enumerate(order)}
 check(prims == want, f'Blob 0 host composites on primitives { {hex(k): hex(v) for k, v in prims.items()} }')
+LA = man.get('lightamp')                              # the light amp engine's table bodies: sent by the ARM at start-up
+if LA:
+    _lk = build_all.Kernel('lightamp')
+    _lk.set_place(*man[LA['amps'][0]]['place'])
+    _lk.assemble()
+    _ls = _lk.eng.sends['b3']
+    check([[a, ws] for a, ws in _ls] == LA['sends'], f'the light amp tables to send ({len(_ls)} blocks, '
+          f'{sum(len(ws) for _, ws in _ls)} words) as assembled')
 if OVL:
     base = pa.SHARC_BLOB0_BASE
     t = OVL['curves'] - base
@@ -368,6 +378,23 @@ users = stock_prim_users(stock, kprims)
 clash = {f'{p:#06x}': sorted(v) for p, v in users.items() if v}
 check(not clash, f'no stock model\'s graph uses a kernel\'s primitive ({", ".join(f"{p:#x}" for p in kprims)})'
       + (f': {clash}' if clash else ''))
+def blob0_prim_users(img, prims):
+    """{primitive: member records naming it in Blob 0}: the shared graphs (App, harnesses) the start-up builds, which
+    no model blob names. Claudia on 0x261a (2026-12-14) passed the model check but silenced Out R: Blob 0 uses it."""
+    import entry4_blob as e4b
+    e4 = pa.get_entry_swapped(img, 4)
+    b = e4b.blob(struct.unpack('<%dI' % (len(e4) // 4), e4), 0)
+    out = {p: 0 for p in prims}
+    for i in range(len(b) - 7):            # member record: idx, 0, conn off, 0, kind, idx, type, ...
+        if b[i] == b[i + 5] and b[i + 1] == 0 and b[i + 3] == 0 and b[i] < 0x400 and b[i + 4] in (0, 1, 4, 8) \
+                and b[i + 6] in out:
+            out[b[i + 6]] += 1
+    return out
+
+
+b0use = {f'{p:#06x}': n for p, n in blob0_prim_users(stock, kprims).items() if n}
+check(not b0use, 'no Blob 0 (shared start-up graph) member uses a kernel\'s primitive'
+      + (f': {b0use}' if b0use else ''))
 srec = {p: pa.sharc_prim_record(entry(stock, 2), p) for p in pa.sharc_prim_table(entry(stock, 2))[0]}
 for p in kprims:                                      # a routine shared with a used primitive: noted, not a failure
     near = sorted(q for q, r in srec.items() if q != p and r[5] == srec[p][5])

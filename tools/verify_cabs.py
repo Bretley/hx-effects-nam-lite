@@ -134,7 +134,7 @@ check(sites == want_sites, f'the listed changes are exactly the {len(want_sites)
       'count constants, the Amps/Preamps/Cabs list pointers, the Cabs count and name, EQ\'s list count, the cab limit')
 check(d0 <= allowed and all(rd(va, c['length']) == bytes.fromhex(c['new']) for va, c in ((c['address'], c) for c in man['cab_changes'])),
       f'inside the first four segments: {len(d0)} bytes differ from the amps image, all at those sites, each holding the listed bytes')
-e0x, chx, infox = build_amps.entry0(e0b, e3, AMPS, PRE, CABS)
+e0x, chx, infox = build_amps.entry0(e0b, e3, AMPS, PRE, CABS, costs=man.get('amp_costs'))
 check(e0x == e0n and infox == SEG, 'Entry 0 is exactly: the base -> memory window -> amp changes -> cab changes -> the new segment')
 
 print('3. Table 1')

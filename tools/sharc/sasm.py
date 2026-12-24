@@ -607,8 +607,9 @@ class Section:
         self.kind, self.addr, self.words = kind, addr, []
 
 
-def assemble(src, name="<src>", syms=None):
-    """Assemble source text -> (sections, symbols).  pm words are 48-bit ints."""
+def assemble(src, name="<src>", syms=None, pack=None):
+    """Assemble source text -> (sections, symbols).  pm words are 48-bit ints.
+    pack (default: SASM_PACK set) packs statements into fewer instructions first (spack.py)."""
     src = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), src, flags=re.S)
     stmts = []
     for no, line in enumerate(src.split("\n"), 1):
@@ -622,6 +623,9 @@ def assemble(src, name="<src>", syms=None):
         for s in line.split(";"):
             if s.strip():
                 stmts.append((no, "stmt", s.strip()))
+    import spack
+    if pack or (pack is None and spack.enabled()):
+        stmts = spack.pack(stmts, syms)
     syms = {k.upper(): v for k, v in (syms or {}).items()}
     for final in (False, True):
         sections, sec = [], None

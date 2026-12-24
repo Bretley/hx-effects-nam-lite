@@ -100,10 +100,11 @@ def movw(rd, imm):
     return struct.pack('<HH', 0xF240 | (imm >> 11 & 1) << 10 | imm >> 12, (imm >> 8 & 7) << 12 | rd << 8 | imm & 0xFF)
 
 
-def plan(e0, e3, amps, preamps=(), cabs=()):
+def plan(e0, e3, amps, preamps=(), cabs=(), costs=None):
     """(in-place changes [(address, bytes, what)], segment bytes, info) for a list of amp model names and (optional)
     lists of preamp and cab model names. The amps go in Distortion's fourth list, the preamps in EQ's third, the
-    single cabs in EQ's fourth. The cabs' code changes are cabs_group.code_changes."""
+    single cabs in EQ's fourth. The cabs' code changes are cabs_group.code_changes. costs: {model name: DSP cost}
+    for amps whose model a custom amp has taken over (build_all.py's manifest, amp_costs)."""
     import cabs_group as cg
     A = pa.EFFECTS_E0
     info = pa.parse_entry3_full(e3)
@@ -123,6 +124,7 @@ def plan(e0, e3, amps, preamps=(), cabs=()):
         m = pa.find_model(info, name)
         kind = 'amp' if name in amps else 'preamp'
         pid, cost = (AMPS if kind == 'amp' else PREAMPS)[name]
+        cost = (costs or {}).get(name, cost)
         idx = m['words'][2]
         assert idx not in used_names and pid not in used_ids and pid < PRESET_MAP_ENTRIES, name
         assert (m.get('meta') or {}).get('category') == kind, f'{name} is not an {kind} model'

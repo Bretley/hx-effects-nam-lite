@@ -36,7 +36,7 @@ def main():
     sim.call(syms['HB_INSTALL'])
     say(sim.dm[syms['HB_ON']] == 1, 'install: HB_ON set')
     say(sim.u[U_IMASK] == 0x8045F81F and not sim.u[U_IRPTL] & 0x10 and sim.u[U_MODE2] & 0x20, 'install: IMASK +bit 4, latch cleared, TIMEN')
-    say(sim.u[U_TPERIOD] == H['HB_PERIOD'], 'install: period 45M/64')
+    say(sim.u[U_TPERIOD] == H['HB_PERIOD'], f"install: period {H['HB_PERIOD']}")
 
     sim.dm[M['MB_RXA']], sim.dm[M['MB_RXB']], sim.dm[M['MB_TXA']], sim.dm[M['MB_TXB']] = RXA, RXB, TXA, TXB
     sim.dm[M['MB_RXLEN']] = sim.dm[M['MB_TXLEN']] = 256
@@ -50,7 +50,7 @@ def main():
     own = set(range(syms['HB_S'], syms['HB_S'] + 4)) | {syms['HB_CNT'], syms['HB_PC'], syms['CMD_LAST'], syms['MB_LAST']} | \
         set(range(syms['HB_SNAP'], syms['HB_SNAP'] + 8)) | set(range(syms['CMD_S'], syms['CMD_S'] + 6)) | \
         set(range(syms['MB_S'], syms['MB_S'] + 9)) | {syms['MB_DONE']} | \
-        set(range(syms['HB_E'], syms['HB_E'] + 6)) | {syms['CMD_T']} | set(range(syms['REG_DUMP'], syms['REG_DUMP'] + 121))
+        set(range(syms['HB_E'], syms['HB_E'] + 6)) | set(range(syms['CMD_T'], syms['CMD_T'] + 2)) | set(range(syms['REG_DUMP'], syms['REG_DUMP'] + 121))
     tails = {tx + k for tx in (TXA, TXB) for k in range(M['MB_RP'], 255)}
 
     def isr(pc, note=''):
@@ -115,6 +115,64 @@ def main():
     isr(0x172996, note='old tag')
     say(sim.dm[TGT] == 5 and ack()[0] == 0x73, 'a lower tag (stale command): not run')
 
+    TT = TGT + 0x40
+    cmd(RXA, 0x74, 4, TT, 0)
+    isr(0x172996, note='op 4 read')
+    a4 = ack()
+    say(a4[:2] == [0x74, 4] and 16 <= a4[2] <= 20, f'op 4 reads: cycles {a4[2]} (16 reads)')
+    cmd(RXA, 0x75, 4, TT, 0xAB)
+    isr(0x172996, note='op 4 write')
+    a4 = ack()
+    say(a4[:2] == [0x75, 4] and 16 <= a4[2] <= 20 and all(sim.dm[TT + k] == 0xAB for k in range(16))
+        and sim.dm.get(TT + 16) != 0xAB, f'op 4 writes: 16 words written, cycles {a4[2]}')
+    sim.u[0x24] = 0x77                                  # M4 as found: op 5 must keep it
+    cmd(RXA, 0x76, 5, TT, 0x100)
+    isr(0x172996, note='op 5 stride')
+    a5 = ack()
+    say(a5[:2] == [0x76, 5] and 16 <= a5[2] <= 20 and sim.u[0x24] == 0x77, f'op 5 strided reads: cycles {a5[2]}, M4 kept')
+    # op 6: 50 words from the frame to TT2, with their sum in word 71; a bad sum writes nothing; M4 kept
+    TT2 = TT + 0x40
+    pay = [(0x5A000000 + 7 * k) & M32 for k in range(50)]
+    for k, v in enumerate(pay):
+        sim.dm[RXA + 72 + k] = v
+    sim.dm[RXA + 71] = (sum(pay) + 0x77) & M32
+    for k in range(52):
+        sim.dm[TT2 + k] = 0x33
+    sim.u[0x24] = 0x55
+    cmd(RXA, 0x77, 6, TT2, 50)
+    ch6 = isr(0x172996, note='op 6')
+    a6 = ack()
+    say(a6 == [0x77, 6, 50] and [sim.dm[TT2 + k] for k in range(50)] == pay and sim.dm[TT2 + 50] == 0x33
+        and sim.u[0x24] == 0x55, f'op 6: 50 words written, nothing past them, M4 kept ({a6})')
+    sim.dm[RXA + 71] = (sum(pay) + 0x78 + 1) & M32
+    sim.dm[RXA + 72] = 0x99
+    cmd(RXA, 0x78, 6, TT2, 50)
+    isr(0x172996, note='op 6 bad sum')
+    say(ack() == [0x78, 6, 0] and sim.dm[TT2] == pay[0], 'op 6: bad sum: nothing written, result 0')
+    for k in range(50):                                 # a cleared frame: zeros and a zero sum
+        sim.dm[RXA + 72 + k] = 0
+    sim.dm[RXA + 71] = 0
+    cmd(RXA, 0x79, 6, TT2, 50)
+    isr(0x172996, note='op 6 cleared frame')
+    say(ack() == [0x79, 6, 0] and sim.dm[TT2] == pay[0], 'op 6: cleared frame (zeros): nothing written')
+    cmd(RXA, 0x7A, 6, TT2, 121)
+    isr(0x172996, note='op 6 too many')
+    say(ack() == [0x7A, 6, 0], 'op 6: 121 words: refused')
+    # op 7: scattered pairs, one run
+    pairs = [(TT2 + 3 * k, 0x6B000000 + k) for k in range(20)]
+    flat = [x for pr in pairs for x in pr]
+    for k, v in enumerate(flat):
+        sim.dm[RXA + 72 + k] = v
+    sim.dm[RXA + 71] = (sum(flat) + 0x7B) & M32
+    cmd(RXA, 0x7B, 7, 0, 20)
+    isr(0x172996, note='op 7')
+    say(ack() == [0x7B, 7, 20] and all(sim.dm[a] == v for a, v in pairs) and sim.dm[TT2 + 1] == pay[1],
+        f'op 7: 20 scattered words written in one run ({ack()})')
+    sim.dm[RXA + 71] = 1
+    sim.dm[RXA + 73] = 0x1234
+    cmd(RXA, 0x7C, 7, 0, 20)
+    isr(0x172996, note='op 7 bad sum')
+    say(ack() == [0x7C, 7, 0] and sim.dm[TT2] == 0x6B000000, 'op 7: bad sum: nothing written')
     # op 3: a real interrupt entry: callers on the PC stack, the interrupted PC on top; run to the RTI
     for simd in (False, True):
         note = 'op 3' + (' (SIMD)' if simd else '')
