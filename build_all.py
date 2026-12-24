@@ -49,7 +49,7 @@ and Geiger alone, build/HX_Effects_v3.80.0_All.hxf.
                             so the overlays can be measured with no swap the Probe causes (diagnostic image;
                             build.py full -- --dsprig).
   --hostprobe               the host probe (effects/hostprobe) in Drum Chapel's place, on the same host (the mono
-                            Ratchet, Delay > Mono > "Probe"), its graph member asking for 0x60000 SDRAM words:
+                            Ratchet, Delay > Mono > "Probe"), its graph member asking for 0x10000 SDRAM words:
                             it reports the instance struct, an SDRAM memory test and an input meter as a data burst
                             for tools/input_level.py (diagnostic image; build.py full -- --hostprobe).
                 With either, NAM keeps 2 slots but puts its d >= 17 rings in DDR2 too (nam_multi.py
@@ -319,7 +319,7 @@ EFFECTS = {
     'hostprobe': dict(takeover='VIC_DelayRatchetMono', name='HD2_DelayHostProbe', display='Probe', cost=700, prim=0x0104,   # Drum Chapel's (0x23ac froze Nonlinear)
                       params=HOSTPROBE_PARAMS, entry='OVL_ENTRY_HOSTPROBE', sync=True,
                       meta_drop=('followEnable', 'loadBypassed'), meta_type='digital', plain_delay=True,
-                      sdram=0x60000),   # = hostprobe.h HOSTPROBE_SDR_REQ; worst 987 cycles in ssim
+                      sdram=0x10000),   # = hostprobe.h HOSTPROBE_SDR_REQ; worst 987 cycles in ssim
     # Synth Guy on the mono Vintage Swell (the user's choice, 2026-12-21: Legacy Dig w/Mod has no mono version); an
     # ordinary delay (block type 0x08, on no special-delay list, no followEnable), tempo-synced like Drum Chapel
     'synthguy': dict(takeover='HD2_DelaySwellVintageDigitalMono', name='HD2_DelaySynthGuy', display='Synth Guy', cost=700,
@@ -335,7 +335,7 @@ EFFECTS = {
     # --dsprig: the host probe resident in Geiger's place (Block 3, no overlay swap), so it can measure the overlays;
     # two instances (Noise before a block, Load after it) cost no swap either
     'rigprobe': dict(takeover=GEIGER_TAKEOVER, name='HD2_DistRigProbe', display='Probe', cost=300, prim=GEIGER_PRIM,
-                     params=HOSTPROBE_RIG_PARAMS, entry='HOSTPROBE_ENTRY', module='hostprobe', sdram=0x60000),
+                     params=HOSTPROBE_RIG_PARAMS, entry='HOSTPROBE_ENTRY', module='hostprobe', sdram=0x10000),
     # --probe: a diagnostic on Geiger's host instead of Geiger (effects/probe/sharc/probe_kernel.asm)
     'probe': dict(takeover=GEIGER_TAKEOVER, name='HD2_DistProbe', display='Probe', cost=300, prim=GEIGER_PRIM,
                   params=GEIGER_PARAMS, entry='PROBE_ENTRY'),

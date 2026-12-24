@@ -98,3 +98,12 @@ channels sat at words 0-1: the level changed with every stream start (-76, -82 d
 
 Windows may make "Speakers (HX Effects)" the default playback device when the pedal is first plugged in. Then
 everything the PC plays comes out of the pedal's main out; set your normal device back if that is not wanted.
+
+## The earlier route: audio over the SPI frames (dropped)
+
+Before the I2S link was found, the Probe block captured audio into a ring in its SDRAM and the heartbeat pushed ring
+chunks to the PC in the spare words of the ARM-DSP SPI frames ("listen" mode, with an optional 16-bit block-float
+packing). It worked, but the SPI frames carry a few hundred words per frame and the ARM rebuilds them every 10-50 ms:
+about one channel, never real time, and only while the Probe was loaded. The I2S route carries 8 channels each way
+in real time with any preset, so the capture and listen code was removed (2026-12-24). It is in the history at
+35d9c40 (custom-amps) if it is ever wanted.

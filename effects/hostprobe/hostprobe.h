@@ -72,7 +72,7 @@ enum { HP_REPORT, HP_PASS, HP_LOAD, HP_NOISE, HP_MEM, HP_WTEST };
    6 the idle word now, 7..32 the words as read (before this frame's write), 33 the sum of words 1..32. */
 #define HOSTPROBE_MAGIC_W 0x50524257u     /* "PRBW" */
 #define HOSTPROBE_WSTEP 0x9E3779B9u
-#define HOSTPROBE_SDR_REQ 0x60000u        /* SDRAM words the graph member asks for (build_all.py); a block slot reserves 405,504 (0x63000) */
+#define HOSTPROBE_SDR_REQ 0x10000u        /* SDRAM words the graph member asks for (build_all.py) */
 #define HOSTPROBE_PAT_A 0xA5C3F00Du
 #define HOSTPROBE_PAT_B 0x5A3C0FF2u
 
