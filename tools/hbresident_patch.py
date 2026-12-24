@@ -28,7 +28,7 @@ HBSRC = os.environ.get('HBSRC', os.path.join(ROOT, 'effects', 'hostprobe', 'shar
 
 HB_AT = 0xE4800                  # 48-bit; normal words 0xe6c00..
 HB_TOP = 0xE5000                 # 48-bit; normal 0xe7800, where the USB tap's stub starts
-HB_DATA, HB_DATA_END = 0xE7980, 0xE7B00     # between the tap's stub and its data
+HB_DATA, HB_DATA_END = 0xE7A00, 0xE7B00     # between the tap's stub and its data
 HB_DIV = 64
 MB = dict(MB_RXA=0xC45A7, MB_RXB=0xC45AB, MB_RXLEN=0xC45BA, MB_TXA=0xC45B3, MB_TXB=0xC45B7, MB_TXLEN=0xC45BB,
           MB_FRAME=256, MB_RQ=200, MB_RP=128, MB_MAXN=100, MB_RP_SUM=103, MB_KEY=0x4D424F58)

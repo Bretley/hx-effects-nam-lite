@@ -48,6 +48,7 @@ REAMP_DB = float(os.environ.get('USBTAP_REAMP_DB', '0'))
 SITE2, SITE2_TEXT, SITE2_BACK = 0x175643, 'CJUMP 0x8cb20 (DB)', 0x1755e8   # the loop's call of the audio graph   # test: USB channels 3-4 = what the PC plays on 1-2
 LINK_IN = (0xC4620, 0xC46A0, 0xC4720)    # SPORT2A: the link from the ARM (what the PC plays), 3 x 128 words
 FCNT = D + 11                    # loopback test: frame counter
+BSAVE = D + 15                   # B1 while the PC's buffer is walked circularly
 LAST = D + 12                    # the link buffer filled last: the loop runs several times a block, copy once
 
 
@@ -67,7 +68,24 @@ def _sel_pc(reg, tag):
     return [f'R0 = DM({IISP5A:#x})',
             f'R1 = {l2 - d:#x}', f'{reg} = R1', f'R1 = {l1:#x}', 'COMP(R0, R1)', f'IF LT JUMP @{tag}',
             f'R1 = {l0 - d:#x}', f'{reg} = R1', f'R1 = {l2:#x}', 'COMP(R0, R1)', f'IF LT JUMP @{tag}',
-            f'R1 = {l1 - d:#x}', f'{reg} = R1', f'@{tag} R0 = R0 - R0']
+            f'R1 = {l1 - d:#x}', f'{reg} = R1', f'@{tag} R0 = R0 - R0'] + _align_pc(reg, tag)
+
+
+def _align_pc(reg, tag):
+    """The PC's frame does not start at word 0: each stream start puts its channel 1 at some word 0..7 of the
+    frames (seen 3, 0, 2). Channel 1 carries a marker, bit 0 (the 24-bit samples leave the low byte 0): step reg
+    to the first word with it. reg then walks the 3-buffer ring circularly (B1/L1; undone by _unalign_pc), so a
+    frame that starts late in the buffer finishes in the next one. No marker (nothing playing): word 0."""
+    assert reg == 'I1'
+    return ['R0 = I1', 'R1 = B1', f'DM({BSAVE:#x}) = R1', f'B1 = {LINK_IN[0]:#x}', 'L1 = 0x180', 'I1 = R0',
+            'R3 = 8', 'R1 = 1',
+            f'@{tag}s R0 = DM(I1,1)', 'R0 = R0 AND R1', f'IF NE JUMP @{tag}f', 'R3 = R3 - 1', f'IF NE JUMP @{tag}s',
+            'MODIFY(I1, -8)', f'JUMP @{tag}e',
+            f'@{tag}f MODIFY(I1, -1)', f'@{tag}e R0 = R0 - R0']
+
+
+def _unalign_pc():
+    return ['L1 = 0', f'R0 = DM({BSAVE:#x})', 'B1 = R0']
 
 
 def play_src():
@@ -84,11 +102,11 @@ def play_src():
     s += [f'R2 = DM({REAMP_GAIN:#x})', 'R2 = PASS R2', 'IF EQ JUMP @rx']
     s += _sel_out_a('I0', 'I5', 'rsa') + _sel_pc('I1', 'rpc')
     s += ['R0 = I0', f'R1 = {-IN_A:#x}', 'R0 = R0 - R1', 'I3 = R0', 'R3 = 0x10',
-          'R0 = I1', 'R1 = 2', 'R0 = R0 + R1', 'I1 = R0',
-          '@rlp R0 = DM(I1,0)', 'F0 = FLOAT R0', 'F0 = F0 * F2', 'R1 = DM(I3,0)', 'F1 = FLOAT R1', 'F1 = F0 + F1',
+          'MODIFY(I1, 2)',
+          '@rlp R0 = DM(I1,8)', 'F0 = FLOAT R0', 'F0 = F0 * F2', 'R1 = DM(I3,0)', 'F1 = FLOAT R1', 'F1 = F0 + F1',
           'R1 = FIX F1', 'DM(I3,1) = R1', 'R1 = 4', 'F0 = SCALB F0 BY R1', 'R1 = DM(I3,0)', 'F1 = FLOAT R1',
           'F1 = F0 + F1', 'R1 = FIX F1', 'DM(I3,1) = R1',
-          'R0 = I1', 'R1 = 0x8', 'R0 = R0 + R1', 'I1 = R0', 'R3 = R3 - 1', 'IF NE JUMP @rlp']
+          'R3 = R3 - 1', 'IF NE JUMP @rlp'] + _unalign_pc()
     s += ['@rx R0 = R0 - R0']
     s += load + ['CJUMP 0x8cb20 (DB)', 'DM(I7,M7) = R2', 'DM(I7,M7) = @postm1']
     s += ['@post ' + save[0]] + save[1:]
@@ -98,8 +116,8 @@ def play_src():
     s += ['R3 = 0x20',
           '@mlp R0 = DM(I1,1)', 'F0 = FLOAT R0', 'F0 = F0 * F2', 'R1 = DM(I0,0)', 'F1 = FLOAT R1', 'F0 = F0 + F1',
           'R0 = FIX F0', 'DM(I0,1) = R0', 'R0 = R3', 'R1 = 1', 'R0 = R0 AND R1', 'IF EQ JUMP @mnx',
-          'R0 = I1', 'R1 = 0x6', 'R0 = R0 + R1', 'I1 = R0',
-          '@mnx R3 = R3 - 1', 'IF NE JUMP @mlp']
+          'MODIFY(I1, 6)',
+          '@mnx R3 = R3 - 1', 'IF NE JUMP @mlp'] + _unalign_pc()
     s += ['@mx R0 = R0 - R0']
     s += load + [f'JUMP {SITE2_BACK:#x}']
     return s

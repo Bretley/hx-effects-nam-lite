@@ -73,7 +73,11 @@ words lost) and `tools/uareset_count.py` (which site calls the error callback an
 
 **Playback (PC to the pedal), same patch:** the frame loop calls the audio graph at 0x175643; that call now goes
 through the stub. The SPORT2A buffer (what the PC plays, 8 words a frame) with the index of the link buffer before
-SPORT5A's current one is the PC's latest block.
+SPORT5A's current one is the PC's latest block. Its 8-word frames do not start at word 0: each stream start puts
+channel 1 at some word 0..7 (seen 3, 0 and 2), the same in all three buffers. Channel 1 carries a marker, bit 0 (the
+24-bit samples leave the low byte 0), so the stub steps to the first word with it and walks the 3-buffer ring
+circularly (B1/L1), so a frame that starts late in one buffer ends in the next. Without this the mix read whichever
+channels sat at words 0-1: the level changed with every stream start (-76, -82 dBFS, or nothing).
 - Before the graph: PC channel 3 is added to the input buffer the graph reads next (SPORT0A, same index as out A's
   previous buffer), and 16 times that to its second slot, the converter 24 dB hotter. That is reamping: play a DI
   track on channel 3 and turn the guitar down. Stereo players leave channel 3 silent, so they never touch the input.
@@ -82,8 +86,13 @@ SPORT5A's current one is the PC's latest block.
   instead of wrapping.
 - Levels: `USBTAP_MIX_DB` and `USBTAP_REAMP_DB` (default 0 dB) at build time; Windows' volume is the live control.
   The words sit at 0xE7B0D/0xE7B0E (floats, 0 = off) for tools that can write DSP memory.
-- Measured on the unit: tones on channels 1 and 2 at -60 dB arrive at the main out at exactly -60 dB, in every
-  16-sample block; a tone on channel 3 comes out of the preset.
+- Measured on the unit: tones on channels 1 and 2 at -60 dB arrive at the main out at -60 dB (+-0.2) over five
+  separate stream starts, every 1 kHz cycle within 10 % of the others.
+- PC channel 3 also reaches the main out at about -11 dB with the reamp gain at 0: another path, not this stub
+  (probably the stock DSP's own routing of that link slot). Keep channel 3 silent unless reamping.
+- `USBTAP_HB=1`: the hook also installs the resident heartbeat once after boot (`tools/hbresident_patch.py`, run on
+  the result). Then `tools/hotpatch.py`'s Dsp client reads and writes DSP memory with any preset, e.g. the two gain
+  words while the pedal runs.
 - `USBTAP_PLAY=0` builds the recording tap only; `USBTAP_LOOPBACK=1` is a test tap (channel 3 of the mic = what the
   PC plays on channel 1, channel 4 = a frame counter) that proves the path sample by sample.
 
