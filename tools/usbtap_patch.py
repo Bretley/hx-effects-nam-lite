@@ -30,18 +30,75 @@ STOCK = os.path.join(ROOT, 'firmware', 'HX_Effects_v3.80.0_0xd97239907.hxf')    
 
 SITE, SITE_TEXT, BACK = 0x175584, 'R4 = 0xc4611', 0x175587     # frame loop top: runs once a pass
 STUB = 0x1CF000                    # short-word address (normal 0xE7800); stub and data in the free (never written)
-D = 0xE7900                        # run 0xE6B79..0xE7BDE of Block 3
-CNT, SAVE, D_END = D, D + 1, D + 0x10            # SAVE: 8 words
+D = 0xE7B00                        # run 0xE6B79..0xE7BDE of Block 3 (stub below it)
+CNT, SAVE, D_END = D, D + 1, D + 0x10            # SAVE: 10 words
 OUT_A, OUT_B, LINK = (0xC4A40, 0xC4A60, 0xC4A80), (0xC4AA0, 0xC4AC0, 0xC4AE0), (0xC47A0, 0xC4820, 0xC48A0)
 IISP4A, IISP5A = 0x840, 0x848
-REGS = ('R0', 'R1', 'R3', 'I0', 'I1', 'I2', 'I3', 'I4')
+REGS = ('R0', 'R1', 'R2', 'R3', 'I0', 'I1', 'I2', 'I3', 'I4', 'I5')
 IN_A, IN_B = -0x120, -0xC0       # SPORT0A / SPORT0B receive buffers, same index as SPORT4A's (all on PCG B)
 
 
-LOOPBACK = os.environ.get('USBTAP_LOOPBACK') == '1'   # test: USB channels 3-4 = what the PC plays on 1-2
+LOOPBACK = os.environ.get('USBTAP_LOOPBACK') == '1'
+PLAY = os.environ.get('USBTAP_PLAY', '1') == '1'   # playback: PC ch 1-2 mixed into the main out, PC ch 3 into the input
+MIX_GAIN = D + 13                # float: PC ch 1-2 into main out L/R (0 = off); Windows' volume is the user's control
+REAMP_GAIN = D + 14              # float: PC ch 3 added to the guitar input (0 = off); stereo players leave ch 3 silent
+MIX_DB = float(os.environ.get('USBTAP_MIX_DB', '0'))
+REAMP_DB = float(os.environ.get('USBTAP_REAMP_DB', '0'))
+SITE2, SITE2_TEXT, SITE2_BACK = 0x175643, 'CJUMP 0x8cb20 (DB)', 0x1755e8   # the loop's call of the audio graph   # test: USB channels 3-4 = what the PC plays on 1-2
 LINK_IN = (0xC4620, 0xC46A0, 0xC4720)    # SPORT2A: the link from the ARM (what the PC plays), 3 x 128 words
-FCNT = D + 9                     # loopback test: frame counter
-LAST = D + 10                    # the link buffer filled last: the loop runs several times a block, copy once
+FCNT = D + 11                    # loopback test: frame counter
+LAST = D + 12                    # the link buffer filled last: the loop runs several times a block, copy once
+
+
+def _sel_out_a(prev, nxt, tag):
+    """prev = the out-A buffer before the one its DMA is in, nxt = the one after (I registers)."""
+    a0, a1, a2 = OUT_A
+    return [f'R0 = DM({IISP4A:#x})',
+            f'{prev} = {a2:#x}', f'{nxt} = {a1:#x}', f'R1 = {a1:#x}', 'COMP(R0, R1)', f'IF LT JUMP @{tag}',
+            f'{prev} = {a0:#x}', f'{nxt} = {a2:#x}', f'R1 = {a2:#x}', 'COMP(R0, R1)', f'IF LT JUMP @{tag}',
+            f'{prev} = {a1:#x}', f'{nxt} = {a0:#x}', f'@{tag} R0 = R0 - R0']
+
+
+def _sel_pc(reg, tag):
+    """reg = the PC's buffer (SPORT2A) with the index of the link buffer before SPORT5A's current one."""
+    l0, l1, l2 = LINK
+    d = l0 - LINK_IN[0]
+    return [f'R0 = DM({IISP5A:#x})',
+            f'R1 = {l2 - d:#x}', f'{reg} = R1', f'R1 = {l1:#x}', 'COMP(R0, R1)', f'IF LT JUMP @{tag}',
+            f'R1 = {l0 - d:#x}', f'{reg} = R1', f'R1 = {l2:#x}', 'COMP(R0, R1)', f'IF LT JUMP @{tag}',
+            f'R1 = {l1 - d:#x}', f'{reg} = R1', f'@{tag} R0 = R0 - R0']
+
+
+def play_src():
+    """@pre (the loop jumps here instead of calling the audio graph): reamp, call the graph returning to @post;
+    @post: mix, back to the loop."""
+    save = [f'DM({SAVE + k:#x}) = {r}' for k, r in enumerate(REGS)]
+    load = [f'{r} = DM({SAVE + k:#x})' for k, r in enumerate(REGS)]
+    s = ['@pre ' + save[0]] + save[1:]
+    # reamp: the input buffer the graph reads next (the one SPORT0A finished, same index as out A's previous)
+    # += PC ch 3 * REAMP_GAIN; its second slot (the converter 24 dB hotter) gets 16 x that
+    s += [f'R2 = DM({REAMP_GAIN:#x})', 'R2 = PASS R2', 'IF EQ JUMP @rx']
+    s += _sel_out_a('I0', 'I5', 'rsa') + _sel_pc('I1', 'rpc')
+    s += ['R0 = I0', f'R1 = {-IN_A:#x}', 'R0 = R0 - R1', 'I3 = R0', 'R3 = 0x10',
+          'R0 = I1', 'R1 = 2', 'R0 = R0 + R1', 'I1 = R0',
+          '@rlp R0 = DM(I1,0)', 'F0 = FLOAT R0', 'F0 = F0 * F2', 'R1 = DM(I3,0)', 'F1 = FLOAT R1', 'F1 = F0 + F1',
+          'R1 = FIX F1', 'DM(I3,1) = R1', 'R1 = 4', 'F0 = SCALB F0 BY R1', 'R1 = DM(I3,0)', 'F1 = FLOAT R1',
+          'F1 = F0 + F1', 'R1 = FIX F1', 'DM(I3,1) = R1',
+          'R0 = I1', 'R1 = 0x8', 'R0 = R0 + R1', 'I1 = R0', 'R3 = R3 - 1', 'IF NE JUMP @rlp']
+    s += ['@rx R0 = R0 - R0']
+    s += load + ['CJUMP 0x8cb20 (DB)', 'DM(I7,M7) = R2', 'DM(I7,M7) = @postm1']
+    s += ['@post ' + save[0]] + save[1:]
+    # mix: out A's previous buffer (the one the graph just wrote) += PC ch 1-2 * MIX_GAIN; FIX saturates
+    s += [f'R2 = DM({MIX_GAIN:#x})', 'R2 = PASS R2', 'IF EQ JUMP @mx']
+    s += _sel_out_a('I0', 'I5', 'msa') + _sel_pc('I1', 'mpc')
+    s += ['R3 = 0x20',
+          '@mlp R0 = DM(I1,1)', 'F0 = FLOAT R0', 'F0 = F0 * F2', 'R1 = DM(I0,0)', 'F1 = FLOAT R1', 'F0 = F0 + F1',
+          'R0 = FIX F0', 'DM(I0,1) = R0', 'R0 = R3', 'R1 = 1', 'R0 = R0 AND R1', 'IF EQ JUMP @mnx',
+          'R0 = I1', 'R1 = 0x6', 'R0 = R0 + R1', 'I1 = R0',
+          '@mnx R3 = R3 - 1', 'IF NE JUMP @mlp']
+    s += ['@mx R0 = R0 - R0']
+    s += load + [f'JUMP {SITE2_BACK:#x}']
+    return s
 
 
 def stub_src():
@@ -52,9 +109,9 @@ def stub_src():
     s += [f'R0 = DM({CNT:#x})', 'R1 = 1', 'R0 = R0 + R1', f'DM({CNT:#x}) = R0']
     # source: the out-A buffer before the one the DMA is in
     s += [f'R0 = DM({IISP4A:#x})',
-          f'I0 = {a2:#x}', f'R1 = {a1:#x}', 'COMP(R0, R1)', 'IF LT JUMP @src',
-          f'I0 = {a0:#x}', f'R1 = {a2:#x}', 'COMP(R0, R1)', 'IF LT JUMP @src',
-          f'I0 = {a1:#x}',
+          f'I0 = {a2:#x}', f'I5 = {a1:#x}', f'R1 = {a1:#x}', 'COMP(R0, R1)', 'IF LT JUMP @src',
+          f'I0 = {a0:#x}', f'I5 = {a2:#x}', f'R1 = {a2:#x}', 'COMP(R0, R1)', 'IF LT JUMP @src',
+          f'I0 = {a1:#x}', f'I5 = {a0:#x}',
           '@src R0 = I0', 'R1 = 0x60', 'R0 = R0 + R1', 'I1 = R0',
           'R0 = I0', f'R1 = {-IN_A:#x}', 'R0 = R0 - R1', 'I3 = R0',
           'R0 = I0', f'R1 = {-IN_B:#x}', 'R0 = R0 - R1', 'I4 = R0']
@@ -132,12 +189,23 @@ def parcels_of(image, at, n):
     return [w[k] >> sh & 0xFFFF for k, sh in sl] if sl else None
 
 
+def data_init():
+    f = lambda db: struct.unpack('<I', struct.pack('<f', 10 ** (db / 20)))[0]
+    w = [0] * (D_END - D)
+    if PLAY:
+        w[MIX_GAIN - D], w[REAMP_GAIN - D] = f(MIX_DB), f(REAMP_DB)
+    return w
+
+
 def stub_parcels():
-    src = stub_src()
+    src = stub_src() + (play_src() if PLAY else [])
     labels = {}
     for i, t in enumerate(src):
         if t.startswith('@'):
             labels[t.split()[0]] = STUB + 3 * i
+    if PLAY:
+        labels['@postm1'] = labels['@post'] - 1        # the callee returns to the pushed address + 1
+    labels = dict(sorted(labels.items(), key=lambda kv: -len(kv[0])))   # @postm1 before @post
     out = []
     for i, t in enumerate(src):
         if t.startswith('@'):
@@ -178,11 +246,20 @@ def build(base):
         raise SystemExit('usbtap_patch: the hook site is not in a parcel or DDR2 record')
     for (kk, sh), v in zip(sl, new_site):
         w[kk] = (w[kk] & ~(0xFFFF << sh) & 0xFFFFFFFF) | (v << sh)
+    if PLAY:
+        if parcels_of(base, SITE2, 3) != asm48(SITE2_TEXT, SITE2):
+            raise SystemExit(f'usbtap_patch: {SITE2:#x} does not hold "{SITE2_TEXT}"')
+        pre = STUB + 3 * len(stub_src())
+        sl2 = parcel_slots(blocks, SITE2, 3)
+        if not sl2:
+            raise SystemExit('usbtap_patch: the graph call is not in a parcel or DDR2 record')
+        for (kk, sh), v in zip(sl2, asm48(f'JUMP {pre:#x}', SITE2)):
+            w[kk] = (w[kk] & ~(0xFFFF << sh) & 0xFFFFFFFF) | (v << sh)
     pp = ps + [0] * (len(ps) & 1)
     rec3 = [3, len(pp), STUB] + [pp[2 * k] << 16 | pp[2 * k + 1] for k in range(len(pp) // 2)]
-    e2n = pa.inject_sharc_ldr_blocks(struct.pack('<%dI' % len(w), *w), rec3 + pa.pack_init_l32(D, [0] * (D_END - D)))
+    e2n = pa.inject_sharc_ldr_blocks(struct.pack('<%dI' % len(w), *w), rec3 + pa.pack_init_l32(D, data_init()))
     new, _, _ = l6ia.rebuild_archive(arc, {2: l6ia.swap32(e2n)})
-    stem = os.path.splitext(os.path.basename(base))[0] + ('_UsbTapLoop' if LOOPBACK else '_UsbTap')
+    stem = os.path.splitext(os.path.basename(base))[0] + ('_UsbTapLoop' if LOOPBACK else '_UsbTapPlay' + ('' if MIX_DB == REAMP_DB == 0 else f'_m{MIX_DB:g}_r{REAMP_DB:g}') if PLAY else '_UsbTap')
     image, out = os.path.join(ROOT, 'build', stem + '.l6ia'), os.path.join(ROOT, 'build', stem + '.hxf')
     open(image, 'wb').write(new)
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'hxf.py'), 'pack', image, out, '--donor', STOCK],

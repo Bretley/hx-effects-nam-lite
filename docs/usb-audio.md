@@ -7,8 +7,8 @@ firmware never offers USB audio. Two patches turn it on with Windows' own UAC2 d
 
 ```
 python tools/usbaudio_patch.py firmware/HX_Effects_v3.80.0_0xd97239907.hxf   # -> build/<image>_UsbAudio.hxf
-python tools/usbtap_patch.py build/HX_Effects_v3.80.0_0xd97239907_UsbAudio.hxf # -> ..._UsbAudio_UsbTap.hxf
-python tools/flash.py flash build/HX_Effects_v3.80.0_0xd97239907_UsbAudio_UsbTap.hxf -y
+python tools/usbtap_patch.py build/HX_Effects_v3.80.0_0xd97239907_UsbAudio.hxf # -> ..._UsbAudio_UsbTapPlay.hxf
+python tools/flash.py flash build/HX_Effects_v3.80.0_0xd97239907_UsbAudio_UsbTapPlay.hxf -y
 ```
 
 Both need v3.80 and check the code they patch; either one runs on top of other patches as long as they leave the
@@ -17,7 +17,8 @@ resetting.
 
 Built with `tools/usbaudio_patch.py` (USB core) and `tools/usbtap_patch.py` (DSP).
 Windows' own UAC2 driver (`usbaudio2`) binds it: "Microphone (HX Effects)" and "Speakers (HX Effects)", 8 channels,
-48 kHz, 24 bits in 4-byte slots. Discord and other shared-mode apps record the main out.
+48 kHz, 24 bits in 4-byte slots. Discord and other shared-mode apps record the main out; anything played to
+"Speakers (HX Effects)" comes out of the main out.
 
 ## How it works
 
@@ -32,6 +33,11 @@ Windows' own UAC2 driver (`usbaudio2`) binds it: "Microphone (HX Effects)" and "
 - The audio class handler (0x20003634) started streaming only on SET_INTERFACE of IF2 (playback) alternate 1. A
   one-branch patch at 0x20003656 makes IF3 (recording) alternate != 0 start it too, so opening only the mic works.
   (Line 6's own driver starts the Stomp with vendor request bRequest 2, wValue 1; that request also works here.)
+- That handler also stopped the whole stream, playback included, whenever IF3 went to alternate 0 (Windows idles
+  the mic on its own), and a start while running did nothing, so an endpoint the USB stack had just disabled stayed
+  unarmed. At 0x20003648 it now calls a 40-byte stub after the descriptor (0x200067d0): it keeps both interfaces'
+  alternates, stops, and starts again if either is open. Opening the mic while playing restarts the stream once
+  (a gap of about 90 ms).
 
 **What the USB core needs from the link:** the I2S interrupt (0x20004560) syncs on the first word with bit 0 set,
 counts 8 words a frame, and calls the error callback when slot 0 lacks bit 0. That callback posts a stream reset.
@@ -65,7 +71,21 @@ Windows reports about 22 ms for the shared-mode input; the USB core's own buffer
 **Tools used to find the stream resets:** `tools/i2sirq_count.py` (I2S interrupts and FIFO level at entry: no
 words lost) and `tools/uareset_count.py` (which site calls the error callback and the event post 0x200007ec).
 
-**Not done:** playback from the PC into the DSP. The SP2A buffers are filled from USB, but nothing mixes them into
-the outputs yet.
-Windows still lists "Speakers (HX Effects)" and may make it the default playback device when the pedal is first
-plugged in; anything sent there is silent. Set your normal output device back as the default.
+**Playback (PC to the pedal), same patch:** the frame loop calls the audio graph at 0x175643; that call now goes
+through the stub. The SPORT2A buffer (what the PC plays, 8 words a frame) with the index of the link buffer before
+SPORT5A's current one is the PC's latest block.
+- Before the graph: PC channel 3 is added to the input buffer the graph reads next (SPORT0A, same index as out A's
+  previous buffer), and 16 times that to its second slot, the converter 24 dB hotter. That is reamping: play a DI
+  track on channel 3 and turn the guitar down. Stereo players leave channel 3 silent, so they never touch the input.
+- After the graph: PC channels 1-2 are added to the buffer it just wrote (out A's previous one: of the three, the
+  one SPORT4A sends after the current and the next). Sums are float and `FIX` saturates, so loud signals clip
+  instead of wrapping.
+- Levels: `USBTAP_MIX_DB` and `USBTAP_REAMP_DB` (default 0 dB) at build time; Windows' volume is the live control.
+  The words sit at 0xE7B0D/0xE7B0E (floats, 0 = off) for tools that can write DSP memory.
+- Measured on the unit: tones on channels 1 and 2 at -60 dB arrive at the main out at exactly -60 dB, in every
+  16-sample block; a tone on channel 3 comes out of the preset.
+- `USBTAP_PLAY=0` builds the recording tap only; `USBTAP_LOOPBACK=1` is a test tap (channel 3 of the mic = what the
+  PC plays on channel 1, channel 4 = a frame counter) that proves the path sample by sample.
+
+Windows may make "Speakers (HX Effects)" the default playback device when the pedal is first plugged in. Then
+everything the PC plays comes out of the pedal's main out; set your normal device back if that is not wanted.
