@@ -39,6 +39,7 @@ IN_A, IN_B = -0x120, -0xC0       # SPORT0A / SPORT0B receive buffers, same index
 
 
 LOOPBACK = os.environ.get('USBTAP_LOOPBACK') == '1'
+HB = os.environ.get('USBTAP_HB') == '1'     # call the resident heartbeat's install (then add it: tools/hbresident_patch.py)
 PLAY = os.environ.get('USBTAP_PLAY', '1') == '1'   # playback: PC ch 1-2 mixed into the main out, PC ch 3 into the input
 MIX_GAIN = D + 13                # float: PC ch 1-2 into main out L/R (0 = off); Windows' volume is the user's control
 REAMP_GAIN = D + 14              # float: PC ch 3 added to the guitar input (0 = off); stereo players leave ch 3 silent
@@ -75,6 +76,9 @@ def play_src():
     save = [f'DM({SAVE + k:#x}) = {r}' for k, r in enumerate(REGS)]
     load = [f'{r} = DM({SAVE + k:#x})' for k, r in enumerate(REGS)]
     s = ['@pre ' + save[0]] + save[1:]
+    if HB:          # the resident heartbeat (tools/hbresident_patch.py): installed once, on the first frame
+        import hbresident_patch as hbr
+        s += [f'R0 = DM({hbr.layout()["HB_ON"][0]:#x})', 'R0 = PASS R0', f'IF EQ CALL {hbr.HB_AT:#x}']
     # reamp: the input buffer the graph reads next (the one SPORT0A finished, same index as out A's previous)
     # += PC ch 3 * REAMP_GAIN; its second slot (the converter 24 dB hotter) gets 16 x that
     s += [f'R2 = DM({REAMP_GAIN:#x})', 'R2 = PASS R2', 'IF EQ JUMP @rx']
@@ -259,7 +263,7 @@ def build(base):
     rec3 = [3, len(pp), STUB] + [pp[2 * k] << 16 | pp[2 * k + 1] for k in range(len(pp) // 2)]
     e2n = pa.inject_sharc_ldr_blocks(struct.pack('<%dI' % len(w), *w), rec3 + pa.pack_init_l32(D, data_init()))
     new, _, _ = l6ia.rebuild_archive(arc, {2: l6ia.swap32(e2n)})
-    stem = os.path.splitext(os.path.basename(base))[0] + ('_UsbTapLoop' if LOOPBACK else '_UsbTapPlay' + ('' if MIX_DB == REAMP_DB == 0 else f'_m{MIX_DB:g}_r{REAMP_DB:g}') if PLAY else '_UsbTap')
+    stem = os.path.splitext(os.path.basename(base))[0] + ('_UsbTapLoop' if LOOPBACK else '_UsbTapPlay' + ('HB' if HB else '') + ('' if MIX_DB == REAMP_DB == 0 else f'_m{MIX_DB:g}_r{REAMP_DB:g}') if PLAY else '_UsbTap')
     image, out = os.path.join(ROOT, 'build', stem + '.l6ia'), os.path.join(ROOT, 'build', stem + '.hxf')
     open(image, 'wb').write(new)
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'hxf.py'), 'pack', image, out, '--donor', STOCK],
