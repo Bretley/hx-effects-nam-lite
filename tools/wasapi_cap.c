@@ -5,7 +5,7 @@
  * Opens the first active capture endpoint whose friendly name contains NAME_PART (e.g. "HX Effects"), in exclusive
  * mode as CHANNELS x 32-bit containers (24 valid bits) PCM, and writes the interleaved int32 frames to OUT.raw.
  * Prints one line: frames written, glitch flags seen. Build (w64devkit):
- *   gcc -O2 -o wasapi_cap.exe wasapi_cap.c -lole32 -luuid
+ *   gcc -O2 -o wasapi_cap.exe wasapi_cap.c -lole32 -luuid -lwinmm
  */
 #define COBJMACROS
 #include <windows.h>
@@ -17,6 +17,9 @@
 DEFINE_GUID(SUBTYPE_PCM_, 0x00000001, 0x0000, 0x0010, 0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71);
 #include <stdio.h>
 #include <wchar.h>
+#include <timeapi.h>
+
+#define BUF_HNS 2000000   /* 200 ms of buffer: the loop polls every few ms and must never fall a buffer behind */
 
 static int die(const char *what, HRESULT hr) { fprintf(stderr, "%s failed: 0x%08lx\n", what, (unsigned long)hr); return 1; }
 
@@ -65,7 +68,7 @@ int main(int argc, char **argv)
     static const DWORD masks[] = {0x3, 0};
     for (int m = 0; m < 2; m++) {
         wf.dwChannelMask = masks[m];
-        hr = IAudioClient_Initialize(ac, AUDCLNT_SHAREMODE_EXCLUSIVE, 0, per * 4, per * 4, (WAVEFORMATEX *)&wf, NULL);
+        hr = IAudioClient_Initialize(ac, AUDCLNT_SHAREMODE_EXCLUSIVE, 0, BUF_HNS, per, (WAVEFORMATEX *)&wf, NULL);
         if (SUCCEEDED(hr)) break;
     }
     if (FAILED(hr)) return die("initialize exclusive", hr);
@@ -74,6 +77,7 @@ int main(int argc, char **argv)
     if (FAILED(hr)) return die("capture client", hr);
     FILE *f = fopen(argv[3], "wb");
     if (!f) { fprintf(stderr, "cannot open output\n"); return 1; }
+    timeBeginPeriod(1);                       /* Sleep(2) is otherwise ~15.6 ms */
     hr = IAudioClient_Start(ac);
     if (FAILED(hr)) return die("start", hr);
     unsigned long long frames = 0, glitches = 0, silent = 0;
@@ -92,6 +96,7 @@ int main(int argc, char **argv)
         }
     }
     IAudioClient_Stop(ac);
+    timeEndPeriod(1);
     fclose(f);
     printf("frames %llu discontinuities %llu silent %llu\n", frames, glitches, silent);
     return 0;
