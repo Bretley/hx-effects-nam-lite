@@ -88,8 +88,15 @@ channels sat at words 0-1: the level changed with every stream start (-76, -82 d
   The words sit at 0xE7B0D/0xE7B0E (floats, 0 = off) for tools that can write DSP memory.
 - Measured on the unit: tones on channels 1 and 2 at -60 dB arrive at the main out at -60 dB (+-0.2) over five
   separate stream starts, every 1 kHz cycle within 10 % of the others.
-- PC channel 3 also reaches the main out at about -11 dB with the reamp gain at 0: another path, not this stub
-  (probably the stock DSP's own routing of that link slot). Keep channel 3 silent unless reamping.
+- PC channels 3-4 also reach the preset through Line 6's own code, not this stub: the stock graph takes them as a
+  stereo input ahead of the first block, like the HX Stomp's USB 3/4. Measured 2026-12-24 with both stub gains at 0
+  (written live), tones at -60..-40 dBFS, linear:
+  - empty preset: ch3 -> left at -6 dB; ch4 -> right at 0 dB and left at -6 dB; channels 1-2 and 5-8: nothing.
+  - 1B (one mono block on): ch3 or ch4 -> both sides at -9.6 dB; the same preset with every block bypassed acts
+    like the empty one, so the signal runs through the blocks.
+  - the preset's input setting (values 0-4) changes nothing.
+  So channels 3-4 are a working reamp input of their own, at a fixed level; this stub's channel-3 reamp (into the
+  converter's buffer, with its gain word) adds to it. Stereo players leave 3-4 silent.
 - `USBTAP_HB=1`: the hook also installs the resident heartbeat once after boot (`tools/hbresident_patch.py`, run on
   the result). Then `tools/hotpatch.py`'s Dsp client reads and writes DSP memory with any preset, e.g. the two gain
   words while the pedal runs.
