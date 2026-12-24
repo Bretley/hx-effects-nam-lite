@@ -1397,8 +1397,39 @@ it: the drone goes straight out at Level × about full scale, and Level defaulte
 14 dB down): `DOOMCHUG_PARAMS` in build_all.py (the firmware's model default, which the preset builder also reads
 from the file), with effects/doomchug/params.json and doomchug.c's descriptor kept in step (the SHARC kernel is
 untouched). Greasy Strangler's identical Level line was left at 50%. Saved presets keep their own Level. `build.py
-full` → MD5 `5f41d2e8…`, verified ALL OK; web/recipe-full.bin remade (Node rebuilds all three MD5s). Not flashed or
-played yet, so the setup page's PLAYED is now empty.
+full` → MD5 `5f41d2e8…`, verified ALL OK; web/recipe-full.bin remade (Node rebuilds all three MD5s). Flashed
+2026-12-08 with tools/flash.py: booted (main app v3.80, 120 s in all). User played it: Doom Chug
+"much better" when scrolled to. The setup page's PLAYED is { full: true } again.
+
+**Preset builder catalogue (2026-12-14).** The note above is wrong about the builder: the page takes its defaults from
+`tools/preset-builder/fw-catalog.js`, not from the firmware file (the file is only the fallback), so Doom Chug still
+started at 50% there. Only that value was edited by hand. **Don't just rerun make_catalog.js:** today's recipes carry the
+lower charges, while the catalogue must hold the stock ones (fair-costs.js and the Lower charges box match on them);
+a rerun changes 1,183 costs. After a recipe change, take over only what isn't a cost.
+
+**Live editing (2026-12-14).** Pull request 6 (GreyFettle's `tools/preset-builder/live.js`) is merged (d67512d) and
+deployed; the user tested it on the unit: all worked.
+
+## 2026-12-21: Synth Guy (merged to main, flashed and played)
+
+Synth Guy: a monophonic synth sequencer in place of the mono Vintage Swell (Delay › Mono), primitive 0x012c, its
+patterns and patches in User IR slot 120 (magic 6.0; silence if the slot isn't a valid bank). Plan and the numbers in
+docs/synthguy-plan.md; reference, tests and kernel in effects/synthguy/ (kernel 738 instructions, the overlay region's
+size, so the region doesn't grow; bit for bit in ssim, also interleaved with the other seven overlays); the page in
+tools/synthguy-editor/ (check_core.py: byte for byte vs notes.py, preview sample for sample vs the reference).
+
+**Bam Crusher now has 2 stutter-ring slots, not 4** (user's choice, 2026-12-21): the first build was 133 words over
+Blob 0, and two slots give Blob 0 4,096 more words (now 0x7f041 used of 0x80000, ~4,000 free: room for Bass Guy). A
+third Bam Crusher in one preset passes its input through. Ottobit's check: CHECK OK.
+
+`build.py full` → MD5 `76378643…` (763786438770efb197f554b0250b074b), verified ALL OK. Flashed 2026-12-21 with
+tools/flash.py (booted, main app v3.80); the user sent a bank to slot 120 and played it: "synth guy works". OVL_COST
+stays 500 (the user's choice; not measured). Merged to main (fa9a47f). web/recipe-full.bin remade from that image
+(firmware-core.js rebuilds all three MD5s from stock); PLAYED stays { full: true }. fw-catalog.js: only the
+`full.changed.HD2_DelaySwellVintageDigitalMono` entry (Synth Guy, cost 500) taken over from a make_catalog.js run;
+nothing else changed. The editor's starters: 20 in a new bank (slow minor-key lines first, then Grit/Round bass and
+the classic synth lines; the page's own Grit, Round, Dirge and Abyss voices, no fuzz on the basses: Fuzz above 0
+squares the signal off), "Load all 20" to restore them.
 
 ## 2026-12-07: Input gate per preset (tools/gatepreset_patch.py; works on the unit; not in build.py, not committed)
 

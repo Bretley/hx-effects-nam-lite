@@ -101,6 +101,28 @@ Preset index = (bank − 1) × 4 + (A 0, B 1, C 2, D 3): 1C = 2, 22D = 87. Block
 block list position (Elephant Man was 98: 6 and the 7th entry); knob numbers (28) are positions in the model's
 parameter list (Level is Elephant Man's 6th).
 
+**Live editing findings** (2026-12-07/08, `tools/preset-builder/live.js`):
+- op 23 answers {107: setlist, 108: index, 109: name, 117: ?, 83: [n, 0], 92}. 83 went from [7000, 0] to [7759, 0]
+  after a block was added: possibly DSP units (75 per 1%), unconfirmed.
+- Places: path A 1..9, path B 12..20. op 30's 119 is typed by the firmware
+  parameter: bool, int or float32 (the page encodes with `PRESET.encode`, which writes float32; `flasher.js`'s encoder
+  takes integers only).
+- op 71 answered 0 and the slot kept the edits (checked by switching presets on the unit and back).
+- Notifications the unit sends while a session is open ({105: kind, 106: {…, 106: data}}):
+
+| Kind | When | Data |
+|---|---|---|
+| 39 | a block selected on the unit | {98: place} |
+| 49 | a block turned on/off (unit or op 41) | {59: on, 98: place} |
+| 8, then 4 | a preset selected / loaded on the unit | {107, 108: index} |
+| 22, 68: 9 | a state value changed | {118: id, 119: value}; 118: 21 is edit mode (0 Exit, 1 Edit); 118: 16 and 28 took the new preset index on a preset change |
+| 22, 68: 10 | about five times a second once the running preset has been read | {82: 0, 106: null, 121: 27}; meaning unknown |
+
+  A knob turned on the unit sends nothing: to follow it, read op 23 + op 22 again.
+- Never cancel a pending read on the notification endpoint: a cancelled transfer can lose a packet, after which the
+  unit waits for its acknowledgement and stops answering until it's replugged. WebUSB in Chrome doesn't cancel reads,
+  but a native host (libusb, DriverKit) has to keep one read pending.
+
 **The blob** (what op 4 returns and op 8 takes; HX Edit made it from the `.hlx` itself): `"l6-helix\0"` (msgpack
 fixstr), a 48-byte raw string (12 LE u32 section offsets), then one msgpack map:
 - 0: {21: 0, 22: [blocks]}: each block {19: kind (6 = effect, 8 = empty, 0 = input, 1 = output, 2 = split/merge?),
@@ -151,6 +173,10 @@ From test presets 23C, 23D and 24A made in HX Edit (read with op 4), checked byt
 - **The split and merge knobs**: the split's `15 → 7 → 4` = [Balance A, Balance B, bypass] (0..1, 0.5 centre) and
   the merge mixer's `17 → 7 → 4` = [A Level, A Pan, B Level, B Pan, B Polarity, Level] (dB −60..+12, pans 0..1),
   HX Edit's `HD2_AppDSPFlowSplitY` and `HD2_AppDSPFlowJoin` (io.models) in that order; read from 91 presets.
+- **Snapshot in use: 10 → 10 → [k] → 0 must be True for every snapshot the preset uses** (2026-12-21, 2D "CC Test").
+  The unit plays a snapshot with this False using the current snapshot's block states, whatever it stores, so every
+  builder preset before this fix played Snapshot 1 in all four. Both builders now set it on all four. With it set,
+  HX Snapshot commands on FS1–FS4 switched snapshots on the unit.
 - **Snapshots** (map key 10 → 10 → [4 snapshots]): `4` name, `3` [position] = [?, on], `2` [slot] = [False, slot,
   value] or `[False, 64, None]` when unused. A snapshot knob is one entry in **section 4's list 10** (the snapshot
   controller; lists 1 and 2 are the expression pedals): `{0: knob, 1: {0: 10, 1: 4, 2: min, 3: max, 4: 0, 5: block
@@ -177,6 +203,79 @@ From test presets 23C, 23D and 24A made in HX Edit (read with op 4), checked byt
   the switches an either/or group), and **several blocks on one switch are numbered in field 10: 7 for the first
   assigned, 6 for the next** (25C). Two entries both numbered 7 (with 7 False) froze the unit at load (25D, 27D).
   One bypass switch per block (as HX Edit allows).
+### Command Center (section 2) (2026-12-21: firmware tables in Entry 0, one unit-saved preset 2C)
+
+- **Section 2** is `{0: [14 command types], 1: [14 × 7 values]}`, one entry per source in this order: Instant 1–6,
+  Footswitch 1–6, EXP 1–2. Type 0 and seven zeros = no command (every preset carries the section). **Value slot k
+  is the command's k-th setting as the unit lists it, slot 0 being "Command" itself (stored 0)**: 2C's FS1–FS4 =
+  type 15 with `[0, 0, 3|4|5|6, 0, 0, 0, 0]`, Press = Snap 1..4 (verified on the unit).
+- **A command on a footswitch also gets an entry in that switch's list** (section 3 → 8): `{10: 6, 11: {0: 3,
+  5: "Snapshot", 6: 462860, 7: False}, 12: False, 14: "", 13: False, 16: 0, 15: False}` (2C, 3.80; kind 3 = a
+  command; label and colour as the unit set them). Blocks on other switches in 2C were `{10: 6|7, 11: {0: 1, …,
+  7: False, 8: position}}` as saved by the unit itself.
+- **Types** (Entry 0: short names 0x280b0334, setting names 0x280b0478 + 0x70 × type, setting count 0x280b03e4,
+  setting kinds 0x280b12e8 + 7 × type). One name, several types: footswitch, EXP and Instant versions differ.
+
+  | Type | Command | Settings (slots 1..) |
+  |---|---|---|
+  | 0 | None | |
+  | 1 | MIDI CC (footswitch) | MIDI Ch, CC #, Value |
+  | 2 | CC Toggle | MIDI Ch, CC #, Dim Value, Lit Value, Type |
+  | 3 | MIDI CC (EXP) | MIDI Ch, CC #, Min Value, Max Value |
+  | 4 | Bank/Prog | MIDI Ch, Bank CC00, Bank CC32, Program |
+  | 5 | Note On | MIDI Ch, Note, Velocity, Note Off |
+  | 6 | MMC | Message |
+  | 7 | Ext Amp (footswitch) | Select, Type |
+  | 8 | Ext Amp (Instant) | Select, Wait Time |
+  | 9 | CV Out | CV Value |
+  | 10 | CV Out (EXP) | CV Min Val, CV Max Val |
+  | 11 | CV Toggle | Dim Value, Lit Value, Type |
+  | 12 | Hotkey (footswitch) | Modifier 1, Modifier 2, Modifier 3, Keystroke, Type |
+  | 13 | Hotkey (Instant) | Modifier 1, Modifier 2, Modifier 3, Keystroke, Wait Time |
+  | 14 | HX Preset | Preset |
+  | 15 | HX Snapshot | Behavior, Press, Release (or Hold) |
+  | 16 | HX Looper (footswitch) | Behavior, Press, Release (or Hold) |
+  | 17 | HX Looper (Instant) | Function, Wait Time |
+  | 18 | MIDI CC (Instant) | MIDI Ch, CC #, Value, Wait Time |
+  | 19 | Bank/Prog (Instant) | MIDI Ch, Bank CC00, Bank CC32, Program, Wait Time |
+  | 20 | MMC (Instant) | Message, Wait Time |
+  | 21 | CV Out (Instant) | CV Value, Wait Time |
+
+  (The CV commands exist in the shared code; the HX Effects has no CV output, so the unit may never offer them.)
+- **Setting ranges** (0x280b03fc + 4 × kind: min, max, flag, default): MIDI Ch 0–16 (0 = Base); CC #, Value,
+  Dim, Lit, Min, Max, Velocity 0–127 (Lit and Max default 127, Velocity 100); Bank CC00 / CC32 / Program 0–128
+  (with an "Off": inferred 128); Note 0–127 (default 48 = C3); Note Off and Type 0–1 (latching / momentary); MMC
+  Message 0–7 = Stop, Play, Forward, Rewind, Pause, Record, PunchIn, PnchOut; Ext Amp Select (footswitch) 0–5 =
+  1(Tip), 1(Ring), 2(Tip), 2(Ring), 1(T+R), 2(T+R), (Instant) 0–7; CV Value 0–100; Modifier 0–4 = None, Shift,
+  Alt, Ctrl, Mac/PC; Keystroke 0–99 (names at 0x280b152c, 13 bytes each: None, A..Z, 1..9, 0, Enter, Esc, …);
+  HX Preset 0–129 (inferred Next, Prev, then 01A..32D); Snapshot Press / Release 0–6 (Snap 1 = 3, verified;
+  inferred 0 Next, 1 Prev, 2 None from the string order); Behavior 0–1 = Prs/Rel, Prs/Hld; Looper Press / Release
+  and Function 0–14 = None, Play, Stop, Ply/Stop, Rec, ODub, Rec/OD, PlyOnce, Rev, Fwd, Rev/Fwd, Half Spd, Full Spd,
+  ToglSpd, Undo; Wait Time 0–20 (inferred 50 ms steps, 0–1000 ms).
+- **Every command's settings are per snapshot** (2C second read, 2026-12-21): each snapshot (10 → 10 → [k]) has key
+  1, a list of 12 `[source, False, [7 values]]`, source 0..13 as above (14 = unused entry); the command *type* is per
+  preset (section 2 → 0). **Section 2 → 1 holds the current snapshot's values** (2C was saved on Snapshot 2 and its
+  section 2 showed Snapshot 2's Instant 1 value). So a builder writes the values into all four snapshots and the
+  current one into section 2. Only 12 entries per snapshot: inferred at most 12 commands per preset.
+- **Confirmed from the unit's own save**: Snapshot Press / Release 0 None, 1 Next, 2 Prev, 3..6 Snap 1..4;
+  Release (slot 3) is the Release or Hold snapshot; CC Toggle `[0, ch 2, CC 20, Dim 5, Lit 120, Type 1 =
+  momentary, 5]` (slot 6, not shown on the unit, held the Dim value: inferred the value last sent); Instant MIDI CC
+  Wait Time 5 = 250 ms (50 ms steps); Hotkey Keystroke 19 = S (None 0, A 1, …). Footswitch-list labels for
+  commands: "Snapshot", "Preset", "CC Toggle" (kind 3).
+- **HX Snapshot on a footswitch behaves as a toggle** (2D "CC Test", 2026-12-21, Stomp mode): the switch lights and
+  dims on alternate presses; a press that dims it ran its Release setting, and every snapshot change relit the
+  switches, so Press = Snap N with Release = None needed two presses. **Press = Release = Snap N switched on every
+  press.** Press = None, Release = Snap N switched on letting go after a long press, or after two short presses.
+  The builder's examples and defaults set Release to the Press snapshot.
+  Pressing a command switch also leaves its settings on the screen (Type, Press, Release) until something else is
+  selected, whatever Stomp Select is set to: Line 6's own behaviour (the unit-saved 2C did the same, and so did
+  stock 3.80 firmware, checked by the user 2026-12-21). The manual doesn't mention it.
+- **Unit settings that matter** (manual p. 50, Global Settings › Switches): Stomp Select (Touch / Press / Both; on
+  Press, pressing a switch also opens its edit screen), Stomp Mode Switches (4 / 6), Up/Dn Switch (global 0x14),
+  Swap Up/Down (global 0x75).
+- **Also confirmed** (the user's choices on Snapshot 1): Behavior 0 = Prs/Rel (so Prs/Hld = 1, inferred); Modifier
+  1 = Shift (the firmware's order: None, Shift, Alt, Ctrl, Mac/PC); HX Preset 0 = Next (inferred 1 Prev, then 01A..).
+- **Still to confirm**: Prs/Hld = 1, HX Preset's Prev and preset numbers, the Instant Ext Amp choices (0..7).
 - Freeze recovery used here: the unit restarts on the last preset, so a script waited for it on USB and overwrote
   that slot in the moments before it froze again; one more power cycle then loaded the fixed preset.
 - `tools/preset_send.py` reads the unit's live state with type-6 op 22 (the loaded preset's blob, with the current

@@ -49,7 +49,7 @@ Rocker. Search finds a model by either name. Presets are the same either way. Th
 written by `python tools/real_names.py --js` from the table in `tools/real_names.py`: don't edit it by hand.
 
 **Lower charges** (the box after Real names; ticked by default, as every build (setup page or `build.py`) has nocaseguy's DSP
-rewrites and the lower charges; untick it for stock firmware or an older image): the page counts 478 blocks at the charge that image gives them (e.g.
+rewrites and the lower charges; untick it for stock firmware or an older image): the page counts 477 blocks at the charge that image gives them (e.g.
 Fullerton Nrm 37.3 % → 25.7 %), so presets that now fit on the unit aren't refused. A block's charge changes only
 where the catalogue still has its stock one. The table is `fair-costs.js`, written by `python tools/fair_costs.py
 --js` from `tools/fair_costs.py`: don't edit it by hand.
@@ -83,16 +83,31 @@ reaches the unit, custom effects' own knobs included; it reads the slot back to 
 write with its start scrambled: the page writes again, and never loads a copy that differs), and can load it. **Open from unit**
 lists the unit's 128 slots by bank, with the loaded one marked: click a preset to open it in the page and switch the
 unit to it (untick "Switch the unit to it too" to only open it). Send then offers that slot. It asks before replacing
-edits that haven't been sent or saved. Footswitch LEDs are stored as the unit stores them: the block's colour, lit
+edits that haven't been sent or saved. **Copy a preset…** in the same window copies a preset, exactly as the unit stores
+it and with its name, into another slot: click the preset, then the slot (it asks first, and warns when that slot
+holds a preset), and it reads the copy back to check it. Footswitch LEDs are stored as the unit stores them: the block's colour, lit
 while the block is on and dim while it is off. Everything below travels both ways:
+- **Copy / Paste a block** (buttons in its settings, or Ctrl/Cmd-C and V): the copy keeps the model, knobs,
+  mono/stereo, snapshot on/off and knob controllers (not its footswitch or MIDI CC), and stays while you open another
+  preset, so blocks can move between presets. Pasting over a block asks first. **Clear all blocks** (under the chain)
+  takes every block out and keeps the snapshot names, commands and routing; **Clear** starts the whole preset again.
 - **Two paths**: path A and path B (the lower path) share nine places, as on the unit's screen: each place holds one block, on either path, so the two rows stagger. An empty place shows once, on the top line; drag a block below the line (or click ↓ Path B in its settings, or press ↓) to put it on path B. Split and Merge set
   where path B leaves and rejoins path A: drag the two points on the diagram (or use the dropdowns). Click a point
   for its settings: the split's Balance A/B, and the merge's A/B Level and Pan, B Polarity and output Level.
 - **Snapshots**: the four snapshot buttons above the chain pick the one you're editing (and the one the unit opens
-  on); rename it in the box next to them. A block's On/Bypassed is per snapshot. Turn **Snapshot bypass** off on a
-  block to keep it the same in every snapshot.
-- **Footswitch** and **MIDI bypass CC** per block (several blocks may share a footswitch).
-- **Knob controllers**: under each knob, Fixed, Snapshots (a value per snapshot: set it with the knob in each
+  on); rename it in the box next to them. A block's On/Bypassed is per snapshot; a block's **On/off by** row sets what switches it:
+  Snapshots (yes, or no to keep it the same in every snapshot), a footswitch and a MIDI CC, together if you like. A knob changed on Snapshot 2, 3 or 4 becomes **Per
+  snapshot**; a NAM block's Model is one capture (use a NAM block per capture and switch them).
+  **How snapshots work** (in the snapshot bar) is a worked example with pictures: four snapshots switching two NAM
+  captures, a delay and a reverb. **Send the example to the unit** sends it so you can hear each snapshot (it uses the
+  captures in IR slots 1 and 2). On the unit, set snapshots to latching in Global Settings.
+- **Command Center** (in the snapshot bar): footswitch, Instant and expression pedal commands, as on the unit: HX
+  Snapshot (press, release or hold), HX Preset, HX Looper, MIDI CC, CC Toggle, Bank/Program, Note On, MMC, Ext Amp
+  and QWERTY hotkeys. Each snapshot keeps its own settings; **Copy … to the others** fills the other three. Five
+  examples, such as switches 1-4 for four snapshots with 5 and 6 left for effects. A switch with a command can't also
+  hold a block. Footswitch commands work in Stomp mode; for FS1 and FS4, set Stomp Mode Switches to 6 Swtch.
+- **Footswitch** and **MIDI CC** for a block's on/off, in its On/off by row (several blocks may share a footswitch).
+- **Knob controllers**: under each knob, Fixed, Per snapshot (a value per snapshot: set it with the knob in each
   snapshot), EXP 1/2, FS1–6 (switches between Min and Max) or MIDI CC (with Min and Max).
 - **IR blocks** list the IRs on the unit by name (read over USB).
 
@@ -100,3 +115,28 @@ while the block is on and dim while it is off. Everything below travels both way
 paths, split and merge settings, snapshot names; not snapshot states or controllers), and **Open** also takes an
 `.hlx`. The .hlx frame is written by the page; blocks carry the firmware's model and knob names, which are HX Edit's.
 A custom effect goes into an .hlx as the stock block it took over (mono), with its own knob values.
+
+## Live editing
+
+`live.js` adds a **Live edit** button to the top bar, beside Send to unit. Turned on, it keeps one USB session open, opens the preset
+running on the unit, and from then on sends every knob move and block on/off to the unit at once, as HX Edit does
+(type-6 op 30 and op 41: [docs/hxedit-preset-format.md](../../docs/hxedit-preset-format.md), "On the wire").
+- **Following the unit**: block selection, on/off and preset changes made on the unit come back into the editor (the
+  unit announces them); knob moves on the unit aren't announced, so the running preset is read once a second while
+  nothing is waiting to be sent. An edit in the page within 1.5 s holds that read off, so nothing bounces back.
+- **Not live**: adding, removing, swapping or moving blocks, routing, footswitches, controllers, snapshots, a delay's
+  Trails/Mic extras and the short loopers' knobs. The bar says which, and **Apply to unit** writes the preset into its
+  slot, reads it back and reloads it (the same route as Send), after asking.
+- **Save to 1A…** keeps the live edits on the unit (op 71, as HX Edit saves). Until then they're lost when the unit
+  changes preset.
+- The page's other unit actions (Open from unit, Send, IR list) pause the live session, run in a fresh one as usual,
+  then the live session resumes and checks the editor still matches the unit.
+- A preset with blocks on both paths at the same place can't go live until the page has sent it once (it rearranges
+  them).
+- While live, a bar at the top right, under the top bar, shows what's happening, with Re-read unit, Apply to unit and Save to slot.
+  Apply's warning has "Don't show this again"; **Show Apply warning again** in that bar brings it back.
+- `HXLIVE.debug = true` in the browser's console logs every request, answer and notification there.
+
+Values are compared as float32, as the unit stores them, so a preset read back matches the editor that built it.
+Tested on an HX Effects (full build): knobs, on/off, Save to slot, Apply after adding a block, and following the unit,
+over sessions of several minutes.

@@ -84,6 +84,31 @@
 
   /* ---- toolbar: snapshots + DSP ---- */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; }
+  .snap-latch { font-size: 12px; color: var(--muted); }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .cc-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0; }
+  .cc-src { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel-2); color: inherit; text-align: left; min-width: 0; }
+  .cc-src.has { border-color: var(--accent); }
+  .cc-src.sel { outline: 2px solid var(--accent); }
+  .cc-src-n { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .cc-src-t { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cc-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; margin: 8px 0; }
+  .cc-set { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .cc-set select, .cc-set input { width: auto; max-width: 60%; margin: 0; }
+  .cc-ex { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 640px) { .cc-grid { grid-template-columns: repeat(3, 1fr); } }
+  dialog.unit.guide { max-width: 860px; max-height: calc(100vh - 40px); }
+  dialog.guide h3 { margin: 16px 0 4px; font-size: 15px; }
+  dialog.guide figure { margin: 8px 0; }
+  dialog.guide figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  dialog.guide figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  dialog.guide .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog.guide table { border-collapse: collapse; font-size: 13px; margin: 6px 0; width: 100%; }
+  dialog.guide th, dialog.guide td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  dialog.guide .callout { border: 1px solid var(--accent); border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+  dialog.guide .row-btns { position: sticky; bottom: -18px; background: var(--panel); padding: 10px 0 0; }
+  @media (max-width: 640px) { dialog.guide .shots { grid-template-columns: 1fr; } }
   .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
   .seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 600;
     letter-spacing: .3px; color: var(--muted); }
@@ -157,6 +182,7 @@
   .ed-title .sub { font-size: 11px; color: var(--muted); }
   .ed-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 16px; font-size: 12px; color: var(--muted); }
   .ed-opts label { display: inline-flex; align-items: center; gap: 6px; }
+  .ed-opts-h { font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
   .power { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--panel-2);
     display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
   .power[aria-pressed="true"] { border-color: var(--c, var(--accent)); color: var(--c, var(--accent)); box-shadow: 0 0 12px -3px var(--c, var(--accent)); }
@@ -241,6 +267,9 @@
   .unit-presets .slot .sl { color: var(--muted); font-size: 11px; flex: none; }
   .unit-presets .slot .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .unit-presets .slot.empty { background: transparent; color: var(--faint); }
+  .unit-presets .slot.from { outline: 2px solid var(--accent); }
+  .copy-hint { color: var(--accent); font-weight: 600; }
+  .unit-presets .slot.empty:hover:not(:disabled) { color: var(--muted); border-color: var(--accent); }
   .unit-presets .slot.cur { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); }
   .unit-presets .slot:disabled { cursor: default; }
   .unit-presets.busy .slot { opacity: .6; }
@@ -260,9 +289,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/spark-md5/3.0.2/spark-md5.min.js"></script>
 <!-- ?v=: change it whenever these files change, so a browser never runs an old copy beside a new page -->
-<script src="preset-core.js?v=20261127b"></script>
+<script src="preset-core.js?v=20261221a"></script>
 <script src="fw-reader.js?v=20261122b"></script>
-<script src="fw-catalog.js?v=20261127b"></script>
+<script src="fw-catalog.js?v=20261214a"></script>
 <script src="real-names.js?v=20261127a"></script>
 <script src="fair-costs.js?v=20261204a"></script>
 <script>
@@ -338,6 +367,9 @@ function pageParam(fp) {
     const labels = {};
     for (const [k, v] of Object.entries(m)) if (/^-?\d+$/.test(k) && typeof v === "string") labels[k] = v;
     if (vt === 0 && Object.keys(labels).length) p.labels = labels;
+    // NAM A2 Lite's Model is a plain list of User IR slots 1..21 in the firmware (nam_host.py): show it like an IR
+    // block's slot choice, with the capture names read from the unit
+    if (vt === 0 && fp.name === "Index" && m.displayName === "Model") { p.displayType = "dynamicList"; delete p.labels; }
     if (m.valueMinString) p.minString = m.valueMinString;
     if (m.valueMaxString) p.maxString = m.valueMaxString;
     if (m.valueMidString) p.midString = m.valueMidString;
@@ -519,13 +551,15 @@ const FLOW_PARAMS = {
 };
 const defaultFlow = kind => ({ model: "@" + kind, stereo: false, values: Object.fromEntries(FLOW_PARAMS[kind].map(p => [p.symbolicID, p.default])) });
 const flowValues = kind => FLOW_PARAMS[kind].map(p => state[kind + "Block"].values[p.symbolicID] ?? p.default);
+// state.cmds: Command Center, [{src 0..13, type, vals: [NSNAP][7]}] (commandCenter, below)
 let state = { name: "New Preset", device: "hfx", build: "full", rows: emptyRows(2), split: 1, merge: 10, snaps: defaultSnaps(),
-  splitBlock: defaultFlow("split"), mergeBlock: defaultFlow("merge"), sel: { row: 0, slot: 0 } };
+  splitBlock: defaultFlow("split"), mergeBlock: defaultFlow("merge"), cmds: [], sel: { row: 0, slot: 0 } };
 let ui = { group: "Distortion", query: "", realNames: true, fairCosts: true };   // every build.py build has both (2026-12-05)
 // a saved page (browser storage or a file from Save file): true if it was usable
 function adoptState(saved) {
   if (!(saved && DEVICES[saved.device] && Array.isArray(saved.rows) && (saved.rows.length === 1 || saved.rows.length === 2))) return false;
-  state = { split: 1, merge: 10, snaps: defaultSnaps(), splitBlock: defaultFlow("split"), mergeBlock: defaultFlow("merge"), ...saved, sel: { row: 0, slot: 0 } };
+  state = { split: 1, merge: 10, snaps: defaultSnaps(), splitBlock: defaultFlow("split"), mergeBlock: defaultFlow("merge"), cmds: [], ...saved, sel: { row: 0, slot: 0 } };
+  if (!Array.isArray(state.cmds)) state.cmds = [];
   if (state.rows.length === 1) state.rows.push(Array(SLOTS).fill(null));
   if (!BUILDS[state.build]) state.build = "full";
   state.rows = state.rows.map(r => Array.from({ length: SLOTS }, (_, i) => r[i] ? migrateBlock(r[i]) : null));
@@ -626,12 +660,25 @@ function setSnapshot(k) {
   }
   render();
 }
+const isNamModel = (b, p) => p.symbolicID === "Index" && p.displayType === "dynamicList" && !!byId[b.model] && byId[b.model].name === "NAM A2 Lite";
+// A knob changed on Snapshot 2, 3 or 4 gets its own value there: a Fixed knob becomes Snapshots, the other snapshots
+// keeping the value it had. On Snapshot 1 a Fixed knob changes for every snapshot. Not NAM's Model, which takes no
+// controller: each NAM block keeps one capture and snapshots switch it on and off.
 function putValue(b, sid, v) {
+  let c = b.ctl && b.ctl[sid];
+  if (!c && state.snaps.cur > 0) {
+    const m = byId[b.model], p = m && m.params.find(x => x.symbolicID === sid);
+    const old = p ? (b.values[sid] ?? paramDefault(p, b.stereo)) : v;
+    if (p && v !== old && !isShortLooper(b) && !isNamModel(b, p) && fwKnobIndex(b, p) != null) {
+      b.ctl ||= {};
+      c = b.ctl[sid] = { src: "snapshots", vals: Array(NSNAP).fill(old) };
+      toast(`${p.name} is now Per snapshot: this change is for ${state.snaps.names[state.snaps.cur]} only.`);
+    }
+  }
   b.values[sid] = v;
-  const c = b.ctl && b.ctl[sid];
   if (c && c.src === "snapshots") c.vals[state.snaps.cur] = v;
 }
-const CTL_SOURCES = [["", "Fixed"], ["snapshots", "Snapshots"], ["exp1", "EXP 1"], ["exp2", "EXP 2"],
+const CTL_SOURCES = [["", "Fixed"], ["snapshots", "Per snapshot"], ["exp1", "EXP 1"], ["exp2", "EXP 2"],
   ["fs1", "FS1"], ["fs2", "FS2"], ["fs3", "FS3"], ["fs4", "FS4"], ["fs5", "FS5"], ["fs6", "FS6"], ["midi", "MIDI CC"]];
 const SOURCE_NUM = { exp1: 1, exp2: 2, fs1: 3, fs2: 4, fs3: 5, fs4: 6, fs5: 7, fs6: 8, midi: 9, snapshots: 10 };
 // the firmware knob number of a page knob (null: not a firmware knob, so no controller)
@@ -735,7 +782,9 @@ function renderHowto() {
           "drag a block below the line, or click ", el("em", {}, "↓ Path B"), " in its settings."),
         step("Set the knobs:", "click a block to open its settings below the paths. The ", el("em", {}, "DSP"), " meter shows the " +
           "load of both paths together; a block that would take it over 100%, a tenth block (nine places, shared by path A and path B), or a fourth amp or preamp, is refused."),
-        step("Snapshots (optional):", "pick a snapshot and set which blocks are on and the knobs it changes."),
+        step("Snapshots (optional):", "pick a snapshot and set which blocks are on and the knobs it changes. A block's ", el("em", {}, "On/off by"),
+          " row says what turns it on and off: snapshots, a footswitch, a MIDI CC, or any of them together. A knob you change on Snapshot 2, 3 or 4 gets its own value there (the menu under it turns to ",
+          el("em", {}, "Per snapshot"), "); on Snapshot 1 it changes for all of them unless it's already Per snapshot. A NAM block keeps one capture: to change captures between snapshots, use a NAM block for each and switch them on and off."),
         step("Send to unit", "(Chrome or Edge, with HX Edit closed) and pick the slot. Keep 1A a preset you trust. ",
           el("em", {}, "Open from unit"), " brings in a preset that's already there; ", el("em", {}, "Save"), " and ",
           el("em", {}, "Open"), " keep it as a file on your computer."),
@@ -772,7 +821,14 @@ function renderRecovery() {
     el("a", { class: "panel to-setup", href: WEB, title: "Build and install the firmware; send NAM captures as IRs" },
       "Firmware: setup page →"),
     el("a", { class: "panel to-setup", href: "../groove-editor/", title: "Make drum grooves for Drum Chapel and send them to the unit" },
-      "Grooves: groove editor →"));
+      "Grooves: groove editor →"),
+    el("a", { class: "panel to-setup", href: "../synthguy-editor/", title: "Synth lines for Synth Guy, sent to the unit" },
+      "Synth: Synth Guy editor →"),
+    el("a", { class: "panel to-setup", href: "../bassguy-editor/", title: "Bass lines for Bass Guy, sent to the unit" },
+      "Bass: Bass Guy editor →"),
+    el("a", { class: "panel to-setup", href: "../audition/", title: "Try TONE3000 captures on the unit while you play" },
+      "Captures: NAM audition →"),
+    el("a", { class: "panel to-setup", href: WEB + "guide/", title: "How to use everything, with worked examples" }, "Guide →"));
 }
 
 // ---------- the disclaimer at the foot of the page (the README's Disclaimer, short) ----------
@@ -781,6 +837,7 @@ function renderDisclaimer() {
     el("p", {}, el("strong", {}, "Disclaimer. "), 'Provided “as is”, without warranty of any kind. Using this page and sending presets to your unit is entirely your own decision and your own responsibility; back up first. To the fullest extent permitted by law, the author accepts no liability for any loss or damage, including to your HX Effects or other equipment, your presets, IRs or settings, your hearing, or your warranty.' +
       " If you don't accept this, don't use this page. GPL-3.0 sections 15 and 16 (no warranty, limitation of liability) also apply."),
     el("p", {}, "Unofficial: not affiliated with, endorsed or supported by Line 6 or Yamaha Guitar Group. ",
+      "By ", el("a", { href: "https://github.com/scottlynn73" }, "scottlynn73"), ". ",
       el("a", { href: "https://github.com/scottlynn73/hx-effects-nam-lite" }, "Source"), " (GPL-3.0-or-later)."));
 }
 
@@ -814,7 +871,7 @@ function renderHeader() {
     el("label", { class: "fw-pick", title: "Real gear names (Mandarin Rocker as OrangeRockerverb), as every build shows them (from the setup page or build.py). Untick for an image without them. Presets are the same either way." },
       el("input", { type: "checkbox", id: "realNames", checked: !!ui.realNames,
         onchange: e => { ui.realNames = e.target.checked; save(); setModels(state.build); render(); } }), "Real names"),
-    el("label", { class: "fw-pick", title: "Every build (setup page or build.py) has nocaseguy's faster DSP code and charges 478 blocks less (most amps, preamps, cabs and drives, and many effects): count the same here, so presets that fit aren't refused. Untick for stock firmware or an older image." },
+    el("label", { class: "fw-pick", title: "Every build (setup page or build.py) has nocaseguy's faster DSP code and charges 477 blocks less (most amps, preamps, cabs and drives, and many effects): count the same here, so presets that fit aren't refused. Untick for stock firmware or an older image." },
       el("input", { type: "checkbox", id: "fairCosts", checked: !!ui.fairCosts,
         onchange: e => { ui.fairCosts = e.target.checked; save(); setModels(state.build); render(); } }), "Lower charges"),
     el("div", { class: "spacer" }),
@@ -842,6 +899,11 @@ function renderToolbar() {
     el("label", { class: "visually-hidden", for: "snapName" }, "Snapshot name"),
     el("input", { id: "snapName", class: "mini", maxlength: "10", value: sn.names[sn.cur], spellcheck: "false", title: "Rename this snapshot",
       oninput: e => { sn.names[sn.cur] = e.target.value; save(); }, onchange: () => render() }),
+    el("button", { class: "btn small", onclick: snapshotGuide, title: "A worked example, with a preset you can send to the unit" }, "How snapshots work"),
+    el("button", { class: "btn small", onclick: () => commandCenter(), title: "Footswitch, Instant and pedal commands: snapshots, presets, MIDI, hotkeys, looper" },
+      "Command Center" + (state.cmds && state.cmds.length ? ` (${state.cmds.length})` : "")),
+    el("span", { class: "snap-latch", title: "Without it, the snapshot footswitches don't stay on the snapshot you pick" },
+      "On the unit: set snapshots to latching in Global Settings."),
     el("div", { class: "dsp", title: "Estimated from each model's load; both paths share the one DSP" +
         (pl.swap ? `. Includes ${pl.swap}% for copying ${pl.overlays} overlay effects in on every cycle (${OVERLAY_SWAP}% each with two or more)` : "") },
       el("span", { class: "label-xs" }, "DSP"),
@@ -877,6 +939,7 @@ function renderChain() {
     el("div", { class: "flow-foot" },
       el("span", { class: blockCount() >= BLOCK_LIMIT ? "over" : null, title: "The unit runs at most nine blocks per preset, path A and path B together" },
         `${blockCount()}/${BLOCK_LIMIT} blocks`),
+      blockCount() ? el("button", { class: "btn small danger", title: "Take every block out; snapshot names, commands and routing stay", onclick: clearBlocks }, "Clear all blocks") : null,
       el("span", {}, pathB ? "Path B (lower) runs in parallel:" : "Drag a block below the line (or ↓ Path B in its settings) for a parallel path B:"),
       el("label", {}, "Split", splitSel), el("label", {}, "Merge", mergeSel),
       el("span", { class: "spacer" }),
@@ -1029,7 +1092,9 @@ function renderEditor() {
   const where = `${row ? "Path B" : "Path A"} · slot ${slot + 1}`;
   const panel = el("section", { class: "panel editor", "aria-label": "Block editor" });
   if (!b) {
-    panel.append(el("h2", {}, where), el("div", { class: "hint" },
+    panel.append(el("h2", {}, where),
+      ui.clip && byId[ui.clip.model] ? el("p", {}, el("button", { class: "btn small", title: "Ctrl/Cmd-V", onclick: pasteHere }, `Paste ${byId[ui.clip.model].name} here`)) : "",
+      el("div", { class: "hint" },
       el("p", {}, "Empty slot. Pick a model on the left to put it here."),
       el("p", {}, "Drag blocks to move them; drop one below the line to put it on path B. Double-click a block to bypass it. ", el("kbd", {}, "Delete"), " removes the selected block; ← → move around, ↓ ↑ move the selected block between the paths."),
       el("p", {}, "When you're done, Send to unit writes it straight to a preset slot over USB (Chrome or Edge, HX Edit closed). Save keeps everything in a file.")));
@@ -1051,22 +1116,26 @@ function renderEditor() {
     onclick: () => moveBlock(row, slot, 1 - row, slot) }, row ? "↑ Path A" : "↓ Path B"));
   head.append(
     el("button", { class: "btn small", title: "Back to the model's defaults", onclick: () => { state.rows[row][slot] = { ...newBlock(m), enabled: b.enabled, stereo: b.stereo, fs: b.fs, snap: b.snap, snapBypass: b.snapBypass, midiCC: b.midiCC }; render(); } }, "Reset"),
+    el("button", { class: "btn small", title: "Copy this block (Ctrl/Cmd-C), to paste in another place or preset", onclick: copySelected }, "Copy"),
+    ui.clip ? el("button", { class: "btn small", title: `Replace this block with the copied ${byId[ui.clip.model] ? byId[ui.clip.model].name : "block"} (Ctrl/Cmd-V)`, onclick: pasteHere }, "Paste") : null,
     el("button", { class: "btn small danger", onclick: () => removeSelected() }, "Remove"),
     el("button", { class: "power", "aria-pressed": b.enabled ? "true" : "false", "aria-label": b.enabled ? "On" : "Bypassed",
       title: (b.enabled ? "On" : "Bypassed") + (b.snapBypass === false ? " (in every snapshot)" : ` in ${state.snaps.names[state.snaps.cur]}`),
       onclick: () => toggleOn(b) }, powerIcon()));
   panel.append(head);
+  // what turns the block on and off: snapshots, a footswitch, a MIDI CC (any of them, together)
   panel.append(el("div", { class: "ed-opts" },
-    el("label", { for: "fsSel" }, "Bypass footswitch",
-      el("select", { id: "fsSel", onchange: e => { b.fs = +e.target.value || null; render(); } },
-        [0, 1, 2, 3, 4, 5, 6].map(n => el("option", { value: n, selected: (b.fs || 0) === n }, n ? `FS${n}` : "None")))),
-    el("label", { for: "midiBypass" }, "MIDI bypass CC",
-      el("input", { id: "midiBypass", class: "mini", type: "number", min: 0, max: 127, placeholder: "off", value: b.midiCC ?? "",
-        oninput: e => { const v = e.target.value; b.midiCC = v === "" ? null : Math.max(0, Math.min(127, Math.round(+v))); save(); } })),
+    el("span", { class: "ed-opts-h" }, "On/off by"),
     el("button", { class: "pill", "aria-pressed": b.snapBypass !== false ? "true" : "false",
       title: "On: snapshots switch this block on and off. Off: it stays as it is when you change snapshot.",
       onclick: () => { b.snapBypass = b.snapBypass === false; if (b.snapBypass === false) b.snap = Array(NSNAP).fill(!!b.enabled); render(); } },
-      b.snapBypass !== false ? "Snapshots switch it" : "Same in all snapshots")));
+      b.snapBypass !== false ? "Snapshots: yes" : "Snapshots: no (same in all)"),
+    el("label", { for: "fsSel" }, "Footswitch",
+      el("select", { id: "fsSel", onchange: e => { b.fs = +e.target.value || null; render(); } },
+        [0, 1, 2, 3, 4, 5, 6].map(n => el("option", { value: n, selected: (b.fs || 0) === n }, n ? `FS${n}` : "None")))),
+    el("label", { for: "midiBypass" }, "MIDI CC",
+      el("input", { id: "midiBypass", class: "mini", type: "number", min: 0, max: 127, placeholder: "off", value: b.midiCC ?? "",
+        oninput: e => { const v = e.target.value; b.midiCC = v === "" ? null : Math.max(0, Math.min(127, Math.round(+v))); save(); } }))));
   let params = m.params.filter(p => !p.symbolicID.match(/^@(enabled|stereo)$/) && (b.stereo || !p["stereo-only"]));
   if (isShortLooper(b)) {
     const keep = looperKnobs(b);
@@ -1144,7 +1213,7 @@ function renderParam(b, p) {
   const cell = (...kids) => el("div", { class: "param" }, lbl, ...kids, renderCtl(b, p, id));
   if (p.displayType === "dynamicList") {
     const irs = ui.irs;
-    const name = n => irs ? (irs[n] ? `${n}  ${irs[n]}` : `${n}  (empty)`) : `IR ${n}`;
+    const name = n => irs ? (irs[n] ? `${n}  ${irs[n]}` : `${n}  (empty)`) : isNamModel(b, p) ? String(n) : `IR ${n}`;
     return cell(
       el("select", { id, class: irs && !irs[v] ? "ir-empty" : "", onchange: e => { putValue(b, p.symbolicID, +e.target.value); render(); } },
         Array.from({ length: p.max - p.min + 1 }, (_, i) => el("option", { value: p.min + i, selected: p.min + i === v }, name(p.min + i)))),
@@ -1169,6 +1238,9 @@ function renderParam(b, p) {
 function renderCtl(b, p, id) {
   if (isShortLooper(b)) return null;
   if (!byId[b.model] || fwKnobIndex(b, p) == null) return null;
+  // NAM's Model: no controller. Set by a controller (Snapshots), the unit changes the slot number but doesn't load the
+  // capture (preset 2B, 2026-12-20): snapshots switch NAM blocks on and off instead
+  if (isNamModel(b, p)) return null;
   const sid = p.symbolicID, c = b.ctl && b.ctl[sid];
   const isBool = p.valueType === 2;
   const cur = () => b.values[sid] ?? paramDefault(p, b.stereo);
@@ -1254,6 +1326,37 @@ function setBuild(key) {
   if (lost) toast(`${lost} block${lost > 1 ? "s" : ""} removed: not in the ${BUILDS[key]}.`);
   render();
 }
+// Copy / paste a block: the clipboard lives in the page (ui.clip) so a block can go to another preset too. A pasted
+// block keeps its model, knobs, mono/stereo, snapshot on/off and knob controllers, but not its footswitch or MIDI CC
+// (two blocks would then switch together without being asked to).
+function copySelected() {
+  if (state.sel.flow) return;
+  const b = state.rows[state.sel.row][state.sel.slot];
+  if (!b) { toast("Select a block to copy."); return; }
+  ui.clip = JSON.parse(JSON.stringify(b));
+  toast(`Copied ${byId[b.model] ? byId[b.model].name : "the block"}. Select a place and Paste.`);
+  render();
+}
+function pasteHere() {
+  if (state.sel.flow || !ui.clip) return;
+  const { row, slot } = state.sel, m = byId[ui.clip.model];
+  if (!m) { toast(`The copied block isn't in the ${BUILDS[state.build]}.`); return; }
+  const b = JSON.parse(JSON.stringify(ui.clip));
+  delete b.fs; delete b.midiCC;
+  const old = state.rows[row][slot];
+  if (old && !confirm(`Replace ${byId[old.model] ? byId[old.model].name : "this block"} with the copied ${m.name}?`)) return;
+  const why = fitProblem(b, row, slot);
+  if (why) { toast(why); return; }
+  b.enabled = b.snapBypass === false ? !!b.enabled : snapOf(b)[state.snaps.cur];
+  changePathB(() => { state.rows[row][slot] = b; });
+  render();
+  toast(`Pasted ${m.name}${ui.clip.fs || ui.clip.midiCC != null ? " (without its footswitch / MIDI CC)" : ""}.`);
+}
+function clearBlocks() {
+  if (!confirm("Take every block out of the preset? Snapshot names, commands and routing stay.")) return;
+  state.rows = emptyRows(2); state.sel = { row: 0, slot: 0 };
+  render();
+}
 function removeSelected() {
   if (state.sel.flow) return;
   const { row, slot } = state.sel;
@@ -1326,10 +1429,261 @@ function setStereo(b, stereo) {
   }
   render();
 }
+function emptyEditor() {
+  state.rows = emptyRows(dev().rows); state.split = 1; state.merge = 10; state.snaps = defaultSnaps(); state.splitBlock = defaultFlow("split"); state.mergeBlock = defaultFlow("merge"); state.cmds = []; state.sel = { row: 0, slot: 0 }; state.unitSlot = null;
+}
 function clearAll() {
-  if (!state.rows.flat().some(Boolean) || confirm("Clear all blocks?")) {
-    state.rows = emptyRows(dev().rows); state.split = 1; state.merge = 10; state.snaps = defaultSnaps(); state.splitBlock = defaultFlow("split"); state.mergeBlock = defaultFlow("merge"); state.sel = { row: 0, slot: 0 }; state.unitSlot = null; render();
+  if (!state.rows.flat().some(Boolean) || confirm("Clear all blocks?")) { emptyEditor(); render(); }
+}
+
+// ---------- the snapshots guide: a worked example (snapshot-example.json, pictures in guide/) ----------
+// Opens the example in the editor, on the build the page is set to. False if the person keeps what they have.
+async function openExample() {
+  const dirty = state.rows.flat().some(Boolean) && editorSig() !== ui.cleanSig;
+  if (dirty && !confirm("Open the snapshot example? What's in the editor now hasn't been sent or saved and will be replaced.")) return false;
+  let j;
+  try { j = await (await fetch("snapshot-example.json", { cache: "no-cache" })).json(); }
+  catch (e) { toast("Couldn't load the example: " + e.message); return false; }
+  const build = state.build;
+  if (!adoptState({ ...j.state, build })) { toast("The example can't be read."); return false; }
+  // NAM A2 Lite isn't in the stock firmware: there its model id is Regal Bass DI
+  if (state.rows[0].filter(b => b && byId[b.model] && byId[b.model].name === "NAM A2 Lite").length !== 2) {
+    toast(`The example needs NAM A2 Lite, which the ${BUILDS[build]} doesn't have.`); emptyEditor(); render(); return false;
   }
+  state.unitSlot = undefined;
+  setSnapshot(0);
+  ui.cleanSig = editorSig();
+  return true;
+}
+// ---------- Command Center (docs/hxedit-preset-format.md, "Command Center (section 2)") ----------
+// Sources in the unit's order; a command's type is the preset's, its 7 values are per snapshot (value 0 is "Command"
+// itself). Types, setting kinds, ranges and option lists are the HX Effects 3.80 firmware's own tables; "checked" marks
+// the ones a preset saved on the unit has confirmed (2C, 2026-12-21).
+const CC_SOURCES = ["Instant 1", "Instant 2", "Instant 3", "Instant 4", "Instant 5", "Instant 6",
+  "Footswitch 1", "Footswitch 2", "Footswitch 3", "Footswitch 4", "Footswitch 5", "Footswitch 6", "EXP 1", "EXP 2"];
+const ccSrcKind = s => s < 6 ? "instant" : s < 12 ? "fs" : "exp";
+const noteName = v => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][v % 12] + (Math.floor(v / 12) - 1);
+const range = (lo, hi, f = String) => Array.from({ length: hi - lo + 1 }, (_, i) => f(lo + i));
+const LOOPER_FN = ["None", "Play", "Stop", "Play/Stop", "Record", "Overdub", "Rec/Overdub", "Play Once", "Reverse", "Forward",
+  "Rev/Fwd", "Half Speed", "Full Speed", "Toggle Speed", "Undo"];
+const HOTKEYS = ["None", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Enter", "Esc",
+  "Backspace", "Tab", "Space", "-", "=", "[", "]", "\\", "Non-US #", ";", "'", "`", ",", ".", "/", "Caps Lock", "F1", "F2",
+  "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Print Screen", "Scroll Lock", "Pause", "Insert", "Home",
+  "Page Up", "Delete", "End", "Page Down", "Right Arrow", "Left Arrow", "Down Arrow", "Up Arrow", "Num Lock", "Kpd /",
+  "Kpd *", "Kpd -", "Kpd +", "Kpd Enter", "Kpd 1", "Kpd 2", "Kpd 3", "Kpd 4", "Kpd 5", "Kpd 6", "Kpd 7", "Kpd 8", "Kpd 9",
+  "Kpd 0", "Kpd .", "Non-US \\", "App", "Power"];
+// a setting: [name, default, labels (one per value from 0) or [min, max]]
+const CC_SET = {
+  ch: ["MIDI Ch", 0, ["Base", ...range(1, 16)]], cc: ["CC #", 0, [0, 127]], val: ["Value", 0, [0, 127]],
+  min: ["Min Value", 0, [0, 127]], max: ["Max Value", 127, [0, 127]], dim: ["Dim Value", 0, [0, 127]], lit: ["Lit Value", 127, [0, 127]],
+  type: ["Type", 0, ["Latching", "Momentary"]], cc00: ["Bank CC00", 0, [0, 128]], cc32: ["Bank CC32", 0, [0, 128]],
+  prog: ["Program", 0, [0, 128]], note: ["Note", 48, range(0, 127, noteName)], vel: ["Velocity", 100, [0, 127]],
+  noteoff: ["Note Off", 1, ["Latching", "Momentary"]], mmc: ["Message", 0, ["Stop", "Play", "Forward", "Rewind", "Pause", "Record", "Punch In", "Punch Out"]],
+  amp: ["Select", 0, ["1 (Tip)", "1 (Ring)", "2 (Tip)", "2 (Ring)", "1 (Tip+Ring)", "2 (Tip+Ring)"]],
+  mod: ["Modifier", 0, ["None", "Shift", "Alt", "Ctrl", "Mac/PC"]], key: ["Keystroke", 0, HOTKEYS],
+  preset: ["Preset", 0, ["Next", "Previous", ...range(0, 127, n => `${String(Math.floor(n / 4) + 1).padStart(2, "0")}${"ABCD"[n % 4]}`)]],
+  behav: ["Behavior", 0, ["Press / Release", "Press / Hold"]],
+  snapP: ["Press", 1, ["None", "Next", "Previous", "Snapshot 1", "Snapshot 2", "Snapshot 3", "Snapshot 4"]],
+  snapR: ["Release / Hold", 0, ["None", "Next", "Previous", "Snapshot 1", "Snapshot 2", "Snapshot 3", "Snapshot 4"]],
+  loopP: ["Press", 1, LOOPER_FN], loopR: ["Release / Hold", 0, LOOPER_FN], loopF: ["Function", 1, LOOPER_FN],
+  wait: ["Wait Time", 0, range(0, 20, n => `${n * 50} ms`)],
+};
+const CC_TYPES = {
+  1: { name: "MIDI CC", src: "fs", sets: ["ch", "cc", "val"], checked: true },
+  2: { name: "CC Toggle", src: "fs", sets: ["ch", "cc", "dim", "lit", "type"], checked: true },
+  4: { name: "Bank/Program", src: "fs", sets: ["ch", "cc00", "cc32", "prog"] },
+  5: { name: "Note On", src: "fs", sets: ["ch", "note", "vel", "noteoff"] },
+  6: { name: "MMC", src: "fs", sets: ["mmc"] },
+  7: { name: "Ext Amp", src: "fs", sets: ["amp", "type"] },
+  12: { name: "Hotkey", src: "fs", sets: ["mod", "mod", "mod", "key", "type"], checked: true },
+  14: { name: "HX Preset", src: "fs", sets: ["preset"], checked: true },
+  15: { name: "HX Snapshot", src: "fs", sets: ["behav", "snapP", "snapR"], checked: true },
+  16: { name: "HX Looper", src: "fs", sets: ["behav", "loopP", "loopR"] },
+  18: { name: "MIDI CC", src: "instant", sets: ["ch", "cc", "val", "wait"], checked: true },
+  19: { name: "Bank/Program", src: "instant", sets: ["ch", "cc00", "cc32", "prog", "wait"] },
+  20: { name: "MMC", src: "instant", sets: ["mmc", "wait"] },
+  13: { name: "Hotkey", src: "instant", sets: ["mod", "mod", "mod", "key", "wait"], checked: true },
+  17: { name: "HX Looper", src: "instant", sets: ["loopF", "wait"] },
+  3: { name: "MIDI CC", src: "exp", sets: ["ch", "cc", "min", "max"] },
+};
+function ccDefaults(type) {
+  const v = Array(7).fill(0);
+  CC_TYPES[type].sets.forEach((k, i) => { v[i + 1] = CC_SET[k][1]; });
+  if (type === 15) { v[2] = 3; v[3] = 3; }   // Snapshot 1 on press and release: switches on every press (see SNAP_NOTE)
+  return ccFix(type, v);
+}
+// 2D "CC Test", 2026-12-21: the unit lights and dims a Snapshot command's switch on alternate presses; a press that
+// dims it ran Release (None: nothing), and every snapshot change relit the switches, so Press alone took two presses.
+const SNAP_NOTE = "Set Release to the same snapshot as Press: the unit runs Press and Release on alternate presses, so with " +
+  "Release on None every other press does nothing.";
+// CC Toggle keeps a 7th value the unit doesn't show: its Dim value, as the unit saved it
+function ccFix(type, v) { if (type === 2) v[6] = v[3]; return v; }
+const ccOf = src => state.cmds.find(c => c.src === src);
+function ccSet(src, type) {
+  state.cmds = state.cmds.filter(c => c.src !== src);
+  if (type) state.cmds.push({ src, type, vals: Array.from({ length: NSNAP }, () => ccDefaults(type)) });
+  state.cmds.sort((a, b) => a.src - b.src);
+  save();
+}
+// examples: each replaces the commands on the switches it uses
+const snapCmd = (press, rel = 0, behav = 0) => ({ type: 15, v: [0, behav, press, rel, 0, 0, 0] });
+const CC_EXAMPLES = [
+  { name: "4 snapshots + 2 effects", what: "Footswitches 1-4 pick Snapshots 1-4 on every press; 5 and 6 are left for effects (tested on a unit).",
+    cmds: { 6: snapCmd(3, 3), 7: snapCmd(4, 4), 8: snapCmd(5, 5), 9: snapCmd(6, 6) } },
+  { name: "Snapshot up / down", what: "Footswitch 1 goes to the next snapshot, Footswitch 4 to the previous; 2, 3, 5 and 6 stay free for effects (not yet checked on a unit).",
+    cmds: { 6: snapCmd(1, 1), 9: snapCmd(2, 2) } },
+  { name: "Two snapshots on one switch", what: "Footswitch 1: tap for Snapshot 1, hold for Snapshot 2 (Press / Hold: not yet checked on a unit).",
+    cmds: { 6: snapCmd(3, 4, 1) } },
+  { name: "Amp channel over MIDI", what: "Footswitch 6 sends CC 20 on MIDI channel 1: 0 when dim, 127 when lit, latching.",
+    cmds: { 11: { type: 2, v: [0, 1, 20, 0, 127, 0, 0] } } },
+  { name: "MIDI CC when the preset loads", what: "Instant 1 sends CC 7 = 100 on the base MIDI channel whenever the preset or a snapshot loads (set another value per snapshot if you like).",
+    cmds: { 0: { type: 18, v: [0, 0, 7, 100, 0, 0, 0] } } },
+];
+function applyCcExample(ex) {
+  const fsBlocks = Object.keys(ex.cmds).map(Number).filter(s => s >= 6 && s <= 11 && state.rows.flat().some(b => b && b.fs === s - 5));
+  if (fsBlocks.length && !confirm(`${fsBlocks.map(s => CC_SOURCES[s]).join(", ")} ${fsBlocks.length > 1 ? "have" : "has"} a block on it. ` +
+      "Take the block off that switch so the command can have it?")) return false;
+  for (const s of fsBlocks) state.rows.flat().forEach(b => { if (b && b.fs === s - 5) b.fs = 0; });
+  for (const [s, c] of Object.entries(ex.cmds)) {
+    state.cmds = state.cmds.filter(x => x.src !== +s);
+    state.cmds.push({ src: +s, type: c.type, vals: Array.from({ length: NSNAP }, () => ccFix(c.type, c.v.slice())) });
+  }
+  state.cmds.sort((a, b) => a.src - b.src);
+  save();
+  return true;
+}
+function commandCenter(startSrc) {
+  const dlg = el("dialog", { class: "unit wide guide cc" });
+  let sel = startSrc ?? (state.cmds[0] ? state.cmds[0].src : 6);
+  const body = el("div");
+  const draw = () => {
+    const cur = state.snaps.cur, c = ccOf(sel), kind = ccSrcKind(sel);
+    const blockOn = kind === "fs" && state.rows.flat().filter(b => b && b.fs === sel - 5).map(b => byId[b.model] ? byId[b.model].name : b.model);
+    const tile = s => {
+      const x = ccOf(s), blk = ccSrcKind(s) === "fs" && state.rows.flat().find(b => b && b.fs === s - 5);
+      return el("button", { class: "cc-src" + (s === sel ? " sel" : "") + (x ? " has" : ""), onclick: () => { sel = s; draw(); } },
+        el("span", { class: "cc-src-n" }, CC_SOURCES[s].replace("Footswitch", "FS")),
+        el("span", { class: "cc-src-t" }, x ? CC_TYPES[x.type] ? CC_TYPES[x.type].name : `type ${x.type}` : blk ? (byId[blk.model] || {}).name || "block" : "—"));
+    };
+    const types = Object.entries(CC_TYPES).filter(([, t]) => t.src === kind);
+    const settings = [];
+    if (c && CC_TYPES[c.type]) {
+      CC_TYPES[c.type].sets.forEach((k, i) => {
+        const [nm, , spec] = CC_SET[k], slot = i + 1, v = c.vals[cur][slot];
+        const label = k === "mod" ? `Modifier ${CC_TYPES[c.type].sets.slice(0, i + 1).filter(x => x === "mod").length}` : nm;
+        const set = x => { c.vals[cur][slot] = x; ccFix(c.type, c.vals[cur]); save(); draw(); };
+        const input = typeof spec[0] === "string"
+          ? el("select", { onchange: e => set(+e.target.value) }, spec.map((t, j) => el("option", { value: j, selected: j === v }, t)))
+          : el("input", { type: "number", min: spec[0], max: spec[1], value: v, class: "mini",
+              onchange: e => set(Math.max(spec[0], Math.min(spec[1], Math.round(+e.target.value || 0)))) });
+        settings.push(el("label", { class: "cc-set" }, el("span", {}, label), input));
+      });
+    }
+    body.replaceChildren(...[
+      el("p", {}, "Commands are stored with the preset: footswitches 1-6 (in Stomp mode), Instant 1-6 (sent when the preset or a " +
+        "snapshot loads) and the expression pedals. Each snapshot keeps its own settings for every command, as on the unit."),
+      el("div", { class: "row-btns", style: "justify-content:flex-start;margin:0 0 8px" },
+        el("span", { class: "label-xs" }, "Editing"),
+        el("div", { class: "seg" }, state.snaps.names.map((n, k) => el("button", { "aria-pressed": k === cur ? "true" : "false",
+          onclick: () => { setSnapshot(k); draw(); } }, n || `Snapshot ${k + 1}`))),
+        el("button", { class: "btn small", disabled: !state.cmds.length, title: "Every command's settings on this snapshot go to the other three",
+          onclick: () => { for (const x of state.cmds) x.vals = x.vals.map(() => x.vals[cur].slice()); save(); draw();
+            toast(`Copied ${state.snaps.names[cur]}'s command settings to the other snapshots.`); } },
+          `Copy ${state.snaps.names[cur] || "this snapshot"} to the others`)),
+      el("div", { class: "cc-grid" }, [0, 1, 2, 3, 4, 5].map(tile)),
+      el("div", { class: "cc-grid" }, [6, 7, 8, 9, 10, 11].map(tile)),
+      el("div", { class: "cc-grid" }, [12, 13].map(tile)),
+      el("h3", {}, CC_SOURCES[sel]),
+      blockOn && blockOn.length && !c ? el("p", { class: "snap-latch" }, `${blockOn.join(", ")} ${blockOn.length > 1 ? "are" : "is"} on this switch. ` +
+        "The unit wants a command on a switch of its own: choosing one takes the block off it.") : null,
+      el("label", { class: "cc-set" }, el("span", {}, "Command"),
+        el("select", { onchange: e => {
+            const t = +e.target.value;
+            if (t && blockOn && blockOn.length) state.rows.flat().forEach(b => { if (b && b.fs === sel - 5) b.fs = 0; });
+            ccSet(sel, t); render(); draw(); } },
+          el("option", { value: 0, selected: !c }, "None"),
+          types.map(([id, t]) => el("option", { value: id, selected: c && c.type === +id }, t.name + (t.checked ? "" : " (not yet checked on a unit)"))))),
+      el("div", { class: "cc-sets" }, settings),
+      c && c.type === 15 && c.vals[cur][1] === 0 && c.vals[cur][3] !== c.vals[cur][2] ? el("p", { class: "snap-latch" }, SNAP_NOTE) : null,
+      kind === "fs" ? el("p", { class: "snap-latch" }, "Footswitch commands work in Stomp mode. To use FS1 and FS4 for commands, set Global " +
+        "Settings › Footswitches › Stomp Mode Switches to 6 Swtch.") : null,
+      el("h3", {}, "Examples"),
+      el("div", { class: "cc-ex" }, CC_EXAMPLES.map(ex => el("button", { class: "btn small", title: ex.what,
+        onclick: () => { if (applyCcExample(ex)) { sel = +Object.keys(ex.cmds)[0]; render(); draw(); toast(`${ex.name}: ${ex.what}`); } } }, ex.name))),
+      el("p", { class: "snap-latch" }, "An example sets the same settings in all four snapshots and replaces any command on the switches it uses.")]
+      .filter(Boolean));
+  };
+  dlg.append(el("h2", {}, "Command Center"), body,
+    el("div", { class: "row-btns" },
+      el("button", { class: "btn danger", disabled: false, onclick: () => { if (state.cmds.length && confirm("Remove every command from this preset?")) { state.cmds = []; save(); render(); draw(); } } }, "Clear all"),
+      el("button", { class: "btn primary", onclick: () => dlg.close() }, "Done")));
+  draw();
+  document.body.append(dlg);
+  dlg.addEventListener("close", () => { dlg.remove(); render(); });
+  dlg.showModal();
+}
+
+function snapshotGuide() {
+  const dlg = el("dialog", { class: "unit wide guide" });
+  const fig = (src, cap) => el("figure", {}, el("img", { src: "guide/" + src, alt: cap, loading: "lazy" }), el("figcaption", {}, cap));
+  const close = () => dlg.close();
+  dlg.append(
+    el("h2", {}, "Snapshots: a worked example"),
+    el("p", {}, "A snapshot is one setting of the same preset: which blocks are on, and the value of any knob you choose. " +
+      "Switching snapshots changes them at once, without the gap of changing presets. This example sets up four: " +
+      "a clean amp, a drive amp, the drive amp louder with delay, and the clean amp with delay and a big reverb."),
+    el("div", { class: "callout" }, el("strong", {}, "On the unit first: "),
+      "set snapshots to latching in the unit's Global Settings, or the snapshot footswitches won't stay on the snapshot you pick."),
+
+    el("h3", {}, "1. Put in the blocks"),
+    el("p", {}, "Click a model to put it in the selected place. The example uses four: NAM A2 Lite with capture 1 (a clean amp), " +
+      "a second NAM A2 Lite with capture 2 (a drive amp), Simple Delay and Ganymede."),
+
+    el("h3", {}, "2. Name the snapshots"),
+    el("p", {}, "Click a snapshot in the Snapshot bar and type its name in the box beside it (up to 10 letters): CLEAN, CRUNCH, LEAD, AMBIENT."),
+
+    el("h3", {}, "3. Pick what's on in each snapshot"),
+    el("p", {}, "Click a snapshot, then click a block's power button to switch it on or off for that snapshot only. " +
+      "Lit blocks are on; dashed ones are off. Here's each snapshot of the example:"),
+    el("div", { class: "shots" },
+      fig("snap1.jpg", "CLEAN: clean amp and reverb"),
+      fig("snap2.jpg", "CRUNCH: drive amp and reverb"),
+      fig("snap3.jpg", "LEAD: drive amp, delay and reverb"),
+      fig("snap4.jpg", "AMBIENT: clean amp, delay and more reverb")),
+    el("table", {},
+      el("tr", {}, el("th", {}, ""), ["CLEAN", "CRUNCH", "LEAD", "AMBIENT"].map(n => el("th", {}, n))),
+      [["NAM (capture 1, clean)", "on", "off", "off", "on"], ["NAM (capture 2, drive)", "off", "on", "on", "off"],
+       ["Simple Delay", "off", "off", "on", "on"], ["Ganymede", "on", "on", "on", "on"],
+       ["Ganymede Mix", "20%", "20%", "25%", "60%"], ["Drive amp Ch Vol", "5.0", "5.0", "6.5", "5.0"]]
+        .map(r => el("tr", {}, r.map((c, i) => el(i ? "td" : "th", {}, c))))),
+
+    el("h3", {}, "4. Change knobs for one snapshot"),
+    el("p", {}, "Turn a knob while Snapshot 2, 3 or 4 is selected and it becomes ", el("em", {}, "Per snapshot"),
+      ": the change is for that snapshot only, and the values for all four show under the knob. In the example the drive amp's " +
+      "Ch Vol goes up to 6.5 in LEAD, and Ganymede's Mix goes up in AMBIENT. On Snapshot 1, pick Per snapshot from the menu " +
+      "under the knob first. Set it back to Fixed to use one value everywhere."),
+    fig("block.jpg", "The drive amp in LEAD: on/off by Snapshots, capture 2, and Ch Vol Per snapshot (1: 5.0, 2: 5.0, 3: 6.5, 4: 5.0)"),
+
+    el("h3", {}, "5. On/off by"),
+    el("p", {}, el("em", {}, "Snapshots: yes"), " (the usual) lets each snapshot switch the block. Click it for ",
+      el("em", {}, "Snapshots: no"), " to keep the block the same in every snapshot, for example a block you'd rather switch with a " +
+      "Footswitch or a MIDI CC on that row. Snapshots don't need a footswitch: the unit's own snapshot switching does it."),
+
+    el("h3", {}, "6. Send it and try it"),
+    el("p", {}, "Send to unit writes the preset with its snapshots. On the unit, switch snapshots and listen: CLEAN to CRUNCH " +
+      "changes amp, LEAD is louder with delay, AMBIENT is clean with a long wash."),
+    el("p", {}, "To check the unit behaves as described, send this example. It uses the NAM captures in IR slots 1 and 2, " +
+      "so load a clean capture into slot 1 and a drive capture into slot 2 first (or change the Model menus after opening it)."),
+
+    el("div", { class: "row-btns" },
+      el("button", { class: "btn", onclick: close }, "Close"),
+      el("button", { class: "btn", onclick: async () => { if (await openExample()) { close(); toast("Opened the snapshot example: click the snapshots to see each one."); } } },
+        "Open the example"),
+      el("button", { class: "btn primary", onclick: async () => { if (await openExample()) { close(); unitDialog(); } } },
+        "Send the example to the unit")));
+  document.body.append(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  dlg.showModal();
 }
 
 // ---------- .hlx export / import (HX Edit's preset files) ----------
@@ -1502,7 +1856,7 @@ function buildSpec() {
     else states[blk.pos] = snapOf(b).map(Boolean);
     for (const [sid, c] of Object.entries(b.ctl || {})) {
       const p = m.params.find(q => q.symbolicID === sid), knob = p && fwKnobIndex(b, p);
-      if (knob == null) continue;
+      if (knob == null || isNamModel(b, p)) continue;             // NAM's Model takes no controller (renderCtl)
       if (c.src === "snapshots") knobs.push({ pos: blk.pos, knob, values: c.vals.slice() });
       else {
         const ctl = { pos: blk.pos, knob, source: c.src, min: c.min, max: c.max, label: p.name.slice(0, 16) };
@@ -1513,8 +1867,14 @@ function buildSpec() {
     blocks.push(blk);
   }));
   const snapshots = { current: state.snaps.cur + 1, names: state.snaps.names.map((n, k) => (n || `SNAPSHOT ${k + 1}`).slice(0, 10)), states, knobs };
+  const commands = (state.cmds || []).filter(c => c.type).map(c => ({ source: c.src, type: c.type, values: c.vals.map(v => v.slice()) }));
+  for (const c of commands) {
+    const f = c.source - 5;
+    if (f >= 1 && f <= 6 && (blocks.some(b => b.footswitch === f) || controls.some(k => k.source === "fs" + f)))
+      problems.push(`Footswitch ${f} has a block or knob and a Command Center command: the unit wants a command on a switch of its own`);
+  }
   return { spec: { name: state.name || "New Preset", split: state.split, merge: state.merge,
-    split_values: flowValues("split"), merge_values: flowValues("merge"), blocks, snapshots, controls }, problems };
+    split_values: flowValues("split"), merge_values: flowValues("merge"), blocks, snapshots, controls, commands }, problems };
 }
 function loadFromBlob(blob) {
   const body = PRESET.parse(blob).body, t = fwTable(), byPid = {};
@@ -1559,6 +1919,7 @@ function loadFromBlob(blob) {
     const ki = c[6] && c[6][29], p = ki != null && params[ki] && pageKnob(m, params[ki][0]);
     if (!p) return;
     const conv = x => typeof x === "boolean" ? x : (p.valueType === 0 ? Math.round(x) : x);
+    if (isNamModel(b, p)) return;                                 // NAM's Model takes no controller (renderCtl)
     b.ctl ||= {};
     if (src === 10) {
       const vals = snaps.slice(0, NSNAP).map(sn => { const sl = (sn[2] || []).find(x => x && x[1] === e[0]); return conv(sl ? sl[2] : b.values[p.symbolicID]); });
@@ -1571,6 +1932,16 @@ function loadFromBlob(blob) {
   const txt = x => (x instanceof Uint8Array ? new TextDecoder().decode(x) : x && x.bytes ? new TextDecoder().decode(x.bytes) : String(x ?? "")).replace(/\0[\s\S]*$/, "");
   state.snaps = { names: Array.from({ length: NSNAP }, (_, k) => (snaps[k] && txt(snaps[k][4])) || `SNAPSHOT ${k + 1}`), cur: Math.min(NSNAP - 1, cur) };
   state.rows = rows;
+  state.cmds = [];
+  const sec = body[2], plainNum = x => (x && typeof x === "object" && "v" in x) ? x.v : x;
+  if (sec && Array.isArray(sec[0]) && snaps[0] && Array.isArray(snaps[0][1]))
+    for (const e of snaps[0][1]) {
+      const src = e && e[0];
+      if (!(src >= 0 && src < CC_SOURCES.length) || !sec[0][src]) continue;
+      const vals = snaps.slice(0, NSNAP).map(sn => { const x = (sn[1] || []).find(y => y && y[0] === src); return (x ? x[2] : sec[1][src]).map(v => Math.round(+plainNum(v) || 0)); });
+      while (vals.length < NSNAP) vals.push(vals[0].slice());
+      state.cmds.push({ src, type: +plainNum(sec[0][src]), vals });
+    }
   const sp = body[0][22][11], mg = body[0][22][21];
   const where = (x, k) => x && x[20] && x[20][k] && x[20][k][13];
   state.split = Math.min(SLOTS, Math.max(1, where(sp, 15) || 1));
@@ -1606,7 +1977,7 @@ async function loadIrList() {
 const slotLabel = n => `${Math.floor(n / 4) + 1}${"ABCD"[n % 4]}`;
 const unitSession = fn => FLASHER.irSession({ usb: navigator.usb, log: () => {} }, fn);
 // what the editor holds, to tell whether opening another preset would lose changes
-const editorSig = () => JSON.stringify([state.name, state.build, state.rows, state.snaps, state.split, state.merge, state.splitBlock, state.mergeBlock]);
+const editorSig = () => JSON.stringify([state.name, state.build, state.rows, state.snaps, state.split, state.merge, state.splitBlock, state.mergeBlock, state.cmds]);
 
 // ---------- the unit's presets: click one and the unit switches to it, and the editor opens it ----------
 async function unitPresets() {
@@ -1618,11 +1989,15 @@ async function unitPresets() {
   const grid = el("div", { class: "unit-presets" }, el("p", {}, "Connecting…"));
   const switchUnit = el("input", { type: "checkbox", id: "switchUnit", checked: ui.switchUnit !== false,
     onchange: e => { ui.switchUnit = e.target.checked; } });
+  // Copy a preset: the slot clicks pick the preset, then the slot it goes to (copyFrom: null off, -1 picking the preset)
+  let copyFrom = null;
+  const copyHint = el("p", { class: "copy-hint" });
+  const copyBtn = el("button", { class: "btn", onclick: () => { copyFrom = copyFrom === null ? -1 : null; draw(); } });
   dlg.append(el("h2", {}, "Presets on the HX Effects"),
     el("p", {}, "Click a preset to open it here. Quit HX Edit and Line 6 Updater first: they hold the USB connection."),
     el("p", {}, switchUnit, el("label", { for: "switchUnit" }, " Switch the unit to it too")),
-    grid, log,
-    el("div", { class: "row-btns" }, el("button", { class: "btn", onclick: () => dlg.close() }, "Close")));
+    copyHint, grid, log,
+    el("div", { class: "row-btns" }, copyBtn, el("button", { class: "btn", onclick: () => dlg.close() }, "Close")));
   document.body.append(dlg);
   dlg.addEventListener("close", () => dlg.remove());
   dlg.showModal();
@@ -1638,21 +2013,71 @@ async function unitPresets() {
   const names = new Map(list.map(p => [p.index, p.name]));
   const draw = () => {
     grid.classList.toggle("busy", busy);
+    copyBtn.textContent = copyFrom === null ? "Copy a preset…" : "Cancel copy";
+    copyBtn.disabled = busy;
+    copyHint.textContent = copyFrom === null ? "" : copyFrom < 0 ? "Copy: click the preset to copy."
+      : `Copy ${slotLabel(copyFrom)} "${names.get(copyFrom)}": now click the slot to copy it into.`;
+    copyHint.hidden = copyFrom === null;
     const banks = [];
     for (let b = 0; b * 4 < Math.max(128, list.length); b++) {
       banks.push(el("div", { class: "bank" }, el("span", { class: "bn" }, String(b + 1)), [0, 1, 2, 3].map(k => {
         const n = b * 4 + k, nm = names.get(n), empty = !nm || nm === "New Preset";
-        return el("button", { class: "slot" + (empty ? " empty" : "") + (n === cur ? " cur" : ""), disabled: empty || busy,
-          title: empty ? `${slotLabel(n)}: empty` : `${slotLabel(n)} ${nm}` + (n === cur ? " (loaded on the unit)" : ""),
+        return el("button", { class: "slot" + (empty ? " empty" : "") + (n === cur ? " cur" : "") + (n === copyFrom ? " from" : ""),
+          disabled: busy || (copyFrom === -1 && empty) || n === copyFrom,
+          title: (empty ? `${slotLabel(n)}: empty, click to start a new preset for it` : `${slotLabel(n)} ${nm}`) + (n === cur ? " (loaded on the unit)" : ""),
           "aria-current": n === cur ? "true" : null, onclick: () => pick(n) },
           el("span", { class: "sl" }, slotLabel(n)), el("span", { class: "nm" }, empty ? "–" : nm));
       })));
     }
     grid.replaceChildren(...banks);
   };
+  // the preset's blob as stored, into the other slot with its name; read back to check
+  const copy = async (from, to) => {
+    const src = names.get(from), dst = names.get(to), dstEmpty = !dst || dst === "New Preset";
+    if (!confirm(dstEmpty ? `Copy ${slotLabel(from)} "${src}" into ${slotLabel(to)}?`
+        : `Replace ${slotLabel(to)} "${dst}" with a copy of ${slotLabel(from)} "${src}"? ${slotLabel(to)}'s preset will be gone.`)) return;
+    busy = true; draw();
+    try {
+      const same = await unitSession(async api => {
+        const blob = await api.presetRead(from);
+        if (!blob) throw new Error(`${slotLabel(from)} is empty`);
+        await api.presetWrite(to, blob, src, sleep);
+        const back = await api.presetRead(to);
+        names.clear(); for (const p of await api.presetList()) names.set(p.index, p.name);
+        return back && back.length === blob.length && back.every((x, i) => x === blob[i]);
+      });
+      say(same ? `Copied ${slotLabel(from)} "${src}" into ${slotLabel(to)}; read back: identical.`
+        : `Copied ${slotLabel(from)} into ${slotLabel(to)}, but it read back different: check ${slotLabel(to)} on the unit.`);
+      copyFrom = null;
+    } catch (e) {
+      say("Copy stopped: " + e.message + usbHint(e));
+    } finally { busy = false; draw(); }
+  };
   const pick = async n => {
     if (busy) return;
+    if (copyFrom !== null) {
+      if (copyFrom < 0) { copyFrom = n; draw(); } else await copy(copyFrom, n);
+      return;
+    }
     const dirty = state.rows.flat().some(Boolean) && editorSig() !== ui.cleanSig;
+    const nm = names.get(n);
+    if (!nm || nm === "New Preset") {                  // an empty slot: start a new preset for it
+      if (dirty && !confirm(`Start a new preset for ${slotLabel(n)}? What's in the editor now hasn't been sent or saved and will be cleared.`)) return;
+      const sw = switchUnit.checked;
+      busy = true; draw();
+      try {
+        if (sw) await unitSession(api => api.presetLoad(n));
+        emptyEditor();
+        state.name = "New Preset"; state.unitSlot = n;
+        if (sw) cur = n;
+        render();
+        ui.cleanSig = editorSig();
+        say(`New preset for ${slotLabel(n)}${sw ? " (the unit is on it too, empty)" : ""}: add blocks, then Send to unit writes it into ${slotLabel(n)}.`);
+      } catch (e) {
+        say("Stopped: " + e.message + usbHint(e));
+      } finally { busy = false; draw(); }
+      return;
+    }
     if (dirty && !confirm(`Open ${slotLabel(n)} "${names.get(n)}"? What's in the editor now hasn't been sent or saved and will be replaced.`)) return;
     busy = true; draw();
     const sw = switchUnit.checked;
@@ -1785,6 +2210,12 @@ document.addEventListener("keydown", e => {
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "select" || tag === "textarea") return;
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeSelected(); }
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "c" || e.key === "v")) {
+    if (document.querySelector("dialog[open]") || String(window.getSelection())) return;   // leave real copying alone
+    e.preventDefault();
+    if (e.key === "c") copySelected(); else pasteHere();
+    return;
+  }
   const { row, slot } = state.sel;
   // left/right go to the next place (its block's path, else path A); up/down move the selected block between the paths
   const placeAt = s => ({ row: state.rows[1][s] ? 1 : 0, slot: s });
@@ -1836,5 +2267,6 @@ async function forgetFirmware() {
   }
 })();
 </script>
+<script src="live.js"></script>
 </body>
 </html>
