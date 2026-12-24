@@ -4,7 +4,10 @@ then check that the unit boots back into its main app.
 
 usage:
   python3 tools/flash.py info                    what the unit is running (read-only)
-  python3 tools/flash.py flash <file.hxf> [-y]   flash it (asks first unless -y), then boot-check
+  python3 tools/flash.py flash <file.hxf> [-y] [--check-presets [--force]]
+                                                 flash it (asks first unless -y), then boot-check; with
+                                                 --check-presets, tools/preset_health.py check before (refuses
+                                                 on broken storage unless --force) and after
   python3 tools/flash.py replay <file.hxf> <usblog.txt>
                                                  offline: run the update against a capture of
                                                  Line 6 Updater flashing the same file and check
@@ -420,7 +423,7 @@ def dfu_download(d, app):
             pass
     finally:
         release(d)
-    d, _ = wait_for('the updater app', 30, (VID, PID, 0))
+    d, _ = wait_for('the updater app', 90, (VID, PID, 0))     # 30 s was too short once (2026-12-24)
     return d
 
 
@@ -497,7 +500,26 @@ def boot_check(timeout=120):
     return False, f'no main app after {timeout} s (the unit is {"not on USB" if mode is None else "in " + mode + " mode"})'
 
 
-def flash(path, yes=False):
+def preset_guard(when, tries=1):
+    """tools/preset_health.py check, if a baseline exists: (code, verdict); code 2 = the preset storage looks broken.
+    It runs in its own process: after a flash, this process's USB handles still describe the updater."""
+    import subprocess
+    import preset_health as ph
+    if not os.path.exists(ph.BASE):
+        log(f'presets {when}: no baseline (run tools/preset_health.py baseline); not checked')
+        return 0, ''
+    for k in range(tries):
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'preset_health.py'),
+                            'check'], capture_output=True, text=True)
+        verdict = (r.stdout.strip().splitlines() or [r.stderr.strip()])[-1]
+        if r.returncode in (0, 1, 2) or k == tries - 1:
+            break
+        time.sleep(10)
+    log(f'presets {when}: {verdict}')
+    return r.returncode, verdict
+
+
+def flash(path, yes=False, check_presets=False, force=False):
     fw = Firmware(path)
     log(f'{os.path.basename(path)}: md5 {fw.md5}, {len(fw.entries)} images, '
         f'{len(fw.archive) / 1e6:.1f} MB, updater app {len(fw.dfu_app)} bytes: file checks OK')
@@ -505,6 +527,10 @@ def flash(path, yes=False):
     if mode is None:
         raise FlashError('no HX Effects on USB')
     log(f'the unit is in {mode} mode')
+    if check_presets and mode == 'main':
+        code, _ = preset_guard('before')
+        if code == 2 and not force:
+            raise FlashError('the preset storage looks broken: not flashing (--force to flash anyway)')
     if not yes:
         if input('Flash it? Type "flash" to go on: ').strip() != 'flash':
             raise SystemExit('not flashed')
@@ -519,6 +545,8 @@ def flash(path, yes=False):
     log(f'{"BOOTED" if ok else "BOOT FAILED"}: {msg}; {time.monotonic() - t0:.0f} s in all')
     if not ok:
         log('Recovery: hold > while powering on, then flash the stock .hxf (this tool or Line 6 Updater).')
+    if check_presets:
+        preset_guard('after', tries=6)      # also when boot_check gave up: the main app can come up late
     return ok
 
 
@@ -602,7 +630,7 @@ def main():
             name, ver = device_info(d)
             log(f'{mode} mode: {name} v{fmt_version(ver)} ({ver:#010x})')
         elif a[:1] == ['flash'] and len(a) >= 2:
-            sys.exit(0 if flash(a[1], yes='-y' in a) else 1)
+            sys.exit(0 if flash(a[1], yes='-y' in a, check_presets='--check-presets' in a, force='--force' in a) else 1)
         elif a[:1] == ['replay'] and len(a) >= 3:
             sys.exit(0 if replay(a[1], a[2]) else 1)
         else:
