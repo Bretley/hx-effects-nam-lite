@@ -59,8 +59,8 @@ static void test_tempo(void)
         CHECK(fabs(bpm100 / 100.0 - bpms[b]) <= 0.005, "%g BPM arrives as %.2f BPM", bpms[b], bpm100 / 100.0);
         interval = SR * 6000.0 / bpm100;          /* exact: the scheduler's own rational period */
         cnt = ticks(&p, n, at, kind, 4000);
-        CHECK(cnt == (size_t)floor((n - 1) / interval) + 1, "%g BPM: %zu ticks in 10 min, expected %zu",
-              bpms[b], cnt, (size_t)floor((n - 1) / interval) + 1);
+        CHECK(cnt == (size_t)floor((double)(n - 1) / interval) + 1, "%g BPM: %zu ticks in 10 min, expected %zu",
+              bpms[b], cnt, (size_t)floor((double)(n - 1) / interval) + 1);
         for (k = 0; k < cnt; k++) {                      /* each tick: the first sample at/after its time */
             double ideal = (double)k * interval, e = at[k] - ideal;
             CHECK(e >= 0 && e < 1.0, "%g BPM: tick %zu at %u, ideal %.3f", bpms[b], k, at[k], ideal);

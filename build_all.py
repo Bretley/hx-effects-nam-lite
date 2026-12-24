@@ -674,6 +674,10 @@ def main():
     # the Block 3 kernels after NAM, in packing order: Commander and Corrupt together share one kernel
     blocks = ([] if geiger_ovl else [first]) + (['commander_corrupt'] if 'corrupt' in extras and 'corrupt' not in overlays else
                                                 [k for k in extras[:1] if k not in overlays and k not in AMP_KERNELS])
+    if 'twofold' in extras and 'twofold' not in LIGHTAMP:
+        # twofold_kernel.asm predates Twofold's new fit (308d212, the breakup stage): it fails its --check against
+        # twofold.c. Only the light amp engine's Twofold (la_twofold.c, la_kernel.py) matches the C.
+        sys.exit('build_all.py: the standalone Twofold kernel is out of date; build it with LIGHTAMP=claudia,friedegg,twofold')
     blocks += [k for k in AMP_KERNELS if k in extras and k not in LIGHTAMP]    # the amps: resident, after the others
     if [k for k in LIGHTAMP if k in extras]:
         assert all(k in extras for k in LIGHTAMP), 'LIGHTAMP: amps not in --with'

@@ -7,6 +7,8 @@
 CC ?= cc
 CFLAGS ?= -std=c99 -O2 -ffp-contract=off -Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion -Wno-sign-conversion
 LDLIBS = -lm
+# the Python for the SHARC checks; on Windows: make PY=../.venv/Scripts/python.exe (tools/check.py sets it)
+PY ?= ../.venv/bin/python3
 
 COMMON = common/fx.c common/wav.c common/signals.c
 EFFECTS = geiger/geiger.c metronome/metronome.c commander/commander.c corrupt/corrupt.c ottobit/ottobit.c stutter/stutter.c syntax/syntax.c grains/grains.c sequence/sequence.c warp/warp.c doomchug/doomchug.c bethblahem/bethblahem.c puggy/puggy.c greasy/greasy.c drumchapel/drumchapel.c purewhitey/purewhitey.c hostprobe/hostprobe.c cleanface/cleanface.c friedegg/friedegg.c twofold/twofold.c synthguy/synthguy.c bassguy/bassguy.c
@@ -104,26 +106,33 @@ $(OUT)/libfx.so: $(COMMON) $(EFFECTS) $(LIGHTAMP) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -shared -fPIC -o $@ $(COMMON) $(EFFECTS) $(LIGHTAMP) $(LDLIBS)
 
 sharc-check: $(OUT)/libfx.so
-	../.venv/bin/python3 metronome/sharc/click_kernel.py --check
-	../.venv/bin/python3 metronome/sharc/click_kernel.py --check --place b3 --seconds 0.5
-	../.venv/bin/python3 geiger/sharc/geiger_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 commander/sharc/commander_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 corrupt/sharc/corrupt_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 corrupt/sharc/commander_corrupt_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 ottobit/sharc/ottobit_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 stutter/sharc/stutter_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 syntax/sharc/syntax_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 grains/sharc/grains_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 sequence/sharc/sequence_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 warp/sharc/warp_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 doomchug/sharc/doomchug_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 purewhitey/sharc/purewhitey_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 drumchapel/sharc/drumchapel_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 greasy/sharc/greasy_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 puggy/sharc/puggy_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 bethblahem/sharc/bethblahem_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 hostprobe/sharc/hostprobe_kernel.py --check --seconds 0.25
-	../.venv/bin/python3 synthguy/sharc/synthguy_kernel.py --check --seconds 0.25
+	$(PY) metronome/sharc/click_kernel.py --check
+	$(PY) metronome/sharc/click_kernel.py --check --place b3 --seconds 0.5
+	$(PY) geiger/sharc/geiger_kernel.py --check --seconds 0.25
+	$(PY) commander/sharc/commander_kernel.py --check --seconds 0.25
+	$(PY) corrupt/sharc/corrupt_kernel.py --check --seconds 0.25
+	$(PY) corrupt/sharc/commander_corrupt_kernel.py --check --seconds 0.25
+	$(PY) ottobit/sharc/ottobit_kernel.py --check --seconds 0.25
+	$(PY) stutter/sharc/stutter_kernel.py --check --seconds 0.25
+	$(PY) syntax/sharc/syntax_kernel.py --check --seconds 0.25
+	$(PY) grains/sharc/grains_kernel.py --check --seconds 0.25
+	$(PY) sequence/sharc/sequence_kernel.py --check --seconds 0.25
+	$(PY) warp/sharc/warp_kernel.py --check --seconds 0.25
+	$(PY) doomchug/sharc/doomchug_kernel.py --check --seconds 0.25
+	$(PY) purewhitey/sharc/purewhitey_kernel.py --check --seconds 0.25
+	$(PY) drumchapel/sharc/drumchapel_kernel.py --check --seconds 0.25
+	$(PY) greasy/sharc/greasy_kernel.py --check --seconds 0.25
+	$(PY) puggy/sharc/puggy_kernel.py --check --seconds 0.25
+	$(PY) bethblahem/sharc/bethblahem_kernel.py --check --seconds 0.25
+	$(PY) hostprobe/sharc/hostprobe_kernel.py --check --seconds 0.25
+	$(PY) synthguy/sharc/synthguy_kernel.py --check --seconds 0.25
+	$(PY) bassguy/sharc/bassguy_kernel.py --check --seconds 0.25
+	$(PY) cleanface/sharc/cleanface_kernel.py --check --seconds 0.25
+	$(PY) friedegg/sharc/friedegg_kernel.py --check --seconds 0.25
+	$(PY) lightamp/sharc/la_kernel.py la_claudia,la_friedegg,la_twofold --check --seconds 0.25
+	$(PY) hostprobe/sharc/hb_check.py
+	$(PY) hostprobe/sharc/mbox_check.py
+	$(PY) hostprobe/sharc/pcs_check.py
 
 test: all
 	$(OUT)/test_geiger geiger/golden.txt

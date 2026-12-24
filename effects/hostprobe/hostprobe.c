@@ -94,15 +94,15 @@ static void latch(HostprobeState *s, int mode)
     s->fnsym = HOSTPROBE_NSYM;
     f[0] = HOSTPROBE_SYNC;
     if (mode == HP_MEM) {
-        uint32_t p = s->page, a = s->pages[2 * p], st = s->pages[2 * p + 1];
+        uint32_t p = s->page, pa = s->pages[2 * p], st = s->pages[2 * p + 1];
         f[1] = HOSTPROBE_MAGIC_M;
         f[2] = s->frames;
         f[3] = p;
-        f[4] = a;
+        f[4] = pa;
         f[5] = st;
         f[6] = s->idle;
         for (int k = 0; k < HOSTPROBE_MSAMPLES; k++)
-            f[7 + k] = s->peek(a + (uint32_t)k * st);
+            f[7 + k] = s->peek(pa + (uint32_t)k * st);
         s->page = p + 1 >= s->npages ? 0 : p + 1;
         uint32_t sum = 0;
         for (int k = 1; k <= 32; k++)
@@ -116,11 +116,11 @@ static void latch(HostprobeState *s, int mode)
         f[2] = s->frames;
         f[6] = s->idle;
         for (int k = 0; k < HOSTPROBE_MSAMPLES; k++) {
-            uint32_t a = s->wstart + (uint32_t)k * s->wstride, v = s->peek(a);
+            uint32_t wa = s->wstart + (uint32_t)k * s->wstride, v = s->peek(wa);
             f[7 + k] = v;
-            if (s->wgen && (v ^ a) != s->wkey)
+            if (s->wgen && (v ^ wa) != s->wkey)
                 bad++;
-            s->poke(a, a ^ key);
+            s->poke(wa, wa ^ key);
         }
         s->wkey = key;
         s->wgen++;

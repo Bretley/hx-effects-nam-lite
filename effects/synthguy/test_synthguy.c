@@ -270,6 +270,7 @@ int main(void)
         int g;
         for (g = 1; g <= 16; g += 5) {
             uint32_t rel_block = 0, blocks = 0;
+            (void)blocks;                           /* counted, not checked */
             for (k = 0; k < 16; k++) st[k] = k == 0 ? STEP(48, g, 0, 0) : 0u;
             make_bank(bank, &one, 1);
             set(&p, 0.5f, 0, 0, 1.0f);              /* a sixteenth = 6,000 samples = 375 blocks */
@@ -405,6 +406,7 @@ int main(void)
         {
             static float b1[16], b2[16];
             uint32_t seen = 0, ok = 1, fires = 0;
+            (void)fires;                            /* counted, not checked */
             for (i = 0; i < 80 * 75 + 10; i++) {
                 uint32_t before = s.fires;
                 fx_synthguy.process(&s, &p, b1, b2, 16);

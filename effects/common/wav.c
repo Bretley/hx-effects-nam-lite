@@ -8,8 +8,8 @@
 static uint32_t rd32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint16_t rd16(const unsigned char *p) { return (uint16_t)(p[0] | p[1] << 8); }
 
-static void wr32(FILE *f, uint32_t v) { unsigned char b[4] = { v & 255, v >> 8 & 255, v >> 16 & 255, v >> 24 }; fwrite(b, 1, 4, f); }
-static void wr16(FILE *f, uint16_t v) { unsigned char b[2] = { v & 255, v >> 8 }; fwrite(b, 1, 2, f); }
+static void wr32(FILE *f, uint32_t v) { unsigned char b[4] = { (unsigned char)(v & 255), (unsigned char)(v >> 8 & 255), (unsigned char)(v >> 16 & 255), (unsigned char)(v >> 24) }; fwrite(b, 1, 4, f); }
+static void wr16(FILE *f, uint16_t v) { unsigned char b[2] = { (unsigned char)(v & 255), (unsigned char)(v >> 8) }; fwrite(b, 1, 2, f); }
 
 int wav_read(const char *path, Wav *w, char *err, size_t errlen)
 {

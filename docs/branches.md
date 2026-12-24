@@ -15,5 +15,7 @@ into `dev` (if it was squashed, take upstream's version of those files), delete 
 **Snapshots:** `snapshot-2026-12-23` (tag) is the old `dirty` branch, main as it was before the USB audio PR split.
 The merged feature branches (`custom-amps`, `draw-both`) live on in `dev`'s history.
 
-**Checking a change:** `effects/` `make all test` (gcc 16 needs `CFLAGS` without `-Werror`: its new conversion
-warnings are in old test code), each kernel's `--check`, and for the unit `tools/bench.py` (status, triage, presets).
+**Checking a change:** `python tools/check.py`: builds the effects with the Makefile's strict flags, runs the C
+tests and every SHARC check (each kernel against the C, the heartbeat's simulator checks) in parallel, about four
+minutes; one line per check, then ALL OK. It finds w64devkit's gcc and make by itself (E:/Tools/w64devkit or
+$W64DEVKIT) and uses the Go simulator when it is built. On the unit: `python tools/bench.py status`, `triage`, `presets`.
