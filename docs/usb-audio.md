@@ -78,9 +78,12 @@ channel 1 at some word 0..7 (seen 3, 0 and 2), the same in all three buffers. Ch
 24-bit samples leave the low byte 0), so the stub steps to the first word with it and walks the 3-buffer ring
 circularly (B1/L1), so a frame that starts late in one buffer ends in the next. Without this the mix read whichever
 channels sat at words 0-1: the level changed with every stream start (-76, -82 dBFS, or nothing).
-- Before the graph: PC channel 3 is added to the input buffer the graph reads next (SPORT0A, same index as out A's
+- Before the graph: PC channel 5 is added to the input buffer the graph reads next (SPORT0A, same index as out A's
   previous buffer), and 16 times that to its second slot, the converter 24 dB hotter. That is reamping: play a DI
-  track on channel 3 and turn the guitar down. Stereo players leave channel 3 silent, so they never touch the input.
+  track on channel 5 and turn the guitar down. Stereo players leave channel 5 silent, so they never touch the input.
+  The input recording (USB channels 5-6) then holds exactly what the blocks were fed: a reference for measuring
+  amps. Channel 5, not 3: Line 6's graph takes channels 3-4 itself (below), so a DI there would reach the blocks
+  twice (until 2026-12-24 this stub read channel 3).
 - After the graph: PC channels 1-2 are added to the buffer it just wrote (out A's previous one: of the three, the
   one SPORT4A sends after the current and the next). Sums are float and `FIX` saturates, so loud signals clip
   instead of wrapping.
@@ -95,8 +98,8 @@ channels sat at words 0-1: the level changed with every stream start (-76, -82 d
   - 1B (one mono block on): ch3 or ch4 -> both sides at -9.6 dB; the same preset with every block bypassed acts
     like the empty one, so the signal runs through the blocks.
   - the preset's input setting (values 0-4) changes nothing.
-  So channels 3-4 are a working reamp input of their own, at a fixed level; this stub's channel-3 reamp (into the
-  converter's buffer, with its gain word) adds to it. Stereo players leave 3-4 silent.
+  So channels 3-4 are a working reamp input of their own, at a fixed level, and the input recording does not show
+  it. Stereo players leave 3-4 silent.
 - `USBTAP_HB=1`: the hook also installs the resident heartbeat once after boot (`tools/hbresident_patch.py`, run on
   the result). Then `tools/hotpatch.py`'s Dsp client reads and writes DSP memory with any preset, e.g. the two gain
   words while the pedal runs.

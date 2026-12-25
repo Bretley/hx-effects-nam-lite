@@ -40,9 +40,11 @@ IN_A, IN_B = -0x120, -0xC0       # SPORT0A / SPORT0B receive buffers, same index
 
 LOOPBACK = os.environ.get('USBTAP_LOOPBACK') == '1'
 HB = os.environ.get('USBTAP_HB') == '1'     # call the resident heartbeat's install (then add it: tools/hbresident_patch.py)
-PLAY = os.environ.get('USBTAP_PLAY', '1') == '1'   # playback: PC ch 1-2 mixed into the main out, PC ch 3 into the input
+PLAY = os.environ.get('USBTAP_PLAY', '1') == '1'   # playback: PC ch 1-2 mixed into the main out, PC ch 5 into the input
 MIX_GAIN = D + 13                # float: PC ch 1-2 into main out L/R (0 = off); Windows' volume is the user's control
-REAMP_GAIN = D + 14              # float: PC ch 3 added to the guitar input (0 = off); stereo players leave ch 3 silent
+REAMP_GAIN = D + 14              # float: PC ch 5 added to the guitar input (0 = off); stereo players leave ch 5 silent
+REAMP_CH = 5                      # not 3: Line 6's graph takes PC ch 3-4 itself (docs/usb-audio.md), so a DI there
+                                  # would reach the blocks twice
 MIX_DB = float(os.environ.get('USBTAP_MIX_DB', '0'))
 REAMP_DB = float(os.environ.get('USBTAP_REAMP_DB', '0'))
 SITE2, SITE2_TEXT, SITE2_BACK = 0x175643, 'CJUMP 0x8cb20 (DB)', 0x1755e8   # the loop's call of the audio graph   # test: USB channels 3-4 = what the PC plays on 1-2
@@ -98,11 +100,11 @@ def play_src():
         import hbresident_patch as hbr
         s += [f'R0 = DM({hbr.layout()["HB_ON"][0]:#x})', 'R0 = PASS R0', f'IF EQ CALL {hbr.HB_AT:#x}']
     # reamp: the input buffer the graph reads next (the one SPORT0A finished, same index as out A's previous)
-    # += PC ch 3 * REAMP_GAIN; its second slot (the converter 24 dB hotter) gets 16 x that
+    # += PC ch REAMP_CH * REAMP_GAIN; its second slot (the converter 24 dB hotter) gets 16 x that
     s += [f'R2 = DM({REAMP_GAIN:#x})', 'R2 = PASS R2', 'IF EQ JUMP @rx']
     s += _sel_out_a('I0', 'I5', 'rsa') + _sel_pc('I1', 'rpc')
     s += ['R0 = I0', f'R1 = {-IN_A:#x}', 'R0 = R0 - R1', 'I3 = R0', 'R3 = 0x10',
-          'MODIFY(I1, 2)',
+          f'MODIFY(I1, {REAMP_CH - 1})',
           '@rlp R0 = DM(I1,8)', 'F0 = FLOAT R0', 'F0 = F0 * F2', 'R1 = DM(I3,0)', 'F1 = FLOAT R1', 'F1 = F0 + F1',
           'R1 = FIX F1', 'DM(I3,1) = R1', 'R1 = 4', 'F0 = SCALB F0 BY R1', 'R1 = DM(I3,0)', 'F1 = FLOAT R1',
           'F1 = F0 + F1', 'R1 = FIX F1', 'DM(I3,1) = R1',
